@@ -13,9 +13,15 @@ import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeAbsenceSummaryUseCase;
+import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
+import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetWorkTimeReportUseCase;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
+import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
+import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
+import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeEntry;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeReport;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeWarning;
@@ -30,6 +36,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -63,6 +71,15 @@ class WorkTimeResourceTest {
 
     @InjectMock
     GetEmployeeWarningsUseCase getEmployeeWarningsUseCase;
+
+    @InjectMock
+    GetEmployeeAbsenceSummaryUseCase getEmployeeAbsenceSummaryUseCase;
+
+    @InjectMock
+    GetEmployeeOfficeDaySummaryUseCase getEmployeeOfficeDaySummaryUseCase;
+
+    @InjectMock
+    GetEmployeeHoursSummaryUseCase getEmployeeHoursSummaryUseCase;
 
     @BeforeEach
     void setUp() {
@@ -352,6 +369,185 @@ class WorkTimeResourceTest {
                 .as(ApiErrorDto.class);
 
         assertThat(response.getMessage()).isEqualTo("user not found: " + EMPLOYEE_ID.value());
+    }
+
+    @Test
+    void getEmployeeAbsenceSummary_shouldReturnAllFieldsForEmployee() {
+        allowRoles(Role.EMPLOYEE);
+        when(getEmployeeAbsenceSummaryUseCase.getAbsenceSummary(EMPLOYEE_ID, MONTH)).thenReturn(new AbsenceSummary(
+                5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, Duration.ofMinutes(210), new BigDecimal("12.5")));
+
+        Map<String, Object> body = given()
+                .accept(ContentType.JSON)
+                .get("/worktime/absence-summary/" + MONTH)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getMap("$");
+
+        assertThat(body).containsOnly(
+                Map.entry("vacationDays", 5),
+                Map.entry("compensatoryDays", 1),
+                Map.entry("nursingDays", 2),
+                Map.entry("maternityLeaveDays", 3),
+                Map.entry("externalTrainingDays", 4),
+                Map.entry("conferenceDays", 6),
+                Map.entry("maternityProtectionDays", 7),
+                Map.entry("fatherMonthDays", 8),
+                Map.entry("paidSpecialLeaveDays", 9),
+                Map.entry("nonPaidVacationDays", 10),
+                Map.entry("paidSickLeaveDays", 11),
+                Map.entry("doctorsVisitHours", 3.5f),
+                Map.entry("availableVacationDays", 12.5f));
+    }
+
+    @Test
+    void getEmployeeAbsenceSummary_shouldReturnNullAvailableVacationDaysWhenUnknown() {
+        allowRoles(Role.EMPLOYEE);
+        when(getEmployeeAbsenceSummaryUseCase.getAbsenceSummary(EMPLOYEE_ID, MONTH)).thenReturn(new AbsenceSummary(
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Duration.ZERO, null));
+
+        Map<String, Object> body = given()
+                .accept(ContentType.JSON)
+                .get("/worktime/absence-summary/" + MONTH)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getMap("$");
+
+        assertThat(body).containsEntry("availableVacationDays", null);
+    }
+
+    @Test
+    void getEmployeeAbsenceSummary_shouldRejectMalformedMonth() {
+        allowRoles(Role.EMPLOYEE);
+        given().accept(ContentType.JSON).get("/worktime/absence-summary/not-a-month").then().statusCode(400);
+        verifyNoInteractions(getEmployeeAbsenceSummaryUseCase);
+    }
+
+    @Test
+    void getEmployeeAbsenceSummary_shouldRejectCallerWithoutEmployeeRole() {
+        allowRoles(Role.PROJECT_LEAD);
+        given().accept(ContentType.JSON).get("/worktime/absence-summary/" + MONTH).then().statusCode(403);
+        verifyNoInteractions(getEmployeeAbsenceSummaryUseCase);
+    }
+
+    @Test
+    void getEmployeeAbsenceSummary_shouldReturn404WhenEmployeeNotActive() {
+        allowRoles(Role.EMPLOYEE);
+        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+                .when(getEmployeeAbsenceSummaryUseCase).getAbsenceSummary(EMPLOYEE_ID, MONTH);
+
+        given().accept(ContentType.JSON).get("/worktime/absence-summary/" + MONTH).then().statusCode(404);
+    }
+
+    @Test
+    void getEmployeeOfficeDaySummary_shouldReturnSummaryForEmployee() {
+        allowRoles(Role.EMPLOYEE);
+        when(getEmployeeOfficeDaySummaryUseCase.getOfficeDaySummary(EMPLOYEE_ID, MONTH)).thenReturn(new OfficeDaySummary(14, 2, 3));
+
+        Map<String, Object> body = given()
+                .accept(ContentType.JSON)
+                .get("/worktime/office-day-summary/" + MONTH)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getMap("$");
+
+        assertThat(body).containsOnly(
+                Map.entry("officeDays", 14),
+                Map.entry("homeOfficeDays", 2),
+                Map.entry("fridaysAtTheOffice", 3));
+    }
+
+    @Test
+    void getEmployeeOfficeDaySummary_shouldRejectMalformedMonth() {
+        allowRoles(Role.EMPLOYEE);
+        given().accept(ContentType.JSON).get("/worktime/office-day-summary/not-a-month").then().statusCode(400);
+        verifyNoInteractions(getEmployeeOfficeDaySummaryUseCase);
+    }
+
+    @Test
+    void getEmployeeOfficeDaySummary_shouldRejectCallerWithoutEmployeeRole() {
+        allowRoles(Role.PROJECT_LEAD);
+        given().accept(ContentType.JSON).get("/worktime/office-day-summary/" + MONTH).then().statusCode(403);
+        verifyNoInteractions(getEmployeeOfficeDaySummaryUseCase);
+    }
+
+    @Test
+    void getEmployeeOfficeDaySummary_shouldReturn404WhenEmployeeNotActive() {
+        allowRoles(Role.EMPLOYEE);
+        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+                .when(getEmployeeOfficeDaySummaryUseCase).getOfficeDaySummary(EMPLOYEE_ID, MONTH);
+
+        given().accept(ContentType.JSON).get("/worktime/office-day-summary/" + MONTH).then().statusCode(404);
+    }
+
+    @Test
+    void getEmployeeHoursSummary_shouldReturnSummaryForEmployee() {
+        allowRoles(Role.EMPLOYEE);
+        when(getEmployeeHoursSummaryUseCase.getHoursSummary(EMPLOYEE_ID, MONTH)).thenReturn(new HoursSummary(
+                Duration.ofHours(146), Duration.ofHours(100), new BigDecimal("68.49"), Duration.ofMinutes(-450)));
+
+        Map<String, Object> body = given()
+                .accept(ContentType.JSON)
+                .get("/worktime/hours-summary/" + MONTH)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getMap("$");
+
+        assertThat(body).containsOnly(
+                Map.entry("totalHours", 146.0f),
+                Map.entry("billableHours", 100.0f),
+                Map.entry("billablePercentage", 68.49f),
+                Map.entry("overtimeHours", -7.5f));
+    }
+
+    @Test
+    void getEmployeeHoursSummary_shouldReturnNullOvertimeWhenUnknown() {
+        allowRoles(Role.EMPLOYEE);
+        when(getEmployeeHoursSummaryUseCase.getHoursSummary(EMPLOYEE_ID, MONTH)).thenReturn(new HoursSummary(
+                Duration.ofHours(4), Duration.ZERO, BigDecimal.ZERO, null));
+
+        Map<String, Object> body = given()
+                .accept(ContentType.JSON)
+                .get("/worktime/hours-summary/" + MONTH)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getMap("$");
+
+        assertThat(body).containsEntry("overtimeHours", null).containsEntry("totalHours", 4.0f);
+    }
+
+    @Test
+    void getEmployeeHoursSummary_shouldRejectMalformedMonth() {
+        allowRoles(Role.EMPLOYEE);
+        given().accept(ContentType.JSON).get("/worktime/hours-summary/not-a-month").then().statusCode(400);
+        verifyNoInteractions(getEmployeeHoursSummaryUseCase);
+    }
+
+    @Test
+    void getEmployeeHoursSummary_shouldRejectCallerWithoutEmployeeRole() {
+        allowRoles(Role.PROJECT_LEAD);
+        given().accept(ContentType.JSON).get("/worktime/hours-summary/" + MONTH).then().statusCode(403);
+        verifyNoInteractions(getEmployeeHoursSummaryUseCase);
+    }
+
+    @Test
+    void getEmployeeHoursSummary_shouldReturn404WhenEmployeeNotActive() {
+        allowRoles(Role.EMPLOYEE);
+        YearMonth notCovered = YearMonth.of(2020, 1);
+        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+                .when(getEmployeeHoursSummaryUseCase).getHoursSummary(EMPLOYEE_ID, notCovered);
+
+        given().accept(ContentType.JSON).get("/worktime/hours-summary/" + notCovered).then().statusCode(404);
     }
 
     private Map<String, Object> firstWarningPayload() {

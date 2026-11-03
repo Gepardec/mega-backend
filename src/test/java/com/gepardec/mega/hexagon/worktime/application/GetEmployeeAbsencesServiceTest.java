@@ -47,7 +47,7 @@ class GetEmployeeAbsencesServiceTest {
         UserId employeeId = UserId.of(Instancio.create(UUID.class));
         YearMonth month = YearMonth.of(2026, 3);
         ZepUsername zepUsername = ZepUsername.of("ada");
-        List<Absence> absences = List.of(new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION));
+        List<Absence> absences = List.of(new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, true));
         when(workTimeUserSnapshotPort.findById(employeeId, month))
                 .thenReturn(Optional.of(new UserRef(employeeId, FullName.of("Ada", "Lovelace"), zepUsername)));
         when(workTimeAbsenceZepPort.fetchAbsencesForEmployee(zepUsername, month)).thenReturn(absences);

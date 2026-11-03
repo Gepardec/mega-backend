@@ -36,9 +36,9 @@ class MonthEndWorkTimeAbsenceAdapterTest {
         LocalDate externalTrainingDay = LocalDate.of(2026, 3, 3);
         LocalDate vacationDay = LocalDate.of(2026, 3, 4);
         when(getEmployeeAbsencesUseCase.getAbsences(employeeId, month)).thenReturn(List.of(
-                new Absence(homeOfficeDay, AbsenceType.HOME_OFFICE),
-                new Absence(externalTrainingDay, AbsenceType.EXTERNAL_TRAINING),
-                new Absence(vacationDay, AbsenceType.VACATION)
+                new Absence(homeOfficeDay, AbsenceType.HOME_OFFICE, true),
+                new Absence(externalTrainingDay, AbsenceType.EXTERNAL_TRAINING, true),
+                new Absence(vacationDay, AbsenceType.VACATION, true)
         ));
 
         List<LocalDate> absentDays = adapter.findQualifyingAbsentDays(employeeId, month);

@@ -1,18 +1,11 @@
 package com.gepardec.mega.zep;
 
-import com.gepardec.mega.db.entity.common.PaymentMethodType;
-import com.gepardec.mega.db.entity.common.ProjectTaskType;
-import com.gepardec.mega.domain.model.AbsenceTime;
 import com.gepardec.mega.domain.model.Employee;
-import com.gepardec.mega.domain.model.MonthlyBillInfo;
-import com.gepardec.mega.domain.model.PersonioEmployee;
 import com.gepardec.mega.domain.model.Project;
-import com.gepardec.mega.domain.model.ProjectHoursSummary;
 import com.gepardec.mega.domain.model.ProjectTime;
 import com.gepardec.mega.domain.model.monthlyreport.ProjectEntry;
 import com.gepardec.mega.domain.model.monthlyreport.ProjectTimeEntry;
 import com.gepardec.mega.zep.impl.Rest;
-import com.gepardec.mega.zep.rest.dto.ZepAbsence;
 import com.gepardec.mega.zep.rest.dto.ZepAttendance;
 import com.gepardec.mega.zep.rest.dto.ZepBillingType;
 import com.gepardec.mega.zep.rest.dto.ZepCategory;
@@ -21,19 +14,14 @@ import com.gepardec.mega.zep.rest.dto.ZepEmploymentPeriod;
 import com.gepardec.mega.zep.rest.dto.ZepProject;
 import com.gepardec.mega.zep.rest.dto.ZepProjectDetail;
 import com.gepardec.mega.zep.rest.dto.ZepProjectEmployee;
-import com.gepardec.mega.zep.rest.dto.ZepReceipt;
-import com.gepardec.mega.zep.rest.dto.ZepReceiptAttachment;
 import com.gepardec.mega.zep.rest.dto.ZepRegularWorkingTimes;
-import com.gepardec.mega.zep.rest.mapper.AbsenceMapper;
 import com.gepardec.mega.zep.rest.mapper.ProjectEmployeesMapper;
 import com.gepardec.mega.zep.rest.mapper.ProjectEntryMapper;
 import com.gepardec.mega.zep.rest.mapper.ProjectMapper;
-import com.gepardec.mega.zep.rest.service.AbsenceService;
 import com.gepardec.mega.zep.rest.service.AttendanceService;
 import com.gepardec.mega.zep.rest.service.EmployeeService;
 import com.gepardec.mega.zep.rest.service.EmploymentPeriodService;
 import com.gepardec.mega.zep.rest.service.ProjectService;
-import com.gepardec.mega.zep.rest.service.ReceiptService;
 import com.gepardec.mega.zep.rest.service.RegularWorkingTimesService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -84,9 +72,6 @@ class ZepRestServiceImplTest {
     ProjectService projectService;
 
     @InjectMock
-    ReceiptService receiptService;
-
-    @InjectMock
     EmployeeService employeeService;
 
     @InjectMock
@@ -94,137 +79,6 @@ class ZepRestServiceImplTest {
 
     @InjectMock
     ProjectEntryMapper projectEntryMapper;
-
-    @InjectMock
-    AbsenceService absenceService;
-
-    @InjectMock
-    AbsenceMapper absenceMapper;
-
-    @Test
-    void getDoctorsVisitingTimeForMonthAndEmployee_whenUserHadDoctorsAppointments_thenReturnHours() {
-        List<ZepAttendance> zepAttendancesForDoctorsAppointment = getZepAttendancesForDoctorsAppointment();
-
-        when(attendanceService.getAttendanceForUserProjectAndMonth(anyString(), any(YearMonth.class), anyInt()))
-                .thenReturn(zepAttendancesForDoctorsAppointment);
-
-        double actual = zepRestService.getDoctorsVisitingTimeForMonthAndEmployee(createEmployee(), YearMonth.of(2024, 5));
-
-        assertThat(actual).isEqualTo(zepAttendancesForDoctorsAppointment.stream()
-                .map(ZepAttendance::duration)
-                .reduce(Double::sum)
-                .orElse(0d));
-    }
-
-    @Test
-    void getDoctorsVisitingTimeForMonthAndEmployee_whenUserHadNoDoctorsAppointments_thenReturnZeroHours() {
-        when(attendanceService.getAttendanceForUserProjectAndMonth(anyString(), any(YearMonth.class), anyInt()))
-                .thenReturn(List.of());
-
-        double actual = zepRestService.getDoctorsVisitingTimeForMonthAndEmployee(createEmployee(), YearMonth.of(2024, 5));
-
-        assertThat(actual).isZero();
-    }
-
-    @Test
-    void getMonthlyBillInfoForEmployee_whenEmployeeHasBillInfoWithWarnings_thenReturnMonthlyBillInfo() {
-        List<ZepReceipt> allReceipts = new ArrayList<>();
-        ZepReceipt receipt = ZepReceipt.builder().employeeId("007-jbond").paymentMethodType(PaymentMethodType.PRIVATE.getPaymentMethodName()).id(1).build();
-        ZepReceiptAttachment receiptAttachment = ZepReceiptAttachment.builder().fileContent("ABC").build();
-        ZepReceipt receipt2 = ZepReceipt.builder().employeeId("007-jbond").paymentMethodType(PaymentMethodType.COMPANY.getPaymentMethodName()).id(2).build();
-        allReceipts.add(receipt);
-        allReceipts.add(receipt2);
-
-        PersonioEmployee personioEmployee = PersonioEmployee.builder().hasCreditCard(true).build();
-        Employee employee = Employee.builder().userId("007-jbond").build();
-
-        when(receiptService.getAllReceiptsInRange(any(YearMonth.class)))
-                .thenReturn(allReceipts);
-
-        when(receiptService.getAttachmentByReceiptId(anyInt(), anyString()))
-                .thenReturn(Optional.of(receiptAttachment))
-                .thenReturn(Optional.empty());
-
-        MonthlyBillInfo result = zepRestService.getMonthlyBillInfoForEmployee(personioEmployee, employee, YearMonth.of(2024, 6));
-
-        assertThat(result).isNotNull();
-        assertThat(result.getSumBills()).isEqualTo(2);
-        assertThat(result.getSumPrivateBills()).isOne();
-        assertThat(result.getSumCompanyBills()).isOne();
-        assertThat(result.getHasAttachmentWarnings()).isTrue();
-        assertThat(result.getEmployeeHasCreditCard()).isTrue();
-    }
-
-    @Test
-    void getMonthlyBillInfoForEmployee_whenEmployeeHasNoBillInfo_thenReturnEmptyMonthlyBillInfo() {
-        List<ZepReceipt> allReceipts = new ArrayList<>();
-
-        PersonioEmployee personioEmployee = PersonioEmployee.builder().hasCreditCard(true).build();
-        Employee employee = Employee.builder().userId("007-jbond").build();
-
-        when(receiptService.getAllReceiptsInRange(any(YearMonth.class)))
-                .thenReturn(allReceipts);
-
-
-        MonthlyBillInfo result = zepRestService.getMonthlyBillInfoForEmployee(personioEmployee, employee, YearMonth.of(2024, 6));
-
-        assertThat(result).isNotNull();
-        assertThat(result.getSumBills()).isZero();
-        assertThat(result.getSumPrivateBills()).isZero();
-        assertThat(result.getSumCompanyBills()).isZero();
-        assertThat(result.getHasAttachmentWarnings()).isFalse();
-        assertThat(result.getEmployeeHasCreditCard()).isTrue();
-    }
-
-    @Test
-    void getAllProjectsForMonthAndEmployee_whenEmployeeHasProjects_thenReturnProjects() {
-        Employee employee = Employee.builder().userId("007-jbond").build();
-        ZepEmployee zepEmployee = ZepEmployee.builder().username("007-jbond").build();
-        ZepProjectEmployee zepProjectEmployee = ZepProjectEmployee.builder().username("007-jbond").build();
-
-        when(employeeService.getZepEmployeeByUsername("007-jbond"))
-                .thenReturn(Optional.of(zepEmployee));
-
-        when(projectService.getProjectsForMonthYear(any(YearMonth.class)))
-                .thenReturn(
-                        List.of(
-                                ZepProject.builder().id(1).build()
-                        )
-                );
-
-        when(projectService.getProjectEmployeesForId(anyInt(), any()))
-                .thenReturn(List.of(zepProjectEmployee));
-
-        when(attendanceService.getAttendanceForUserProjectAndMonth(anyString(), any(YearMonth.class), anyInt()))
-                .thenReturn(List.of(
-                        ZepAttendance.builder().billable(true).duration(2.0).projectId(1).date(LocalDate.of(2024, 6, 1)).build(),
-                        ZepAttendance.builder().billable(false).duration(2.0).projectId(1).date(LocalDate.of(2024, 6, 4)).build(),
-                        ZepAttendance.builder().billable(true).duration(4.0).projectId(1).date(LocalDate.of(2024, 6, 12)).build()
-                ));
-
-        var zepProjectDetail = new ZepProjectDetail(ZepProject.builder().id(1).name("XYZ").billingType(new ZepBillingType(1)).build(), null);
-        when(projectService.getProjectById(anyInt()))
-                .thenReturn(Optional.of(zepProjectDetail));
-
-        List<ProjectHoursSummary> result = zepRestService.getAllProjectsForMonthAndEmployee(employee, YearMonth.of(2024, 6));
-
-        assertThat(result).isNotNull();
-        assertThat(result.getFirst().getBillableHoursSum()).isEqualTo(6.0);
-        assertThat(result.getFirst().getNonBillableHoursSum()).isEqualTo(2.0);
-        assertThat(result.getFirst().getChargeability()).isEqualTo(75.0);
-    }
-
-    @Test
-    void getAllProjectsForMonthAndEmployee_whenNoEmployeePresent_thenReturnListOf() {
-        Employee employee = Employee.builder().userId("007-jbond").build();
-        when(employeeService.getZepEmployeeByUsername(anyString()))
-                .thenReturn(Optional.empty());
-
-        List<ProjectHoursSummary> result = zepRestService.getAllProjectsForMonthAndEmployee(employee, YearMonth.of(2024, 6));
-
-        assertThat(result)
-                .isEmpty();
-    }
 
     @Test
     void getEmployee_whenNoEmployeeWithId_thenReturnNull() {
@@ -369,63 +223,6 @@ class ZepRestServiceImplTest {
         assertThat(actual.get().getProjectId()).isEqualTo("ABC");
     }
 
-    @Test
-    void getAbsenceForEmployee_whenAbsences_thenReturnListOfAbsences() {
-        List<AbsenceTime> absenceTimes = createAbsencesList();
-        Employee employee = Employee.builder().userId("007-jbond").build();
-
-        when(absenceService.getZepAbsencesByEmployeeNameForDateRange(anyString(), any(YearMonth.class)))
-                .thenReturn(createZepAbsencesList());
-
-        when(absenceMapper.mapList(any()))
-                .thenReturn(absenceTimes);
-
-        List<AbsenceTime> actual = zepRestService.getAbsenceForEmployee(employee, YearMonth.of(2024, 5));
-
-        assertThat(actual)
-                .hasSize(2);
-    }
-
-    private List<AbsenceTime> createAbsencesList() {
-        List<AbsenceTime> absenceTimes = new ArrayList<>();
-        absenceTimes.add(
-                AbsenceTime.builder()
-                        .fromDate(LocalDate.of(2024, 5, 6))
-                        .toDate(LocalDate.of(2024, 5, 8))
-                        .build()
-        );
-
-        absenceTimes.add(
-                AbsenceTime.builder()
-                        .fromDate(LocalDate.of(2024, 5, 6))
-                        .toDate(LocalDate.of(2024, 5, 15))
-                        .build()
-        );
-
-        return absenceTimes;
-    }
-
-    private List<ZepAbsence> createZepAbsencesList() {
-        List<ZepAbsence> zepAbsences = new ArrayList<>();
-        zepAbsences.add(
-                ZepAbsence.builder()
-                        .id(1)
-                        .startDate(LocalDate.of(2024, 5, 6))
-                        .endDate(LocalDate.of(2024, 5, 8))
-                        .build()
-        );
-
-        zepAbsences.add(
-                ZepAbsence.builder()
-                        .id(2)
-                        .startDate(LocalDate.of(2024, 5, 15))
-                        .endDate(LocalDate.of(2024, 5, 18))
-                        .build()
-        );
-
-        return zepAbsences;
-    }
-
     private List<ProjectEntry> createProjectEntries() {
         List<ProjectEntry> projectEntries = new ArrayList<>();
 
@@ -562,29 +359,5 @@ class ZepRestServiceImplTest {
         private ZepProjectDetail createZepProjectDetail(ZepProject zepProject) {
             return new ZepProjectDetail(zepProject, List.of(new ZepCategory("INT", Collections.emptyMap())));
         }
-    }
-
-    private ZepAttendance createZepAttendance(double duration) {
-        return ZepAttendance.builder()
-                .id(1)
-                .duration(duration)
-                .projectId(ProjectTaskType.PROJECT_INTERNAL.getId())
-                .projectTaskId(ProjectTaskType.TASK_DOCTOR_VISIT.getId())
-                .build();
-    }
-
-    private List<ZepAttendance> getZepAttendancesForDoctorsAppointment() {
-        return List.of(
-                createZepAttendance(1.0),
-                createZepAttendance(2.0),
-                createZepAttendance(0.5),
-                createZepAttendance(0.25)
-        );
-    }
-
-    private Employee createEmployee() {
-        return Employee.builder()
-                .userId("testUser2")
-                .build();
     }
 }

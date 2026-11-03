@@ -23,6 +23,18 @@ public enum AbsenceType {
         this.zepCode = zepCode;
     }
 
+    /**
+     * Whether an approved absence of this type reduces the employee's target hours for that day.
+     * Home office, conferences, external trainings and compensatory time off do not.
+     */
+    public boolean reducesTargetHours() {
+        return switch (this) {
+            case HOME_OFFICE, CONFERENCE, EXTERNAL_TRAINING, COMPENSATORY_TIME_OFF -> false;
+            case VACATION, PAID_SICK_LEAVE, MATERNITY_LEAVE, NURSING, MATERNITY_PROTECTION, FATHER_MONTH,
+                 PAID_SPECIAL_LEAVE, NON_PAID_VACATION -> true;
+        };
+    }
+
     public static Optional<AbsenceType> fromZepCode(String zepCode) {
         if (zepCode == null || zepCode.isBlank()) {
             return Optional.empty();

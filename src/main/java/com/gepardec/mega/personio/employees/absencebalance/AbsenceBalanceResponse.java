@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.math.BigDecimal;
+
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AbsenceBalanceResponse {
 
@@ -11,7 +13,7 @@ public class AbsenceBalanceResponse {
     private String name;
     private String category;
     private Integer balance;
-    private Integer availableBalance;
+    private BigDecimal availableBalance;
 
     @JsonCreator
     public AbsenceBalanceResponse(
@@ -19,7 +21,7 @@ public class AbsenceBalanceResponse {
             @JsonProperty("name") String name,
             @JsonProperty("category") String category,
             @JsonProperty("balance") Integer balance,
-            @JsonProperty("available_balance") Integer availableBalance) {
+            @JsonProperty("available_balance") BigDecimal availableBalance) {
         this.id = id;
         this.name = name;
         this.category = category;
@@ -59,11 +61,11 @@ public class AbsenceBalanceResponse {
         this.balance = balance;
     }
 
-    public Integer getAvailableBalance() {
+    public BigDecimal getAvailableBalance() {
         return availableBalance;
     }
 
-    public void setAvailableBalance(Integer availableBalance) {
+    public void setAvailableBalance(BigDecimal availableBalance) {
         this.availableBalance = availableBalance;
     }
 }

@@ -55,6 +55,7 @@ public record ZepReceipt (
         @JsonProperty("receipt_type_id")
         private String receiptTypeName;
         @JsonProperty("payment_method")
+        @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
         private PaymentMethodType paymentMethodType;
         @JsonProperty("project_id")
         private int projectId;

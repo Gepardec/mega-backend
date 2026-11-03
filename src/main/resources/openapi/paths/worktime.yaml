@@ -54,6 +54,87 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+'/worktime/absence-summary/{payrollMonth}':
+  get:
+    tags:
+      - WorkTime
+    operationId: getEmployeeAbsenceSummary
+    summary: Get the authenticated employee's absence summary for a payroll month
+    security:
+      - bearerAuth: [ ]
+    parameters:
+      - $ref: '../parameters/common.yaml#/PayrollMonthPathParameter'
+    responses:
+      '200':
+        description: Absence summary of the authenticated employee
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/worktime.yaml#/WorkTimeAbsenceSummary'
+      '400':
+        $ref: '../responses/common.yaml#/BadRequest'
+      '401':
+        $ref: '../responses/common.yaml#/Unauthorized'
+      '403':
+        $ref: '../responses/common.yaml#/Forbidden'
+      '404':
+        $ref: '../responses/common.yaml#/NotFound'
+      '500':
+        $ref: '../responses/common.yaml#/InternalServerError'
+'/worktime/office-day-summary/{payrollMonth}':
+  get:
+    tags:
+      - WorkTime
+    operationId: getEmployeeOfficeDaySummary
+    summary: Get the authenticated employee's office-day summary for a payroll month
+    security:
+      - bearerAuth: [ ]
+    parameters:
+      - $ref: '../parameters/common.yaml#/PayrollMonthPathParameter'
+    responses:
+      '200':
+        description: Office-day summary of the authenticated employee
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/worktime.yaml#/WorkTimeOfficeDaySummary'
+      '400':
+        $ref: '../responses/common.yaml#/BadRequest'
+      '401':
+        $ref: '../responses/common.yaml#/Unauthorized'
+      '403':
+        $ref: '../responses/common.yaml#/Forbidden'
+      '404':
+        $ref: '../responses/common.yaml#/NotFound'
+      '500':
+        $ref: '../responses/common.yaml#/InternalServerError'
+'/worktime/hours-summary/{payrollMonth}':
+  get:
+    tags:
+      - WorkTime
+    operationId: getEmployeeHoursSummary
+    summary: Get the authenticated employee's hours summary for a payroll month
+    security:
+      - bearerAuth: [ ]
+    parameters:
+      - $ref: '../parameters/common.yaml#/PayrollMonthPathParameter'
+    responses:
+      '200':
+        description: Hours summary of the authenticated employee
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/worktime.yaml#/WorkTimeHoursSummary'
+      '400':
+        $ref: '../responses/common.yaml#/BadRequest'
+      '401':
+        $ref: '../responses/common.yaml#/Unauthorized'
+      '403':
+        $ref: '../responses/common.yaml#/Forbidden'
+      '404':
+        $ref: '../responses/common.yaml#/NotFound'
+      '500':
+        $ref: '../responses/common.yaml#/InternalServerError'
 /worktime/warning-rules:
   get:
     tags:

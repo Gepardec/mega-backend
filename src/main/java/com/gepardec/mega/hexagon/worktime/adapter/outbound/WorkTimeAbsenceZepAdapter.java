@@ -41,7 +41,7 @@ public class WorkTimeAbsenceZepAdapter implements WorkTimeAbsenceZepPort {
         if (type.isEmpty()) {
             return Stream.empty();
         }
-        return expandDates(zepAbsence, month).map(date -> new Absence(date, type.get()));
+        return expandDates(zepAbsence, month).map(date -> new Absence(date, type.get(), zepAbsence.approved()));
     }
 
     private Optional<AbsenceType> resolveType(ZepAbsence zepAbsence) {

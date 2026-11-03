@@ -104,3 +104,18 @@ InternalRateUploadError:
       items:
         type: integer
         format: int32
+Leaders:
+  type: object
+  additionalProperties: false
+  required:
+    - internalProjectLead
+    - guildLead
+  properties:
+    internalProjectLead:
+      type: string
+      nullable: true
+      description: Name of the internal project lead; null when not set or unknown to Personio.
+    guildLead:
+      type: string
+      nullable: true
+      description: Name of the guild lead; null when not set or unknown to Personio.

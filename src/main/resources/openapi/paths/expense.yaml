@@ -1,0 +1,27 @@
+'/expenses/receipt-summary/{payrollMonth}':
+  get:
+    tags:
+      - Expense
+    operationId: getReceiptSummary
+    summary: Get the authenticated employee's receipt summary for a payroll month
+    security:
+      - bearerAuth: [ ]
+    parameters:
+      - $ref: '../parameters/common.yaml#/PayrollMonthPathParameter'
+    responses:
+      '200':
+        description: Receipt summary of the authenticated employee
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/expense.yaml#/ExpenseReceiptSummary'
+      '400':
+        $ref: '../responses/common.yaml#/BadRequest'
+      '401':
+        $ref: '../responses/common.yaml#/Unauthorized'
+      '403':
+        $ref: '../responses/common.yaml#/Forbidden'
+      '404':
+        $ref: '../responses/common.yaml#/NotFound'
+      '500':
+        $ref: '../responses/common.yaml#/InternalServerError'

@@ -2,6 +2,7 @@ package com.gepardec.mega.hexagon.user.adapter.inbound.rest;
 
 import com.gepardec.mega.hexagon.generated.model.ActiveUserDto;
 import com.gepardec.mega.hexagon.generated.model.InternalRateUploadErrorDto;
+import com.gepardec.mega.hexagon.generated.model.LeadersDto;
 import com.gepardec.mega.hexagon.generated.model.RoleDto;
 import com.gepardec.mega.hexagon.generated.model.UpdateReleaseDateEntryDto;
 import com.gepardec.mega.hexagon.generated.model.UpdateReleaseDatesRequestDto;
@@ -14,6 +15,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetOwnLeadersUseCase;
 import com.gepardec.mega.hexagon.user.application.port.inbound.InternalRateUpdateCommand;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateInternalRatesUseCase;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateReleaseDateCommand;
@@ -23,6 +25,7 @@ import com.gepardec.mega.hexagon.user.domain.error.UnknownUsersException;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.HourlyRate;
+import com.gepardec.mega.hexagon.user.domain.model.Leaders;
 import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import io.quarkus.test.InjectMock;
@@ -31,6 +34,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.builder.MultiPartSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.specification.MultiPartSpecification;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -62,6 +66,9 @@ class UserResourceTest {
 
     @InjectMock
     UpdateInternalRatesUseCase updateInternalRatesUseCase;
+
+    @InjectMock
+    GetOwnLeadersUseCase getOwnLeadersUseCase;
 
     @Test
     void getCurrentUser_shouldReturnCurrentUserForEmployee() {
@@ -160,6 +167,83 @@ class UserResourceTest {
                 .statusCode(403);
 
         verifyNoInteractions(updateReleaseDatesUseCase, getActiveUsersUseCase);
+    }
+
+    @Test
+    void getOwnLeaders_shouldReturnBothLeadsForEmployee() {
+        allowRoles(Role.EMPLOYEE);
+        User user = currentUser("worker", null, 4242);
+        when(authenticatedActorContext.user()).thenReturn(user);
+        when(getOwnLeadersUseCase.getLeaders(user.email())).thenReturn(new Leaders("Project Lead", "Guild Lead"));
+
+        LeadersDto response = given()
+                .accept(ContentType.JSON)
+                .get("/users/me/leaders")
+                .then()
+                .statusCode(200)
+                .extract()
+                .as(LeadersDto.class);
+
+        assertThat(response.getInternalProjectLead()).isEqualTo("Project Lead");
+        assertThat(response.getGuildLead()).isEqualTo("Guild Lead");
+    }
+
+    @Test
+    void getOwnLeaders_shouldReturnNullGuildLeadWhenNotSet() {
+        allowRoles(Role.EMPLOYEE);
+        User user = currentUser("worker", null, 4242);
+        when(authenticatedActorContext.user()).thenReturn(user);
+        when(getOwnLeadersUseCase.getLeaders(user.email())).thenReturn(new Leaders("Project Lead", null));
+
+        given()
+                .accept(ContentType.JSON)
+                .get("/users/me/leaders")
+                .then()
+                .statusCode(200)
+                .body("internalProjectLead", Matchers.equalTo("Project Lead"))
+                .body("$", Matchers.hasKey("guildLead"))
+                .body("guildLead", Matchers.nullValue());
+    }
+
+    @Test
+    void getOwnLeaders_shouldReturnNullLeadsWhenUnknownToPersonio() {
+        allowRoles(Role.EMPLOYEE);
+        User user = currentUser("worker", null, null);
+        when(authenticatedActorContext.user()).thenReturn(user);
+        when(getOwnLeadersUseCase.getLeaders(user.email())).thenReturn(Leaders.none());
+
+        given()
+                .accept(ContentType.JSON)
+                .get("/users/me/leaders")
+                .then()
+                .statusCode(200)
+                .body("internalProjectLead", Matchers.nullValue())
+                .body("guildLead", Matchers.nullValue());
+    }
+
+    @Test
+    void getOwnLeaders_shouldReturnForbiddenForNonEmployeeRole() {
+        allowRoles(Role.OFFICE_MANAGEMENT);
+
+        given()
+                .accept(ContentType.JSON)
+                .get("/users/me/leaders")
+                .then()
+                .statusCode(403);
+
+        verifyNoInteractions(getOwnLeadersUseCase);
+    }
+
+    @Test
+    @TestSecurity
+    void getOwnLeaders_shouldReturnUnauthorizedWithoutAuthentication() {
+        given()
+                .accept(ContentType.JSON)
+                .get("/users/me/leaders")
+                .then()
+                .statusCode(401);
+
+        verifyNoInteractions(getOwnLeadersUseCase);
     }
 
     @Test

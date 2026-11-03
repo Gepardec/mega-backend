@@ -15,7 +15,6 @@ public class DoctorAppointmentCalculator implements BookingsWarningCalculator {
     private static final List<PermittedWindow> PERMITTED_WINDOWS = List.of(
             new PermittedWindow(LocalTime.of(8, 30), LocalTime.NOON),
             new PermittedWindow(LocalTime.of(12, 30), LocalTime.of(17, 0)));
-    private static final String DOCTOR_APPOINTMENT_PROCESS = "233";
 
     @Override
     public WarningRule rule() {
@@ -25,7 +24,7 @@ public class DoctorAppointmentCalculator implements BookingsWarningCalculator {
     @Override
     public List<WorkTimeWarning> calculate(WorkTimeBookings bookings) {
         return bookings.projects().stream()
-                .filter(booking -> DOCTOR_APPOINTMENT_PROCESS.equals(booking.process()))
+                .filter(ProjectBooking::isDoctorVisit)
                 .filter(booking -> PERMITTED_WINDOWS.stream().noneMatch(window -> window.contains(booking)))
                 .map(booking -> new WorkTimeWarning(booking.date(), WRONG_DOCTOR_APPOINTMENT, null))
                 .toList();

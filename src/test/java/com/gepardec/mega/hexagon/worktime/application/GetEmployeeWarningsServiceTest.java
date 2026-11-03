@@ -94,7 +94,7 @@ class GetEmployeeWarningsServiceTest {
         when(userPort.findById(USER_ID, MONTH)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(booked)));
         when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of(
-                new Absence(missing, AbsenceType.HOME_OFFICE)));
+                new Absence(missing, AbsenceType.HOME_OFFICE, true)));
         when(expectedDaysPort.expectedWorkingDays(USER_ID, MONTH)).thenReturn(Set.of(missing, booked));
 
         assertThat(service.getWarnings(USER_ID, MONTH))
@@ -108,7 +108,7 @@ class GetEmployeeWarningsServiceTest {
         when(userPort.findById(USER_ID, MONTH)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(booked)));
         when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of(
-                new Absence(excused, AbsenceType.VACATION)));
+                new Absence(excused, AbsenceType.VACATION, true)));
         when(expectedDaysPort.expectedWorkingDays(USER_ID, MONTH)).thenReturn(Set.of(excused, booked));
 
         assertThat(service.getWarnings(USER_ID, MONTH)).extracting(WorkTimeWarning::type)

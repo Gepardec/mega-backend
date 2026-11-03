@@ -1,11 +1,7 @@
 package com.gepardec.mega.zep.impl;
 
-import com.gepardec.mega.domain.model.AbsenceTime;
 import com.gepardec.mega.domain.model.Employee;
-import com.gepardec.mega.domain.model.MonthlyBillInfo;
-import com.gepardec.mega.domain.model.PersonioEmployee;
 import com.gepardec.mega.domain.model.Project;
-import com.gepardec.mega.domain.model.ProjectHoursSummary;
 import com.gepardec.mega.domain.model.ProjectTime;
 import com.gepardec.mega.domain.model.monthlyreport.ProjectEntry;
 import com.gepardec.mega.zep.ZepService;
@@ -52,31 +48,6 @@ public class ZepServiceImpl implements ZepService {
     @Override
     public Optional<Project> getProjectByName(String projectName, YearMonth payrollMonth) {
         return zepServiceRest.getProjectByName(projectName, payrollMonth);
-    }
-
-    @Override
-    public List<AbsenceTime> getAbsenceForEmployee(Employee employee, YearMonth payrollMonth) {
-        return zepServiceRest.getAbsenceForEmployee(employee, payrollMonth);
-    }
-
-    @Override
-    public List<ProjectTime> getBillableForEmployee(Employee employee, YearMonth payrollMonth) {
-        return zepServiceRest.getBillableForEmployee(employee, payrollMonth);
-    }
-
-    @Override
-    public MonthlyBillInfo getMonthlyBillInfoForEmployee(PersonioEmployee personioEmployee, Employee employee, YearMonth payrollMonth) {
-        return zepServiceRest.getMonthlyBillInfoForEmployee(personioEmployee, employee, payrollMonth);
-    }
-
-    @Override
-    public List<ProjectHoursSummary> getAllProjectsForMonthAndEmployee(Employee employee, YearMonth payrollMonth) {
-        return zepServiceRest.getAllProjectsForMonthAndEmployee(employee, payrollMonth);
-    }
-
-    @Override
-    public double getDoctorsVisitingTimeForMonthAndEmployee(Employee employee, YearMonth payrollMonth) {
-        return zepServiceRest.getDoctorsVisitingTimeForMonthAndEmployee(employee, payrollMonth);
     }
 
     @Override
