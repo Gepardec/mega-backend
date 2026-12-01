@@ -6,13 +6,6 @@ Defines how the expense bounded context is exposed over REST: which endpoints ex
 
 ## Requirements
 
-### Requirement: Expense REST API contract is defined spec-first
-The system SHALL define the expense REST API as part of the single canonical application OpenAPI contract, under its own `Expense` tag. The REST adapter SHALL implement the API interface generated from that contract instead of defining a separate handwritten endpoint signature.
-
-#### Scenario: Expense endpoints appear in the canonical contract
-- **WHEN** the bundled OpenAPI contract is generated
-- **THEN** it contains the expense endpoints grouped under the `Expense` tag
-
 ### Requirement: Employee receipt summary endpoint
 The system SHALL expose `GET /expenses/receipt-summary/{payrollMonth}` returning the authenticated employee's receipt summary for that payroll month, as defined in the `expense-receipt-summary` capability. When the summary reports the company credit card flag as unknown, the endpoint SHALL still return `200 OK` with that value as `null`.
 

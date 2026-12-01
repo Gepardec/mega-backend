@@ -347,6 +347,13 @@ class WorkTimeResourceTest {
     }
 
     @Test
+    @TestSecurity
+    void getEmployeeWarnings_shouldRejectUnauthenticatedRequest() {
+        given().accept(ContentType.JSON).get("/worktime/warnings/" + MONTH).then().statusCode(401);
+        verifyNoInteractions(getEmployeeWarningsUseCase);
+    }
+
+    @Test
     void getEmployeeWarnings_shouldRejectMalformedMonth() {
         allowRoles(Role.EMPLOYEE);
         given().accept(ContentType.JSON).get("/worktime/warnings/not-a-month").then().statusCode(400);

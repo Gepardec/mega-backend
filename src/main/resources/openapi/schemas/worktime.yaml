@@ -44,14 +44,17 @@ WorkTimeWarning:
   properties:
     type:
       type: string
+      description: Identifier from the warning-type vocabulary.
     date:
       type: string
       format: date
       nullable: true
+      description: The day the warning applies to; null for a month-level warning.
     hours:
       type: number
       format: double
       nullable: true
+      description: The hours quantity of the warning; null when its type carries no quantity.
 WarningRule:
   type: string
   description: Identifier of a work time warning rule.

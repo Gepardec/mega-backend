@@ -9,6 +9,7 @@ ProjectSettings:
       $ref: 'shared.yaml#/ProjectRef'
     leistungsnachweisEnabled:
       type: boolean
+      description: Whether Leistungsnachweis tasks are generated for the project; a change takes effect from the next generation run.
 LeistungsnachweisToggleRequest:
   type: object
   required:

@@ -9,6 +9,12 @@ schema: spec-driven
 #     We use conventional commits
 #     Domain: e-commerce platform
 
+context: |
+  REST API surface: the OpenAPI contract in src/main/resources/openapi is the
+  single source of truth for paths, parameters, request/response shapes, field
+  names, nullability and enumerations. Cross-cutting REST rules live in the
+  rest-api-conventions spec.
+
 rules:
   proposal:
     - Before finalising Modified Capabilities, review all specs in
@@ -27,8 +33,19 @@ rules:
       port, repository, or mapper does the work; the ORM/SQL call; the framework
       or library used). E.g. "the API rejects the request with 400 Bad Request",
       not "the Bean Validation constraint on the request DTO fails". Endpoints,
-      status codes, domain concepts, and JSON field names are fine;
-      implementation mechanics belong in design.md or tasks.md.'
+      status codes and domain concepts are fine. Name a single JSON field only
+      when a behaviour depends on it; never list response fields.
+      Implementation mechanics belong in design.md or tasks.md.'
+    - Do not name internal classes, ports, use cases, exceptions, packages or
+      Java types, neither in requirement text nor in scenario titles.
+    - REST specs state per endpoint which capability it exposes, the required
+      role, and error semantics beyond rest-api-conventions. Do not repeat the
+      conventions.
+  design:
+    - 'When a change adds or changes REST endpoints, add a decision with a
+      high-level API contract sketch: method, path, tag, role, response fields
+      with type and nullability, error statuses with their cause, removed paths.
+      Not 1:1 OpenAPI YAML.'
   tasks:
     - Do not include spec sync or spec archive steps (e.g. "sync delta spec to
       main spec"). Spec syncing is handled by the opsx:sync or archive workflow,
@@ -36,4 +53,7 @@ rules:
     - 'Always add a final task group that runs the full code hygiene check: `mvn
       package -Prewrite-check`. If it reports drift, fix it with `mvn
       rewrite:run` and re-run the check until the build passes.'
+    - For each group that adds or changes an endpoint, the first task writes
+      the OpenAPI paths and schemas from the design's contract sketch, verified
+      by generating the API interfaces and comparing with the sketch.
 skillsScope: project

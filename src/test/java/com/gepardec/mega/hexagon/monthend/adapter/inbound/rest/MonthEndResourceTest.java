@@ -206,6 +206,18 @@ class MonthEndResourceTest {
     }
 
     @Test
+    @TestSecurity
+    void getPayrollMonth_shouldRejectUnauthenticatedRequest() {
+        given()
+                .queryParam("capacity", "EMPLOYEE")
+                .get("/monthend/payroll-month")
+                .then()
+                .statusCode(401);
+
+        verifyNoInteractions(getPayrollMonthUseCase);
+    }
+
+    @Test
     void getPayrollMonth_shouldRejectMissingCapacity() {
         allowRoles(Role.EMPLOYEE);
 
