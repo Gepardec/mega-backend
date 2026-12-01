@@ -177,6 +177,38 @@ class ProjectTest {
         assertThat(project.isActiveIn(YearMonth.of(2024, 5))).isFalse();
     }
 
+    @Test
+    void isActiveIn_shouldCountBoundaryDaysAsOverlap() {
+        Project startsOnLastDay = new Project(ProjectId.generate(), 5, "Starts", LocalDate.of(2024, 3, 31), null,
+                false, false, Set.of());
+        Project endsOnFirstDay = new Project(ProjectId.generate(), 6, "Ends", LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 3, 1), false, false, Set.of());
+
+        assertThat(startsOnLastDay.isActiveIn(YearMonth.of(2024, 3))).isTrue();
+        assertThat(startsOnLastDay.isActiveIn(YearMonth.of(2024, 2))).isFalse();
+        assertThat(endsOnFirstDay.isActiveIn(YearMonth.of(2024, 3))).isTrue();
+        assertThat(endsOnFirstDay.isActiveIn(YearMonth.of(2024, 4))).isFalse();
+    }
+
+    @Test
+    void isActiveIn_openEndedProject_staysActiveInEveryLaterMonth() {
+        Project project = new Project(ProjectId.generate(), 5, "Open", LocalDate.of(2024, 3, 1), null,
+                false, false, Set.of());
+
+        assertThat(project.isActiveIn(YearMonth.of(2024, 3))).isTrue();
+        assertThat(project.isActiveIn(YearMonth.of(2040, 1))).isTrue();
+        assertThat(project.isActiveIn(YearMonth.of(2024, 2))).isFalse();
+    }
+
+    @Test
+    void isActiveIn_projectWithEndDateInPreviousMonth_isNotActive() {
+        Project project = new Project(ProjectId.generate(), 5, "Ended", LocalDate.of(2024, 3, 1),
+                LocalDate.of(2026, 11, 30), false, false, Set.of());
+
+        assertThat(project.isActiveIn(YearMonth.of(2026, 11))).isTrue();
+        assertThat(project.isActiveIn(YearMonth.of(2026, 12))).isFalse();
+    }
+
     // --- 1.2 constructor guard / create() ---
 
     @Test
