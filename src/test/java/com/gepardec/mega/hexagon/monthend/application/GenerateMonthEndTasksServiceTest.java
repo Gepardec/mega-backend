@@ -339,6 +339,63 @@ class GenerateMonthEndTasksServiceTest {
                 && tasks.getFirst().eligibleActorIds().equals(Set.of(COORDINATOR_ID))));
     }
 
+    @Test
+    void generate_shouldCreateNoTasks_whenBillableProjectHasNoAssignments() {
+        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000091");
+        MonthEndProjectSnapshot project = activeProject(104, true, Set.of(lead.id()));
+
+        when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
+        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
+        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(lead));
+        when(monthEndProjectAssignmentPort.findAssignedUsernames(104, month)).thenReturn(Set.of());
+
+        MonthEndTaskGenerationResult result = service.generate(month);
+
+        assertThat(result.created()).isZero();
+        verify(monthEndTaskRepository).saveAll(argThat(List::isEmpty));
+    }
+
+    @Test
+    void generate_shouldCreateOnlyAbrechnung_whenOnlyAssigneeIsNotAnActiveUser() {
+        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-0000000000a1");
+        MonthEndProjectSnapshot project = activeProject(105, true, Set.of(lead.id()));
+
+        when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
+        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
+        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(lead));
+        when(monthEndProjectAssignmentPort.findAssignedUsernames(105, month)).thenReturn(Set.of("former-employee"));
+
+        MonthEndTaskGenerationResult result = service.generate(month);
+
+        assertThat(result.created()).isOne();
+        verify(monthEndTaskRepository).saveAll(argThat(tasks -> {
+            assertThat(tasks).singleElement().satisfies(task -> {
+                assertThat(task.type()).isEqualTo(MonthEndTaskType.ABRECHNUNG);
+                assertThat(task.eligibleActorIds()).containsExactly(lead.id());
+            });
+            return true;
+        }));
+    }
+
+    @Test
+    void generate_shouldKeepExistingAbrechnung_whenRerunFindsNoAssignments() {
+        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-0000000000b1");
+        MonthEndProjectSnapshot project = activeProject(106, true, Set.of(lead.id()));
+        MonthEndTask existingAbrechnung = MonthEndTask.create(MonthEndTaskId.generate(), month,
+                MonthEndTaskType.ABRECHNUNG, project.id(), null, Set.of(lead.id()));
+
+        when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of(existingAbrechnung));
+        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
+        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(lead));
+        when(monthEndProjectAssignmentPort.findAssignedUsernames(106, month)).thenReturn(Set.of());
+
+        MonthEndTaskGenerationResult result = service.generate(month);
+
+        assertThat(result.created()).isZero();
+        verify(monthEndTaskRepository).saveAll(argThat(List::isEmpty));
+        assertThat(existingAbrechnung.status()).isEqualTo(MonthEndTaskStatus.OPEN);
+    }
+
     private UserRef activeUser(String username, String userId) {
         return new UserRef(
                 UserId.of(UUID.fromString(userId)),

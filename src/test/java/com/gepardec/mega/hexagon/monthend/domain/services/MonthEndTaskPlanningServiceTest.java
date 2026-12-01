@@ -75,7 +75,8 @@ class MonthEndTaskPlanningServiceTest {
                 project,
                 Set.of(leadA, leadB),
                 Set.of(coordinator),
-                new LinkedHashSet<>(Set.of(employeeA, employeeB))
+                new LinkedHashSet<>(Set.of(employeeA, employeeB)),
+                true
         );
 
         assertThat(tasks).hasSize(7);
@@ -106,7 +107,7 @@ class MonthEndTaskPlanningServiceTest {
         UserRef employee = activeUser("employee");
         MonthEndProjectSnapshot project = activeProject(true, true, Set.of());
 
-        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee));
+        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
         assertThat(tasks).singleElement()
                 .satisfies(task -> assertThat(task.type()).isEqualTo(MonthEndTaskType.EMPLOYEE_TIME_CHECK));
@@ -118,7 +119,7 @@ class MonthEndTaskPlanningServiceTest {
         UserId lead = UserId.of(Instancio.create(UUID.class));
         MonthEndProjectSnapshot project = activeProject(false, false, Set.of(lead));
 
-        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee));
+        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
         assertThat(tasks).extracting(MonthEndTask::type)
                 .containsExactlyInAnyOrder(
@@ -133,7 +134,7 @@ class MonthEndTaskPlanningServiceTest {
         UserId lead = UserId.of(Instancio.create(UUID.class));
         MonthEndProjectSnapshot project = activeProject(true, false, Set.of(lead));
 
-        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee));
+        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
         assertThat(tasks).extracting(MonthEndTask::type)
                 .doesNotContain(MonthEndTaskType.LEISTUNGSNACHWEIS);
@@ -152,7 +153,7 @@ class MonthEndTaskPlanningServiceTest {
         UserId lead = UserId.of(Instancio.create(UUID.class));
         MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
 
-        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee));
+        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
         assertThat(tasks).extracting(MonthEndTask::type)
                 .contains(
@@ -167,7 +168,7 @@ class MonthEndTaskPlanningServiceTest {
         UserId lead = UserId.of(Instancio.create(UUID.class));
         MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
 
-        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(), Set.of(employee));
+        List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(), Set.of(employee), true);
 
         assertThat(tasks).extracting(MonthEndTask::type)
                 .containsExactlyInAnyOrder(
@@ -188,12 +189,51 @@ class MonthEndTaskPlanningServiceTest {
         MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(
-                month, project, Set.of(lead), Set.of(coordinatorA, coordinatorB), Set.of(employee));
+                month, project, Set.of(lead), Set.of(coordinatorA, coordinatorB), Set.of(employee), true);
 
         assertThat(tasks.stream().filter(task -> task.type() == MonthEndTaskType.LEISTUNGSNACHWEIS))
                 .singleElement()
                 .satisfies(task -> assertThat(task.eligibleActorIds())
                         .containsExactlyInAnyOrder(coordinatorA, coordinatorB));
+    }
+
+    @Test
+    void planProjectTasks_shouldCreateNoTasks_whenNobodyIsAssigned() {
+        UserId lead = UserId.of(Instancio.create(UUID.class));
+        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+
+        List<MonthEndTask> tasks = service.planProjectTasks(
+                month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(), false);
+
+        assertThat(tasks).isEmpty();
+    }
+
+    @Test
+    void planProjectTasks_shouldCreateAbrechnung_whenOnlyTheLeadIsAssigned() {
+        UserRef lead = activeUser("lead");
+        MonthEndProjectSnapshot project = activeProject(true, false, Set.of(lead.id()));
+
+        List<MonthEndTask> tasks = service.planProjectTasks(
+                month, project, Set.of(lead.id()), Set.of(), Set.of(lead), true);
+
+        assertThat(tasks.stream().filter(task -> task.type() == MonthEndTaskType.ABRECHNUNG))
+                .singleElement()
+                .satisfies(task -> assertThat(task.eligibleActorIds()).containsExactly(lead.id()));
+    }
+
+    @Test
+    void planProjectTasks_shouldCreateOnlyAbrechnung_whenOnlyInactivePersonIsAssigned() {
+        UserId lead = UserId.of(Instancio.create(UUID.class));
+        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+
+        List<MonthEndTask> tasks = service.planProjectTasks(
+                month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(), true);
+
+        assertThat(tasks).singleElement()
+                .satisfies(task -> {
+                    assertThat(task.type()).isEqualTo(MonthEndTaskType.ABRECHNUNG);
+                    assertThat(task.eligibleActorIds()).containsExactly(lead);
+                });
     }
 
     private UserRef activeUser(String username) {
