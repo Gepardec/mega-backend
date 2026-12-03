@@ -1,17 +1,20 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
-import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeExpectedWorkingDaysPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
+import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,11 +36,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class GetEmployeeHoursSummaryServiceTest {
+
+    private static final RegularWorkingTimes REGULAR_WORKING_TIMES = new RegularWorkingTimes(List.of());
 
     private static final UserId EMPLOYEE_ID = UserId.of(Instancio.create(UUID.class));
     private static final ZepUsername ZEP_USERNAME = ZepUsername.of("ada");
@@ -45,7 +52,7 @@ class GetEmployeeHoursSummaryServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-04T09:00:00Z"), ZoneId.of("Europe/Vienna"));
 
     @Mock
-    WorkTimeUserSnapshotPort userSnapshotPort;
+    UserRepository userRepository;
 
     @Mock
     WorkTimeBookingZepPort bookingPort;
@@ -54,13 +61,16 @@ class GetEmployeeHoursSummaryServiceTest {
     WorkTimeAbsenceZepPort absencePort;
 
     @Mock
-    WorkTimeExpectedWorkingDaysPort expectedWorkingDaysPort;
+    WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+
+    @Mock
+    ExpectedWorkingTime expectedWorkingTime;
 
     GetEmployeeHoursSummaryService service;
 
     @BeforeEach
     void setUp() {
-        service = new GetEmployeeHoursSummaryService(userSnapshotPort, bookingPort, absencePort, expectedWorkingDaysPort, CLOCK);
+        service = new GetEmployeeHoursSummaryService(userRepository, bookingPort, absencePort, regularWorkingTimesPort, expectedWorkingTime, CLOCK);
     }
 
     @Test
@@ -106,7 +116,8 @@ class GetEmployeeHoursSummaryServiceTest {
         givenActiveEmployee(october);
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), october)).thenReturn(List.of());
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, october)).thenReturn(List.of());
-        when(expectedWorkingDaysPort.expectedWorkingHours(EMPLOYEE_ID, october)).thenReturn(Optional.empty());
+        when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
+        when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Optional.empty());
 
         HoursSummary summary = service.getHoursSummary(EMPLOYEE_ID, october);
 
@@ -116,29 +127,37 @@ class GetEmployeeHoursSummaryServiceTest {
     @Test
     void getHoursSummary_whenEmployeeNotActiveInMonth_thenUserNotFound() {
         YearMonth october = YearMonth.of(2026, 10);
-        when(userSnapshotPort.findById(EMPLOYEE_ID, october)).thenReturn(Optional.empty());
+        when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee(LocalDate.of(2026, 9, 30))));
 
         assertThatThrownBy(() -> service.getHoursSummary(EMPLOYEE_ID, october))
                 .isInstanceOf(WorkTimeUserNotFoundException.class);
-        verifyNoInteractions(bookingPort, absencePort, expectedWorkingDaysPort);
+        verifyNoInteractions(bookingPort, absencePort, regularWorkingTimesPort, expectedWorkingTime);
     }
 
     private void givenMonth(YearMonth month, List<WorkTimeBooking> bookings, Map<LocalDate, Duration> expectedHours) {
         givenActiveEmployee(month);
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), month)).thenReturn(bookings);
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, month)).thenReturn(List.of());
-        when(expectedWorkingDaysPort.expectedWorkingHours(EMPLOYEE_ID, month)).thenReturn(Optional.of(expectedHours));
+        when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
+        when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(month))).thenReturn(Optional.of(expectedHours));
     }
 
     private void givenActiveEmployee(YearMonth month) {
-        when(userSnapshotPort.findById(EMPLOYEE_ID, month))
-                .thenReturn(Optional.of(new UserRef(EMPLOYEE_ID, FullName.of("Ada", "Lovelace"), ZEP_USERNAME)));
+        when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee(null)));
     }
 
     private static ProjectBooking booking(LocalDate date, long hours) {
         return Instancio.of(ProjectBooking.class)
                 .set(field(ProjectBooking::from), date.atTime(8, 0))
                 .set(field(ProjectBooking::to), date.atTime(8, 0).plusHours(hours))
+                .create();
+    }
+
+    private static User employee(LocalDate employmentEnd) {
+        return Instancio.of(User.class)
+                .set(field(User::id), EMPLOYEE_ID)
+                .set(field(User::zepUsername), ZEP_USERNAME)
+                .set(field(User::employmentPeriods), new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), employmentEnd)))
                 .create();
     }
 }

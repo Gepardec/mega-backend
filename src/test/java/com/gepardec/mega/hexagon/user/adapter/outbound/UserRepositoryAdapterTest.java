@@ -1,5 +1,6 @@
 package com.gepardec.mega.hexagon.user.adapter.outbound;
 
+import com.gepardec.mega.hexagon.shared.domain.SystemActor;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
@@ -15,6 +16,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -103,6 +105,27 @@ class UserRepositoryAdapterTest {
         List<User> found = userRepositoryAdapter.findByRole(Role.OFFICE_MANAGEMENT);
 
         assertThat(found).singleElement().extracting(User::id).isEqualTo(officeManager.id());
+    }
+
+    @Test
+    void findActiveIn_shouldReturnOnlyUsersEmployedInMonth() {
+        User active = user("active", Set.of(Role.EMPLOYEE), null);
+        User inactive = new User(
+                UserId.generate(),
+                Email.of("left@example.com"),
+                FullName.of("Left", "Company"),
+                ZepUsername.of("left"),
+                null,
+                new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2023, 1, 1), LocalDate.of(2023, 12, 31))),
+                Set.of(Role.EMPLOYEE)
+        );
+        userRepositoryAdapter.saveAll(List.of(active, inactive));
+
+        List<User> found = userRepositoryAdapter.findActiveIn(YearMonth.of(2024, 6));
+
+        assertThat(found).extracting(User::id)
+                .contains(active.id())
+                .doesNotContain(inactive.id(), SystemActor.USER_ID);
     }
 
     private User user(String username, Set<Role> roles, PersonioId personioId) {

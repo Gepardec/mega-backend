@@ -2,6 +2,7 @@ package com.gepardec.mega.hexagon.project.domain.model;
 
 import com.gepardec.mega.hexagon.project.domain.error.LeistungsnachweisNotApplicableException;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
+import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
 import java.time.LocalDate;
@@ -63,5 +64,9 @@ public record Project(
 
     public boolean isLeistungsnachweisConfigurableFrom(YearMonth month) {
         return billable && (endDate == null || !endDate.isBefore(month.atDay(1)));
+    }
+
+    public ProjectRef toRef() {
+        return new ProjectRef(id, zepId, name);
     }
 }

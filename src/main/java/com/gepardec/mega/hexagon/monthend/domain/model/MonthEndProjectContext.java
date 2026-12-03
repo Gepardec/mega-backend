@@ -1,5 +1,6 @@
 package com.gepardec.mega.hexagon.monthend.domain.model;
 
+import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
 import java.time.YearMonth;
@@ -8,7 +9,7 @@ import java.util.Set;
 
 public record MonthEndProjectContext(
         YearMonth month,
-        MonthEndProjectSnapshot project,
+        Project project,
         Set<UserId> eligibleProjectLeadIds
 ) {
 

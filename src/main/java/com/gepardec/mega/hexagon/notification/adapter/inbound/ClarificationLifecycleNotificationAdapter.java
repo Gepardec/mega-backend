@@ -10,8 +10,8 @@ import com.gepardec.mega.hexagon.notification.application.port.outbound.Notifica
 import com.gepardec.mega.hexagon.notification.domain.ClarificationNotificationType;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetUserUseCase;
 import com.gepardec.mega.hexagon.user.domain.model.User;
-import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -34,15 +34,15 @@ public class ClarificationLifecycleNotificationAdapter {
     private static final String CREATOR = "creator";
 
     private final NotificationMailPort notificationMailPort;
-    private final UserRepository userRepository;
+    private final GetUserUseCase getUserUseCase;
 
     @Inject
     public ClarificationLifecycleNotificationAdapter(
             NotificationMailPort notificationMailPort,
-            UserRepository userRepository
+            GetUserUseCase getUserUseCase
     ) {
         this.notificationMailPort = notificationMailPort;
-        this.userRepository = userRepository;
+        this.getUserUseCase = getUserUseCase;
     }
 
     void onClarificationCreated(@Observes ClarificationCreatedEvent event) {
@@ -176,7 +176,7 @@ public class ClarificationLifecycleNotificationAdapter {
     }
 
     private User loadUser(UserId userId, String role) {
-        return userRepository.findById(userId)
+        return getUserUseCase.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Unable to resolve %s user %s".formatted(role, userId.value())));
     }
 
@@ -220,7 +220,7 @@ public class ClarificationLifecycleNotificationAdapter {
             return event.creatorEmail().value();
         }
 
-        return userRepository.findById(event.creatorUserId())
+        return getUserUseCase.findById(event.creatorUserId())
                 .map(user -> user.name().firstname())
                 .orElse(event.creatorEmail().value());
     }

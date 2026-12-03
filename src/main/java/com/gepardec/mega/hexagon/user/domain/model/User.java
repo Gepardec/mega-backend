@@ -4,6 +4,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 
 import java.time.LocalDate;
@@ -135,6 +136,10 @@ public record User(
 
     public boolean isSystemActor() {
         return isSystemActor(roles);
+    }
+
+    public UserRef toRef() {
+        return new UserRef(id, name, zepUsername);
     }
 
     private static boolean isSystemActor(Set<Role> roles) {

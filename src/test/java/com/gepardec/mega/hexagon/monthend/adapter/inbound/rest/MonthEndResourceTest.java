@@ -21,29 +21,30 @@ import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetMonthEndSt
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetPayrollMonthUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndTaskNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskStatus;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
+import com.gepardec.mega.hexagon.project.application.port.inbound.GetProjectReferencesUseCase;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
 import com.gepardec.mega.hexagon.shared.application.security.ForbiddenException;
+import com.gepardec.mega.hexagon.shared.domain.SystemActor;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
+import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetUserReferencesUseCase;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -120,17 +121,17 @@ class MonthEndResourceTest {
     DeleteMonthEndClarificationUseCase deleteMonthEndClarificationUseCase;
 
     @InjectMock
-    MonthEndUserSnapshotPort userSnapshotPort;
+    GetUserReferencesUseCase getUserReferencesUseCase;
 
     @InjectMock
-    MonthEndProjectSnapshotPort projectSnapshotPort;
+    GetProjectReferencesUseCase getProjectReferencesUseCase;
 
     @BeforeEach
     void setUp() {
         when(authenticatedActorContext.userId()).thenReturn(EMPLOYEE_ID);
         when(authenticatedActorContext.hasRole(Role.PROJECT_LEAD)).thenReturn(false);
-        when(userSnapshotPort.findByIds(any(), any())).thenReturn(List.of(employeeRef(), projectLeadRef()));
-        when(projectSnapshotPort.findByIds(any(), any())).thenReturn(List.of(projectSnapshot()));
+        when(getUserReferencesUseCase.getReferences(any(), any())).thenReturn(List.of(employeeRef(), projectLeadRef()));
+        when(getProjectReferencesUseCase.getReferences(any(), any())).thenReturn(List.of(projectRef()));
     }
 
     @Test
@@ -1080,6 +1081,32 @@ class MonthEndResourceTest {
     }
 
     @Test
+    void resolveMonthEndClarification_shouldRenderSystemActorAsMegaSystem() {
+        allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
+        when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
+        MonthEndClarification clarification = MonthEndClarification.createBySystem(
+                        CLARIFICATION_ID, MONTH, PROJECT_ID, EMPLOYEE_ID, Set.of(PROJECT_LEAD_ID), "Absent.", CREATED_AT)
+                .resolve(PROJECT_LEAD_ID, "Handled.", Instant.parse("2026-03-21T10:30:00Z"));
+        when(completeMonthEndClarificationUseCase.complete(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled."))
+                .thenReturn(clarification);
+        when(getUserReferencesUseCase.getReferences(any(), any())).thenReturn(List.of(
+                employeeRef(), projectLeadRef(), new UserRef(SystemActor.USER_ID, FullName.of("MEGA", "System"), null)));
+
+        MonthEndOverviewClarificationEntryDto response = given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(new ResolveClarificationRequestDto().resolutionNote("Handled."))
+                .post("/monthend/clarifications/{clarificationId}/resolve", CLARIFICATION_ID.value())
+                .then()
+                .statusCode(200)
+                .extract()
+                .as(MonthEndOverviewClarificationEntryDto.class);
+
+        assertThat(response.getCreatedBy().getId()).isEqualTo(SystemActor.USER_ID.value());
+        assertThat(response.getCreatedBy().getFullName()).isEqualTo("MEGA System");
+    }
+
+    @Test
     void deleteMonthEndClarification_shouldReturn204WhenCreatorDeletesOwnClarification() {
         allowRoles(Role.EMPLOYEE);
 
@@ -1178,8 +1205,8 @@ class MonthEndResourceTest {
         );
     }
 
-    private MonthEndProjectSnapshot projectSnapshot() {
-        return new MonthEndProjectSnapshot(PROJECT_ID, 77, PROJECT_NAME, true, true,Set.of(PROJECT_LEAD_ID));
+    private ProjectRef projectRef() {
+        return new ProjectRef(PROJECT_ID, 77, PROJECT_NAME);
     }
 
 

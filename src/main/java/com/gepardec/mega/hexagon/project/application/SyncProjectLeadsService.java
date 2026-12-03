@@ -2,12 +2,13 @@ package com.gepardec.mega.hexagon.project.application;
 
 import com.gepardec.mega.hexagon.project.application.port.inbound.ProjectLeadSyncResult;
 import com.gepardec.mega.hexagon.project.application.port.inbound.SyncProjectLeadsUseCase;
-import com.gepardec.mega.hexagon.project.application.port.outbound.UserIdentityLookupPort;
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -25,14 +26,14 @@ public class SyncProjectLeadsService implements SyncProjectLeadsUseCase {
 
     private final ZepProjectPort zepProjectPort;
     private final ProjectRepository projectRepository;
-    private final UserIdentityLookupPort userIdentityLookupPort;
+    private final UserRepository userRepository;
 
     @Inject
     public SyncProjectLeadsService(ZepProjectPort zepProjectPort, ProjectRepository projectRepository,
-                                   UserIdentityLookupPort userIdentityLookupPort) {
+                                   UserRepository userRepository) {
         this.zepProjectPort = zepProjectPort;
         this.projectRepository = projectRepository;
-        this.userIdentityLookupPort = userIdentityLookupPort;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -61,7 +62,7 @@ public class SyncProjectLeadsService implements SyncProjectLeadsUseCase {
         int skipped = 0;
 
         for (String username : zepProjectPort.fetchLeadUsernames(project.zepId())) {
-            Optional<UserId> userId = userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of(username));
+            Optional<UserId> userId = userRepository.findByZepUsername(ZepUsername.of(username)).map(User::id);
             if (userId.isPresent()) {
                 resolvedLeads.add(userId.get());
                 resolved++;

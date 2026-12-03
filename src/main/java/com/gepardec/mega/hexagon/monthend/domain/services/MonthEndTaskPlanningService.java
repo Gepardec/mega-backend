@@ -1,9 +1,9 @@
 package com.gepardec.mega.hexagon.monthend.domain.services;
 
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,7 +18,7 @@ public class MonthEndTaskPlanningService {
 
     public List<MonthEndTask> planProjectTasks(
             YearMonth month,
-            MonthEndProjectSnapshot project,
+            Project project,
             Set<UserId> activeLeadIds,
             Set<UserId> activeCoordinatorIds,
             Set<UserRef> assignedUsers,
@@ -68,7 +68,7 @@ public class MonthEndTaskPlanningService {
 
     public List<MonthEndTask> planEmployeeOwnedTasks(
             YearMonth month,
-            MonthEndProjectSnapshot project,
+            Project project,
             UserRef subjectEmployee
     ) {
         List<MonthEndTask> tasks = new ArrayList<>();

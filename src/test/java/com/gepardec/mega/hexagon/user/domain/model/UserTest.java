@@ -4,6 +4,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,15 @@ class UserTest {
         );
 
         assertThatThrownBy(throwingCallable).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void toRef_shouldCarryIdNameAndZepUsername() {
+        User user = user("jdoe", Set.of(Role.EMPLOYEE));
+
+        UserRef ref = user.toRef();
+
+        assertThat(ref).isEqualTo(new UserRef(user.id(), user.name(), ZepUsername.of("jdoe")));
     }
 
     private User user(Set<Role> roles) {

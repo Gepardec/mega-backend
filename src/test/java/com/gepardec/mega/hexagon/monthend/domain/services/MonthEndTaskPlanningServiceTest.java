@@ -1,8 +1,8 @@
 package com.gepardec.mega.hexagon.monthend.domain.services;
 
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -12,6 +12,7 @@ import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,7 +35,7 @@ class MonthEndTaskPlanningServiceTest {
     @Test
     void planEmployeeOwnedTasks_shouldCreateOnlyTimeCheck_whenProjectIsNonBillable() {
         UserRef employee = activeUser("employee");
-        MonthEndProjectSnapshot project = activeProject(false, true, Set.of());
+        Project project = activeProject(false, false, Set.of());
 
         List<MonthEndTask> tasks = service.planEmployeeOwnedTasks(month, project, employee);
 
@@ -49,7 +50,7 @@ class MonthEndTaskPlanningServiceTest {
     @Test
     void planEmployeeOwnedTasks_shouldCreateOnlyTimeCheck_whenProjectIsBillable() {
         UserRef employee = activeUser("employee");
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of());
+        Project project = activeProject(true, true, Set.of());
 
         List<MonthEndTask> tasks = service.planEmployeeOwnedTasks(month, project, employee);
 
@@ -68,7 +69,7 @@ class MonthEndTaskPlanningServiceTest {
         UserId leadA = UserId.of(Instancio.create(UUID.class));
         UserId leadB = UserId.of(Instancio.create(UUID.class));
         UserId coordinator = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(leadA, leadB));
+        Project project = activeProject(true, true, Set.of(leadA, leadB));
 
         List<MonthEndTask> tasks = service.planProjectTasks(
                 month,
@@ -105,7 +106,7 @@ class MonthEndTaskPlanningServiceTest {
     @Test
     void planProjectTasks_shouldSkipLeadOwnedTasks_whenNoActiveLeadsExist() {
         UserRef employee = activeUser("employee");
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of());
+        Project project = activeProject(true, true, Set.of());
 
         List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
@@ -117,7 +118,7 @@ class MonthEndTaskPlanningServiceTest {
     void planProjectTasks_shouldNotCreateLeistungsnachweis_whenProjectIsNonBillable() {
         UserRef employee = activeUser("employee");
         UserId lead = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(false, false, Set.of(lead));
+        Project project = activeProject(false, false, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
@@ -132,7 +133,7 @@ class MonthEndTaskPlanningServiceTest {
     void flagFalse_suppressesLeistungsnachweis() {
         UserRef employee = activeUser("employee");
         UserId lead = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, false, Set.of(lead));
+        Project project = activeProject(true, false, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
@@ -151,7 +152,7 @@ class MonthEndTaskPlanningServiceTest {
     void flagTrue_containsLeistungsnachweis() {
         UserRef employee = activeUser("employee");
         UserId lead = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+        Project project = activeProject(true, true, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(employee), true);
 
@@ -166,7 +167,7 @@ class MonthEndTaskPlanningServiceTest {
     void planProjectTasks_shouldSkipLeistungsnachweis_whenNoCoordinatorsExist() {
         UserRef employee = activeUser("employee");
         UserId lead = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+        Project project = activeProject(true, true, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(month, project, Set.of(lead), Set.of(), Set.of(employee), true);
 
@@ -186,7 +187,7 @@ class MonthEndTaskPlanningServiceTest {
         UserId lead = UserId.of(Instancio.create(UUID.class));
         UserId coordinatorA = UserId.of(Instancio.create(UUID.class));
         UserId coordinatorB = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+        Project project = activeProject(true, true, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(
                 month, project, Set.of(lead), Set.of(coordinatorA, coordinatorB), Set.of(employee), true);
@@ -200,7 +201,7 @@ class MonthEndTaskPlanningServiceTest {
     @Test
     void planProjectTasks_shouldCreateNoTasks_whenNobodyIsAssigned() {
         UserId lead = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+        Project project = activeProject(true, true, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(
                 month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(), false);
@@ -211,7 +212,7 @@ class MonthEndTaskPlanningServiceTest {
     @Test
     void planProjectTasks_shouldCreateAbrechnung_whenOnlyTheLeadIsAssigned() {
         UserRef lead = activeUser("lead");
-        MonthEndProjectSnapshot project = activeProject(true, false, Set.of(lead.id()));
+        Project project = activeProject(true, false, Set.of(lead.id()));
 
         List<MonthEndTask> tasks = service.planProjectTasks(
                 month, project, Set.of(lead.id()), Set.of(), Set.of(lead), true);
@@ -224,7 +225,7 @@ class MonthEndTaskPlanningServiceTest {
     @Test
     void planProjectTasks_shouldCreateOnlyAbrechnung_whenOnlyInactivePersonIsAssigned() {
         UserId lead = UserId.of(Instancio.create(UUID.class));
-        MonthEndProjectSnapshot project = activeProject(true, true, Set.of(lead));
+        Project project = activeProject(true, true, Set.of(lead));
 
         List<MonthEndTask> tasks = service.planProjectTasks(
                 month, project, Set.of(lead), Set.of(UserId.of(Instancio.create(UUID.class))), Set.of(), true);
@@ -244,11 +245,13 @@ class MonthEndTaskPlanningServiceTest {
         );
     }
 
-    private MonthEndProjectSnapshot activeProject(boolean billable, boolean leistungsnachweisEnabled, Set<UserId> leadIds) {
-        return new MonthEndProjectSnapshot(
+    private Project activeProject(boolean billable, boolean leistungsnachweisEnabled, Set<UserId> leadIds) {
+        return new Project(
                 ProjectId.of(Instancio.create(UUID.class)),
                 91,
                 "Project-91",
+                LocalDate.of(2020, 1, 1),
+                null,
                 billable,
                 leistungsnachweisEnabled,
                 leadIds

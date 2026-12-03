@@ -1,13 +1,14 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeExpectedWorkingDaysPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
+import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import com.gepardec.mega.hexagon.worktime.domain.services.HoursSummaryCalculator;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -20,35 +21,38 @@ import java.time.YearMonth;
 @Transactional
 public class GetEmployeeHoursSummaryService implements GetEmployeeHoursSummaryUseCase {
 
-    private final WorkTimeUserSnapshotPort userSnapshotPort;
+    private final UserRepository userRepository;
     private final WorkTimeBookingZepPort bookingPort;
     private final WorkTimeAbsenceZepPort absencePort;
-    private final WorkTimeExpectedWorkingDaysPort expectedWorkingDaysPort;
+    private final WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+    private final ExpectedWorkingTime expectedWorkingTime;
     private final Clock clock;
 
     @Inject
     public GetEmployeeHoursSummaryService(
-            WorkTimeUserSnapshotPort userSnapshotPort,
+            UserRepository userRepository,
             WorkTimeBookingZepPort bookingPort,
             WorkTimeAbsenceZepPort absencePort,
-            WorkTimeExpectedWorkingDaysPort expectedWorkingDaysPort,
+            WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort,
+            ExpectedWorkingTime expectedWorkingTime,
             Clock clock
     ) {
-        this.userSnapshotPort = userSnapshotPort;
+        this.userRepository = userRepository;
         this.bookingPort = bookingPort;
         this.absencePort = absencePort;
-        this.expectedWorkingDaysPort = expectedWorkingDaysPort;
+        this.regularWorkingTimesPort = regularWorkingTimesPort;
+        this.expectedWorkingTime = expectedWorkingTime;
         this.clock = clock;
     }
 
     @Override
     public HoursSummary getHoursSummary(UserId employeeId, YearMonth month) {
-        UserRef employee = ActiveEmployeeResolver.resolve(userSnapshotPort, employeeId, month);
+        User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         return HoursSummaryCalculator.calculate(
                 bookingPort.fetchBookingsForEmployee(employee.zepUsername().value(), month),
                 absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
-                expectedWorkingDaysPort.expectedWorkingHours(employeeId, month).orElse(null),
+                expectedWorkingTime.expectedWorkingHours(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month).orElse(null),
                 PayrollMonthEvaluationDay.of(month, clock).orElse(null)
         );
     }

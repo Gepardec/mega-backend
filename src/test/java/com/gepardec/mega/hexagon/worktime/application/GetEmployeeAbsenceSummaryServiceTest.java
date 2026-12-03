@@ -1,19 +1,23 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
-import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.application.port.outbound.PersonioEmployeePort;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
+import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeExpectedWorkingDaysPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeVacationBalancePort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
+import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,43 +38,52 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class GetEmployeeAbsenceSummaryServiceTest {
 
+    private static final RegularWorkingTimes REGULAR_WORKING_TIMES = new RegularWorkingTimes(List.of());
+
     private static final UserId EMPLOYEE_ID = UserId.of(Instancio.create(UUID.class));
     private static final YearMonth MONTH = YearMonth.of(2026, 10);
     private static final ZepUsername ZEP_USERNAME = ZepUsername.of("ada");
+    private static final PersonioId PERSONIO_ID = PersonioId.of(42);
 
     @Mock
-    WorkTimeUserSnapshotPort userSnapshotPort;
+    UserRepository userRepository;
 
     @Mock
     WorkTimeAbsenceZepPort absencePort;
 
     @Mock
-    WorkTimeExpectedWorkingDaysPort expectedWorkingDaysPort;
+    WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+
+    @Mock
+    ExpectedWorkingTime expectedWorkingTime;
 
     @Mock
     WorkTimeBookingZepPort bookingPort;
 
     @Mock
-    WorkTimeVacationBalancePort vacationBalancePort;
+    PersonioEmployeePort personioEmployeePort;
 
     @InjectMocks
     GetEmployeeAbsenceSummaryService service;
 
     @Test
     void getAbsenceSummary_whenEmployeeKnown_thenCombinesAllSources() {
-        givenActiveEmployee();
+        givenActiveEmployee(PERSONIO_ID);
         LocalDate monday = LocalDate.of(2026, 10, 12);
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH))
                 .thenReturn(List.of(new Absence(monday, AbsenceType.VACATION, true)));
-        when(expectedWorkingDaysPort.expectedWorkingDays(EMPLOYEE_ID, MONTH)).thenReturn(Set.of(monday));
+        when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
+        when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(monday));
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of(doctorVisit()));
-        when(vacationBalancePort.availableVacationDays(EMPLOYEE_ID)).thenReturn(Optional.of(new BigDecimal("12.5")));
+        when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.of(new BigDecimal("12.5")));
 
         AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
 
@@ -81,11 +94,9 @@ class GetEmployeeAbsenceSummaryServiceTest {
 
     @Test
     void getAbsenceSummary_whenVacationBalanceUnknown_thenBalanceNull() {
-        givenActiveEmployee();
-        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(List.of());
-        when(expectedWorkingDaysPort.expectedWorkingDays(EMPLOYEE_ID, MONTH)).thenReturn(Set.of());
-        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of());
-        when(vacationBalancePort.availableVacationDays(EMPLOYEE_ID)).thenReturn(Optional.empty());
+        givenActiveEmployee(PERSONIO_ID);
+        givenNoAbsencesOrBookings();
+        when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.empty());
 
         AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
 
@@ -94,17 +105,44 @@ class GetEmployeeAbsenceSummaryServiceTest {
     }
 
     @Test
+    void getAbsenceSummary_whenEmployeeHasNoPersonioId_thenBalanceNullWithoutPersonioCall() {
+        givenActiveEmployee(null);
+        givenNoAbsencesOrBookings();
+
+        AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
+
+        assertThat(summary.availableVacationDays()).isNull();
+        verifyNoInteractions(personioEmployeePort);
+    }
+
+    @Test
     void getAbsenceSummary_whenEmployeeNotActiveInMonth_thenUserNotFound() {
-        when(userSnapshotPort.findById(EMPLOYEE_ID, MONTH)).thenReturn(Optional.empty());
+        User leftBeforeMonth = Instancio.of(User.class)
+                .set(field(User::id), EMPLOYEE_ID)
+                .set(field(User::employmentPeriods), new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), LocalDate.of(2026, 9, 30))))
+                .create();
+        when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(leftBeforeMonth));
 
         assertThatThrownBy(() -> service.getAbsenceSummary(EMPLOYEE_ID, MONTH))
                 .isInstanceOf(WorkTimeUserNotFoundException.class);
-        verifyNoInteractions(absencePort, expectedWorkingDaysPort, bookingPort, vacationBalancePort);
+        verifyNoInteractions(absencePort, regularWorkingTimesPort, expectedWorkingTime, bookingPort, personioEmployeePort);
     }
 
-    private void givenActiveEmployee() {
-        when(userSnapshotPort.findById(EMPLOYEE_ID, MONTH))
-                .thenReturn(Optional.of(new UserRef(EMPLOYEE_ID, FullName.of("Ada", "Lovelace"), ZEP_USERNAME)));
+    private void givenActiveEmployee(PersonioId personioId) {
+        User employee = Instancio.of(User.class)
+                .set(field(User::id), EMPLOYEE_ID)
+                .set(field(User::zepUsername), ZEP_USERNAME)
+                .set(field(User::personioId), personioId)
+                .set(field(User::employmentPeriods), new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)))
+                .create();
+        when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
+    }
+
+    private void givenNoAbsencesOrBookings() {
+        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(List.of());
+        when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
+        when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of());
+        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of());
     }
 
     private static ProjectBooking doctorVisit() {

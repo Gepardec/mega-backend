@@ -1,15 +1,15 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.CreateClarificationFromZepMailUseCase;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.ZepMailboxPort;
 import com.gepardec.mega.hexagon.monthend.domain.event.ZepMailProcessingFailedEvent;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.ZepMailParseResult;
 import com.gepardec.mega.hexagon.monthend.domain.model.ZepProjektzeitEntry;
 import com.gepardec.mega.hexagon.monthend.domain.model.ZepRawMail;
 import com.gepardec.mega.hexagon.monthend.domain.services.ZepMailMessageParser;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
@@ -33,7 +33,7 @@ public class CreateClarificationFromZepMailService implements CreateClarificatio
     private final ZepMailboxPort zepMailboxPort;
     private final ZepMailMessageParser zepMailMessageParser;
     private final UserRepository userRepository;
-    private final MonthEndProjectSnapshotPort monthEndProjectSnapshotPort;
+    private final ProjectRepository projectRepository;
     private final MonthEndEmployeeProjectContextService employeeContextService;
     private final PersistZepClarificationService persistZepClarificationService;
     private final Event<ZepMailProcessingFailedEvent> zepMailProcessingFailedEvent;
@@ -43,7 +43,7 @@ public class CreateClarificationFromZepMailService implements CreateClarificatio
             ZepMailboxPort zepMailboxPort,
             ZepMailMessageParser zepMailMessageParser,
             UserRepository userRepository,
-            MonthEndProjectSnapshotPort monthEndProjectSnapshotPort,
+            ProjectRepository projectRepository,
             MonthEndEmployeeProjectContextService employeeContextService,
             PersistZepClarificationService persistZepClarificationService,
             Event<ZepMailProcessingFailedEvent> zepMailProcessingFailedEvent
@@ -51,7 +51,7 @@ public class CreateClarificationFromZepMailService implements CreateClarificatio
         this.zepMailboxPort = zepMailboxPort;
         this.zepMailMessageParser = zepMailMessageParser;
         this.userRepository = userRepository;
-        this.monthEndProjectSnapshotPort = monthEndProjectSnapshotPort;
+        this.projectRepository = projectRepository;
         this.employeeContextService = employeeContextService;
         this.persistZepClarificationService = persistZepClarificationService;
         this.zepMailProcessingFailedEvent = zepMailProcessingFailedEvent;
@@ -114,8 +114,8 @@ public class CreateClarificationFromZepMailService implements CreateClarificatio
     private void createClarification(ZepProjektzeitEntry entry, User creator) {
         YearMonth month = YearMonth.from(entry.date());
         User subjectEmployee = resolveSubjectEmployee(entry, month);
-        MonthEndProjectSnapshot projectSnapshot = resolveProjectSnapshot(entry, month);
-        MonthEndEmployeeProjectContext context = employeeContextService.resolve(month, projectSnapshot.id(), subjectEmployee.id());
+        Project project = resolveProject(entry, month);
+        MonthEndEmployeeProjectContext context = employeeContextService.resolve(month, project.id(), subjectEmployee.id());
 
         persistZepClarificationService.persist(month, context, creator.id(), entry.message());
     }
@@ -129,8 +129,8 @@ public class CreateClarificationFromZepMailService implements CreateClarificatio
                 ));
     }
 
-    private MonthEndProjectSnapshot resolveProjectSnapshot(ZepProjektzeitEntry entry, YearMonth month) {
-        return monthEndProjectSnapshotPort.findActiveIn(month).stream()
+    private Project resolveProject(ZepProjektzeitEntry entry, YearMonth month) {
+        return projectRepository.findActiveIn(month).stream()
                 .filter(project -> project.name().equals(entry.projectName()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(

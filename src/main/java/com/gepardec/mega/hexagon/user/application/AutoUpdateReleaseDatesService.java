@@ -1,10 +1,11 @@
 package com.gepardec.mega.hexagon.user.application;
 
+import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
+import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskCompletion;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.inbound.AutoUpdateReleaseDatesResult;
 import com.gepardec.mega.hexagon.user.application.port.inbound.AutoUpdateReleaseDatesUseCase;
-import com.gepardec.mega.hexagon.user.application.port.outbound.PayrollMonthCompletionPort;
 import com.gepardec.mega.hexagon.user.application.port.outbound.ZepEmployeePort;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
@@ -29,7 +30,7 @@ public class AutoUpdateReleaseDatesService implements AutoUpdateReleaseDatesUseC
 
     private final UserRepository userRepository;
     private final ZepEmployeePort zepEmployeePort;
-    private final PayrollMonthCompletionPort payrollMonthCompletionPort;
+    private final MonthEndTaskRepository monthEndTaskRepository;
     private final ReleaseDatePersister releaseDatePersister;
     private final Clock clock;
 
@@ -37,13 +38,13 @@ public class AutoUpdateReleaseDatesService implements AutoUpdateReleaseDatesUseC
     public AutoUpdateReleaseDatesService(
             UserRepository userRepository,
             ZepEmployeePort zepEmployeePort,
-            PayrollMonthCompletionPort payrollMonthCompletionPort,
+            MonthEndTaskRepository monthEndTaskRepository,
             ReleaseDatePersister releaseDatePersister,
             Clock clock
     ) {
         this.userRepository = userRepository;
         this.zepEmployeePort = zepEmployeePort;
-        this.payrollMonthCompletionPort = payrollMonthCompletionPort;
+        this.monthEndTaskRepository = monthEndTaskRepository;
         this.releaseDatePersister = releaseDatePersister;
         this.clock = clock;
     }
@@ -52,7 +53,8 @@ public class AutoUpdateReleaseDatesService implements AutoUpdateReleaseDatesUseC
     public AutoUpdateReleaseDatesResult autoUpdate() {
         YearMonth payrollMonth = YearMonth.now(clock).minusMonths(1);
         LocalDate releaseDate = payrollMonth.atEndOfMonth();
-        Set<UserId> completedTaskUsers = payrollMonthCompletionPort.findUsersWithAllTasksCompleted(payrollMonth);
+        Set<UserId> completedTaskUsers = MonthEndTaskCompletion.employeesWithAllTasksDone(
+                monthEndTaskRepository.findByMonth(payrollMonth));
 
         List<User> usersToUpdate = userRepository.findAll().stream()
                 .filter(user -> user.isActiveIn(payrollMonth))

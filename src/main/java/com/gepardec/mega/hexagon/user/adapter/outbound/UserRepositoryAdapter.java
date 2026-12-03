@@ -11,6 +11,7 @@ import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -90,6 +91,13 @@ public class UserRepositoryAdapter implements UserRepository {
     public List<User> findAll() {
         return panache.listAll().stream()
                 .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<User> findActiveIn(YearMonth payrollMonth) {
+        return findAll().stream()
+                .filter(user -> user.isActiveIn(payrollMonth))
                 .toList();
     }
 

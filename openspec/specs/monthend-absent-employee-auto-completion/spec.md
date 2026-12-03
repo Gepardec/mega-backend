@@ -8,7 +8,7 @@ Defines the use case and scheduler that automatically complete open month-end ta
 
 ### Requirement: Open monthend tasks are auto-completed for employees absent an entire month
 The system SHALL provide `CompleteTasksForAbsentEmployeeUseCase` in the `monthend` BC. When called for a given `UserId` and `YearMonth`, the use case SHALL:
-1. Retrieve qualifying absent days via `MonthEndEmployeeAbsencePort` (excludes `HOME_OFFICE` and `EXTERNAL_TRAINING` absence types)
+1. Determine the employee's qualifying absent days from ZEP (see "Only qualifying absences count towards a fully absent month")
 2. Check whether every working day of the month (per `OfficeCalendarUtil.isWorkingDay`) is covered by a qualifying absence
 3. If not fully absent: return `Optional.empty()` without modifying any state
 4. If fully absent: complete all open subject tasks via `task.completeBySystem()` and create one `MonthEndClarification` per distinct `projectId` via `MonthEndClarification.createBySystem()` with `SystemActor.USER_ID` as creator and the text "Aufgrund von Abwesenheiten wurde der Monat automatisch bestätigt."
@@ -43,7 +43,7 @@ The system SHALL provide `CompleteTasksForAbsentEmployeeUseCase` in the `monthen
 - **THEN** the use case returns `Optional.empty()`
 
 ### Requirement: The absent-employee auto-completion runs as a scheduled job on the last working day of the month at end of business
-The system SHALL provide `AbsentEmployeeMonthEndScheduler` in `monthend/adapter/inbound`. It SHALL run at **17:00 on the last day of each month** (cron day-of-month `L`), with no additional working-day guard. When triggered, it SHALL call `CompleteTasksForAbsentEmployeeUseCase` once per active user in the current month (via `MonthEndUserSnapshotPort.findActiveIn`). Each auto-completion result SHALL be logged at `INFO` level.
+The system SHALL provide `AbsentEmployeeMonthEndScheduler` in `monthend/adapter/inbound`. It SHALL run at **17:00 on the last day of each month** (cron day-of-month `L`), with no additional working-day guard. When triggered, it SHALL call `CompleteTasksForAbsentEmployeeUseCase` once per user active in the current month. Each auto-completion result SHALL be logged at `INFO` level.
 
 #### Scenario: Scheduler fans out over all active users on the last working day
 - **WHEN** the scheduler fires on the last working day of a month
@@ -54,13 +54,19 @@ The system SHALL provide `AbsentEmployeeMonthEndScheduler` in `monthend/adapter/
 - **WHEN** the scheduler fires on a day that is not the last working day of the month
 - **THEN** no use case calls are made
 
-### Requirement: monthend BC resolves qualifying absent days through its own outbound port
-The system SHALL define `MonthEndEmployeeAbsencePort` in `monthend/domain/port/outbound` returning `List<LocalDate>` of days on which the employee had a qualifying absence (i.e., excluding `HOME_OFFICE` and `EXTERNAL_TRAINING`). The port SHALL be implemented by `MonthEndWorkTimeAbsenceAdapter` (ACL), which calls `GetEmployeeAbsencesUseCase` from the `worktime` BC and filters the result. The `monthend` application service SHALL NOT import any type from the `worktime` BC.
+### Requirement: Only qualifying absences count towards a fully absent month
+Month-end SHALL decide whether an employee was absent for an entire month from the employee's ZEP absences in that month. Home office and external training SHALL NOT count as absences for this decision; every other absence type SHALL count.
 
-#### Scenario: HOME_OFFICE absences are excluded from qualifying days
-- **WHEN** `MonthEndEmployeeAbsencePort.findQualifyingAbsentDays` is called for an employee whose only ZEP absences are `HOME_OFFICE`
-- **THEN** the result is an empty list
+#### Scenario: Home office does not count as absence
+- **WHEN** the absent-employee auto-completion runs for an employee whose only ZEP absences in the month are home office days covering every working day
+- **THEN** the employee's open month-end tasks remain open
+- **THEN** no clarification is created for the employee
 
-#### Scenario: VACATION absences are included as qualifying days
-- **WHEN** `MonthEndEmployeeAbsencePort.findQualifyingAbsentDays` is called for an employee on vacation for the whole month
-- **THEN** the result contains one `LocalDate` per vacation day
+#### Scenario: Vacation counts as absence
+- **WHEN** the absent-employee auto-completion runs for an employee on vacation on every working day of the month
+- **THEN** the employee's open month-end tasks are completed by the system
+
+#### Scenario: Employee without ZEP username is not treated as absent
+- **WHEN** the absent-employee auto-completion runs for an active user who has no ZEP username
+- **THEN** the user's open month-end tasks remain open
+- **THEN** the run continues for the remaining users

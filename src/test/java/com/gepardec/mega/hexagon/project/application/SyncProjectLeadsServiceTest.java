@@ -1,7 +1,6 @@
 package com.gepardec.mega.hexagon.project.application;
 
 import com.gepardec.mega.hexagon.project.application.port.inbound.ProjectLeadSyncResult;
-import com.gepardec.mega.hexagon.project.application.port.outbound.UserIdentityLookupPort;
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.model.ZepProjectProfile;
@@ -9,6 +8,9 @@ import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -30,18 +33,18 @@ class SyncProjectLeadsServiceTest {
 
     private ZepProjectPort zepProjectPort;
     private ProjectRepository projectRepository;
-    private UserIdentityLookupPort userIdentityLookupPort;
+    private UserRepository userRepository;
     private SyncProjectLeadsService service;
 
     @BeforeEach
     void setUp() {
         zepProjectPort = mock(ZepProjectPort.class);
         projectRepository = mock(ProjectRepository.class);
-        userIdentityLookupPort = mock(UserIdentityLookupPort.class);
+        userRepository = mock(UserRepository.class);
         service = new SyncProjectLeadsService(
                 zepProjectPort,
                 projectRepository,
-                userIdentityLookupPort
+                userRepository
         );
     }
 
@@ -56,7 +59,7 @@ class SyncProjectLeadsServiceTest {
 
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(zepProjectPort.fetchLeadUsernames(1)).thenReturn(List.of("jdoe"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("jdoe"))).thenReturn(Optional.of(leadId));
+        when(userRepository.findByZepUsername(ZepUsername.of("jdoe"))).thenReturn(Optional.of(userWithId(leadId)));
 
         ProjectLeadSyncResult result = service.sync();
 
@@ -73,7 +76,7 @@ class SyncProjectLeadsServiceTest {
 
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(zepProjectPort.fetchLeadUsernames(2)).thenReturn(List.of("unknown"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("unknown"))).thenReturn(Optional.empty());
+        when(userRepository.findByZepUsername(ZepUsername.of("unknown"))).thenReturn(Optional.empty());
 
         ProjectLeadSyncResult result = service.sync();
 
@@ -91,7 +94,7 @@ class SyncProjectLeadsServiceTest {
 
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(zepProjectPort.fetchLeadUsernames(3)).thenReturn(List.of("newguy"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("newguy"))).thenReturn(Optional.of(newLead));
+        when(userRepository.findByZepUsername(ZepUsername.of("newguy"))).thenReturn(Optional.of(userWithId(newLead)));
 
         service.sync();
 
@@ -109,7 +112,7 @@ class SyncProjectLeadsServiceTest {
 
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(zepProjectPort.fetchLeadUsernames(6)).thenReturn(List.of("stable"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("stable"))).thenReturn(Optional.of(leadId));
+        when(userRepository.findByZepUsername(ZepUsername.of("stable"))).thenReturn(Optional.of(userWithId(leadId)));
 
         service.sync();
 
@@ -123,8 +126,8 @@ class SyncProjectLeadsServiceTest {
 
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(zepProjectPort.fetchLeadUsernames(7)).thenReturn(List.of("unknown", "known"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("unknown"))).thenReturn(Optional.empty());
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("known"))).thenReturn(Optional.of(knownId));
+        when(userRepository.findByZepUsername(ZepUsername.of("unknown"))).thenReturn(Optional.empty());
+        when(userRepository.findByZepUsername(ZepUsername.of("known"))).thenReturn(Optional.of(userWithId(knownId)));
 
         service.sync();
 
@@ -141,9 +144,9 @@ class SyncProjectLeadsServiceTest {
 
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(zepProjectPort.fetchLeadUsernames(8)).thenReturn(List.of("known", "unknown1", "unknown2"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("known"))).thenReturn(Optional.of(knownId));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("unknown1"))).thenReturn(Optional.empty());
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("unknown2"))).thenReturn(Optional.empty());
+        when(userRepository.findByZepUsername(ZepUsername.of("known"))).thenReturn(Optional.of(userWithId(knownId)));
+        when(userRepository.findByZepUsername(ZepUsername.of("unknown1"))).thenReturn(Optional.empty());
+        when(userRepository.findByZepUsername(ZepUsername.of("unknown2"))).thenReturn(Optional.empty());
 
         ProjectLeadSyncResult result = service.sync();
 
@@ -161,11 +164,15 @@ class SyncProjectLeadsServiceTest {
         when(projectRepository.findAll()).thenReturn(List.of(firstProject, secondProject));
         when(zepProjectPort.fetchLeadUsernames(9)).thenReturn(List.of("lead-a"));
         when(zepProjectPort.fetchLeadUsernames(10)).thenReturn(List.of("lead-b", "lead-a"));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("lead-a"))).thenReturn(Optional.of(firstLeadId));
-        when(userIdentityLookupPort.findUserIdByZepUsername(ZepUsername.of("lead-b"))).thenReturn(Optional.of(secondLeadId));
+        when(userRepository.findByZepUsername(ZepUsername.of("lead-a"))).thenReturn(Optional.of(userWithId(firstLeadId)));
+        when(userRepository.findByZepUsername(ZepUsername.of("lead-b"))).thenReturn(Optional.of(userWithId(secondLeadId)));
 
         ProjectLeadSyncResult result = service.sync();
 
         assertThat(result.leadUserIds()).containsExactlyInAnyOrder(firstLeadId, secondLeadId);
+    }
+
+    private static User userWithId(UserId id) {
+        return Instancio.of(User.class).set(field(User::id), id).create();
     }
 }

@@ -15,10 +15,10 @@ import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetUserUseCase;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.User;
-import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,19 +49,19 @@ class ClarificationLifecycleNotificationAdapterTest {
     private final UserId leadBId = UserId.of(Instancio.create(UUID.class));
 
     private NotificationMailPort notificationMailPort;
-    private UserRepository userRepository;
+    private GetUserUseCase getUserUseCase;
     private ClarificationLifecycleNotificationAdapter adapter;
 
     @BeforeEach
     void setUp() {
         notificationMailPort = mock(NotificationMailPort.class);
-        userRepository = mock(UserRepository.class);
-        adapter = new ClarificationLifecycleNotificationAdapter(notificationMailPort, userRepository);
+        getUserUseCase = mock(GetUserUseCase.class);
+        adapter = new ClarificationLifecycleNotificationAdapter(notificationMailPort, getUserUseCase);
 
-        when(userRepository.findById(creatorId)).thenReturn(Optional.of(user(creatorId, "Clara", "Creator")));
-        when(userRepository.findById(subjectEmployeeId)).thenReturn(Optional.of(user(subjectEmployeeId, "Elli", "Employee")));
-        when(userRepository.findById(leadAId)).thenReturn(Optional.of(user(leadAId, "Lara", "Lead")));
-        when(userRepository.findById(leadBId)).thenReturn(Optional.of(user(leadBId, "Luca", "Lead")));
+        when(getUserUseCase.findById(creatorId)).thenReturn(Optional.of(user(creatorId, "Clara", "Creator")));
+        when(getUserUseCase.findById(subjectEmployeeId)).thenReturn(Optional.of(user(subjectEmployeeId, "Elli", "Employee")));
+        when(getUserUseCase.findById(leadAId)).thenReturn(Optional.of(user(leadAId, "Lara", "Lead")));
+        when(getUserUseCase.findById(leadBId)).thenReturn(Optional.of(user(leadBId, "Luca", "Lead")));
     }
 
     @Test

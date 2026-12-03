@@ -2,6 +2,7 @@ package com.gepardec.mega.hexagon.project.domain.model;
 
 import com.gepardec.mega.hexagon.project.domain.error.LeistungsnachweisNotApplicableException;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
+import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Test;
@@ -353,5 +354,15 @@ class ProjectTest {
                 LocalDate.of(2026, 11, 1), null, true, true, Set.of());
 
         assertThat(project.isLeistungsnachweisConfigurableFrom(YearMonth.of(2026, 9))).isTrue();
+    }
+
+    @Test
+    void toRef_shouldCarryIdZepIdAndName() {
+        ProjectId id = ProjectId.generate();
+        Project project = new Project(id, 7, "Gamma", LocalDate.of(2024, 1, 1), null, true, true, Set.of());
+
+        ProjectRef ref = project.toRef();
+
+        assertThat(ref).isEqualTo(new ProjectRef(id, 7, "Gamma"));
     }
 }

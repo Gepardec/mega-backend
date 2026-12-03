@@ -1,13 +1,15 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetWorkTimeReportUseCase;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectSnapshotPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeValidationException;
@@ -36,18 +38,18 @@ import java.util.stream.Collectors;
 @Transactional(Transactional.TxType.NEVER)
 public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
 
-    private final WorkTimeProjectSnapshotPort workTimeProjectSnapshotPort;
-    private final WorkTimeUserSnapshotPort workTimeUserSnapshotPort;
+    private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
     private final WorkTimeZepPort workTimeZepPort;
 
     @Inject
     public GetWorkTimeReportService(
-            WorkTimeProjectSnapshotPort workTimeProjectSnapshotPort,
-            WorkTimeUserSnapshotPort workTimeUserSnapshotPort,
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
             WorkTimeZepPort workTimeZepPort
     ) {
-        this.workTimeProjectSnapshotPort = workTimeProjectSnapshotPort;
-        this.workTimeUserSnapshotPort = workTimeUserSnapshotPort;
+        this.projectRepository = projectRepository;
+        this.userRepository = userRepository;
         this.workTimeZepPort = workTimeZepPort;
     }
 
@@ -62,19 +64,26 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
     }
 
     private WorkTimeScope employeeScope(UserId actorId, YearMonth month) {
-        UserRef employee = workTimeUserSnapshotPort.findById(actorId, month)
+        UserRef employee = userRepository.findById(actorId)
+                .filter(user -> user.isActiveIn(month))
+                .map(User::toRef)
                 .orElseThrow(() -> new WorkTimeUserNotFoundException("user not found: " + actorId.value()));
         String zepUsername = requireZepUsername(employee);
 
         return new WorkTimeScope(
                 Map.of(zepUsername, employee),
-                zepId -> workTimeProjectSnapshotPort.findByZepId(zepId, month),
+                zepId -> projectRepository.findByZepId(zepId)
+                        .filter(project -> project.isActiveIn(month))
+                        .map(Project::toRef),
                 false
         );
     }
 
     private Optional<WorkTimeScope> controllingScope(UserId actorId, YearMonth month) {
-        List<ProjectRef> leadProjects = workTimeProjectSnapshotPort.findAllByLead(actorId, month);
+        List<ProjectRef> leadProjects = projectRepository.findAllByLead(actorId).stream()
+                .filter(project -> project.isActiveIn(month))
+                .map(Project::toRef)
+                .toList();
         if (leadProjects.isEmpty()) {
             return Optional.empty();
         }
@@ -88,10 +97,12 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
             return Optional.empty();
         }
 
-        Map<String, UserRef> usersByZepUsername = workTimeUserSnapshotPort.findByZepUsernames(employeeZepUsernames.stream()
+        Map<String, UserRef> usersByZepUsername = userRepository.findByZepUsernames(employeeZepUsernames.stream()
                         .map(ZepUsername::of)
-                        .collect(Collectors.toSet()), month)
+                        .collect(Collectors.toSet()))
                 .stream()
+                .filter(user -> user.isActiveIn(month))
+                .map(User::toRef)
                 .filter(user -> user.zepUsername() != null)
                 .collect(Collectors.toMap(user -> user.zepUsername().value(), Function.identity()));
 

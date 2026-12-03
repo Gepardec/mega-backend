@@ -7,6 +7,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -38,6 +39,13 @@ public class ProjectRepositoryAdapter implements ProjectRepository {
     public List<Project> findAll() {
         return panache.listAll().stream()
                 .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Project> findActiveIn(YearMonth month) {
+        return findAll().stream()
+                .filter(project -> project.isActiveIn(month))
                 .toList();
     }
 

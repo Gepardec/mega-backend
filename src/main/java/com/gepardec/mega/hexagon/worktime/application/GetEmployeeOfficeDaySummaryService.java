@@ -1,12 +1,13 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeExpectedWorkingDaysPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
+import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import com.gepardec.mega.hexagon.worktime.domain.services.OfficeDaySummaryCalculator;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -18,28 +19,31 @@ import java.time.YearMonth;
 @Transactional
 public class GetEmployeeOfficeDaySummaryService implements GetEmployeeOfficeDaySummaryUseCase {
 
-    private final WorkTimeUserSnapshotPort userSnapshotPort;
+    private final UserRepository userRepository;
     private final WorkTimeAbsenceZepPort absencePort;
-    private final WorkTimeExpectedWorkingDaysPort expectedWorkingDaysPort;
+    private final WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+    private final ExpectedWorkingTime expectedWorkingTime;
 
     @Inject
     public GetEmployeeOfficeDaySummaryService(
-            WorkTimeUserSnapshotPort userSnapshotPort,
+            UserRepository userRepository,
             WorkTimeAbsenceZepPort absencePort,
-            WorkTimeExpectedWorkingDaysPort expectedWorkingDaysPort
+            WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort,
+            ExpectedWorkingTime expectedWorkingTime
     ) {
-        this.userSnapshotPort = userSnapshotPort;
+        this.userRepository = userRepository;
         this.absencePort = absencePort;
-        this.expectedWorkingDaysPort = expectedWorkingDaysPort;
+        this.regularWorkingTimesPort = regularWorkingTimesPort;
+        this.expectedWorkingTime = expectedWorkingTime;
     }
 
     @Override
     public OfficeDaySummary getOfficeDaySummary(UserId employeeId, YearMonth month) {
-        UserRef employee = ActiveEmployeeResolver.resolve(userSnapshotPort, employeeId, month);
+        User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         return OfficeDaySummaryCalculator.calculate(
                 absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
-                expectedWorkingDaysPort.expectedWorkingDays(employeeId, month)
+                expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month)
         );
     }
 }

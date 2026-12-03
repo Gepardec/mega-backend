@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.Mapper;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
@@ -69,6 +70,18 @@ class HexagonalArchitectureTest {
                                     String.format("<%s> is in package [%s] but the tested class <%s> is in package [%s]",
                                             testClass.getName(), testClass.getPackageName(),
                                             misplacedClass.getName(), misplacedClass.getPackageName()))));
+                }
+            };
+
+    private static final ArchCondition<JavaClass> ONLY_BE_USED_FROM_OWN_PACKAGE =
+            new ArchCondition<>("only be used by classes in their own package") {
+                @Override
+                public void check(JavaClass persistenceClass, ConditionEvents events) {
+                    persistenceClass.getDirectDependenciesToSelf().stream()
+                            .filter(dependency -> !dependency.getOriginClass().getPackageName()
+                                    .equals(persistenceClass.getPackageName()))
+                            .forEach(dependency -> events.add(
+                                    SimpleConditionEvent.violated(dependency, dependency.getDescription())));
                 }
             };
 
@@ -224,6 +237,16 @@ class HexagonalArchitectureTest {
                 .that().areAssignableTo(PanacheRepository.class)
                 .should().resideInAPackage("..hexagon..adapter..outbound..")
                 .because("Panache repositories are outbound persistence adapters and should stay in that layer")
+                .check(allClasses);
+    }
+
+    @Test
+    void persistenceClassesMustOnlyBeUsedFromTheirOwnPackage() {
+        classes()
+                .that().resideInAPackage("..hexagon..")
+                .and(simpleNameEndingWith("Entity").or(simpleNameEndingWith("PanacheRepository")))
+                .should(ONLY_BE_USED_FROM_OWN_PACKAGE)
+                .because("an aggregate's persistence model is private; other modules go through its repository port")
                 .check(allClasses);
     }
 

@@ -56,26 +56,22 @@ Driver port interfaces (`*UseCase`) define how the outside world drives the appl
 - **THEN** no `*UseCase` interface exists under any `application.port.inbound` package
 
 ### Requirement: Cross-aggregate persistence references remain identifier-based
-Hexagon persistence models MUST represent references to other aggregates with identifiers or identifier collections unless both objects belong to the same aggregate boundary. Domains that need additional context for those foreign references MUST obtain it through explicit query or read-model ports and map the result into local domain projections.
+Hexagon persistence models MUST represent references to other aggregates with identifiers or identifier collections unless both objects belong to the same aggregate boundary. Code that needs more context for such a reference MUST load the referenced aggregate through that aggregate's own repository boundary. It MUST NOT introduce a feature-specific copy boundary, translation layer or projection type that only restates the referenced aggregate.
 
 #### Scenario: Month-end task persists cross-domain references as identifiers
 - **WHEN** a month-end task refers to a project, subject employee, or eligible actors
-- **THEN** the persistence model stores identifier values and the application resolves additional display or business context through explicit query ports
+- **THEN** the persistence model stores identifier values
+- **THEN** the application loads the referenced projects and users from their repositories when it needs their details
 
 #### Scenario: New domain needs foreign aggregate details
-- **WHEN** a hexagon domain needs project or user details owned by another domain
-- **THEN** it defines or consumes an explicit read-model port instead of introducing a JPA relationship to the foreign aggregate
+- **WHEN** a hexagon feature needs project or user details
+- **THEN** it reads the project or user aggregate through that aggregate's repository boundary
+- **THEN** no persistence relationship to the foreign aggregate is introduced
+- **THEN** no feature-specific boundary or projection type is introduced that only copies the foreign aggregate's data
 
-### Requirement: Cross-domain user identity resolution uses a dedicated lookup boundary
-When a hexagon domain needs to resolve a `UserId` from a foreign identity such as a username supplied by another system, it MUST delegate that resolution to a dedicated `UserIdentityLookupPort` boundary instead of embedding ad hoc lookup logic in the consuming use case or unrelated adapter.
-
-#### Scenario: Lead reconciliation resolves user identity through the dedicated boundary
-- **WHEN** a project or reconciliation flow needs to resolve a `UserId` from a foreign username
-- **THEN** it delegates to `UserIdentityLookupPort` instead of embedding direct lookup logic in the consuming use case
-
-#### Scenario: New cross-domain identity lookup follows the same boundary
-- **WHEN** another hexagon use case needs to resolve a `UserId` from a foreign identity
-- **THEN** it uses the same dedicated identity lookup boundary rather than introducing a parallel lookup abstraction
+#### Scenario: Another aggregate's persistence model stays private
+- **WHEN** code outside an aggregate's own persistence adapter needs that aggregate
+- **THEN** it does not use that aggregate's persistence entity or persistence repository directly
 
 ### Requirement: Legacy compatibility is isolated from hexagon domain packages
 When the hexagon must temporarily interoperate with legacy application concerns, the compatibility code MUST be isolated behind shared boundary components rather than being copied across hexagon domain packages. New shared hexagon concerns MUST be introduced in hexagon-owned packages instead of depending directly on legacy domain helpers.

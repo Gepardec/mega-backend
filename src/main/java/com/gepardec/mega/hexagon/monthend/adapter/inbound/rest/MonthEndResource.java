@@ -20,12 +20,10 @@ import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetMonthEndSt
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetPayrollMonthUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
+import com.gepardec.mega.hexagon.project.application.port.inbound.GetProjectReferencesUseCase;
 import com.gepardec.mega.hexagon.shared.adapter.inbound.rest.SharedRefRestMapper;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
 import com.gepardec.mega.hexagon.shared.application.security.MegaRolesAllowed;
@@ -35,6 +33,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetUserReferencesUseCase;
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -64,8 +63,8 @@ public class MonthEndResource implements MonthEndApi {
     private final UpdateMonthEndClarificationUseCase updateMonthEndClarificationUseCase;
     private final CompleteMonthEndClarificationUseCase completeMonthEndClarificationUseCase;
     private final DeleteMonthEndClarificationUseCase deleteMonthEndClarificationUseCase;
-    private final MonthEndProjectSnapshotPort projectSnapshotPort;
-    private final MonthEndUserSnapshotPort userSnapshotPort;
+    private final GetProjectReferencesUseCase getProjectReferencesUseCase;
+    private final GetUserReferencesUseCase getUserReferencesUseCase;
     private final AuthenticatedActorContext authenticatedActorContext;
     private final MonthEndRestTransportHelper transportHelper;
     private final MonthEndRestMapper monthEndRestMapper;
@@ -83,8 +82,8 @@ public class MonthEndResource implements MonthEndApi {
             UpdateMonthEndClarificationUseCase updateMonthEndClarificationUseCase,
             CompleteMonthEndClarificationUseCase completeMonthEndClarificationUseCase,
             DeleteMonthEndClarificationUseCase deleteMonthEndClarificationUseCase,
-            MonthEndProjectSnapshotPort projectSnapshotPort,
-            MonthEndUserSnapshotPort userSnapshotPort,
+            GetProjectReferencesUseCase getProjectReferencesUseCase,
+            GetUserReferencesUseCase getUserReferencesUseCase,
             AuthenticatedActorContext authenticatedActorContext,
             MonthEndRestTransportHelper transportHelper,
             MonthEndRestMapper monthEndRestMapper,
@@ -100,8 +99,8 @@ public class MonthEndResource implements MonthEndApi {
         this.updateMonthEndClarificationUseCase = updateMonthEndClarificationUseCase;
         this.completeMonthEndClarificationUseCase = completeMonthEndClarificationUseCase;
         this.deleteMonthEndClarificationUseCase = deleteMonthEndClarificationUseCase;
-        this.projectSnapshotPort = projectSnapshotPort;
-        this.userSnapshotPort = userSnapshotPort;
+        this.getProjectReferencesUseCase = getProjectReferencesUseCase;
+        this.getUserReferencesUseCase = getUserReferencesUseCase;
         this.authenticatedActorContext = authenticatedActorContext;
         this.transportHelper = transportHelper;
         this.monthEndRestMapper = monthEndRestMapper;
@@ -261,18 +260,15 @@ public class MonthEndResource implements MonthEndApi {
         Set<ProjectId> projectIds = tasks.stream()
                 .map(MonthEndTask::projectId)
                 .collect(Collectors.toSet());
-        return projectSnapshotPort.findByIds(projectIds, month).stream()
-                .collect(Collectors.toMap(
-                        MonthEndProjectSnapshot::id,
-                        snapshot -> new ProjectRef(snapshot.id(), snapshot.zepId(), snapshot.name())
-                ));
+        return getProjectReferencesUseCase.getReferences(projectIds, month).stream()
+                .collect(Collectors.toMap(ProjectRef::id, Function.identity()));
     }
 
     private Map<UserId, UserRef> resolveUserRefs(Set<UserId> ids, YearMonth month) {
         if (ids.isEmpty()) {
             return Map.of();
         }
-        return userSnapshotPort.findByIds(ids, month).stream()
+        return getUserReferencesUseCase.getReferences(ids, month).stream()
                 .collect(Collectors.toMap(UserRef::id, Function.identity()));
     }
 

@@ -1,7 +1,6 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.AbsentEmployeeAutoCompletion;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndEmployeeAbsencePort;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
@@ -10,9 +9,18 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
+import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
+import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.shared.domain.util.OfficeCalendarUtil;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
+import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -45,6 +54,8 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     private static final YearMonth MONTH = YearMonth.of(2026, 3);
     private static final Instant NOW = Instant.parse("2026-03-31T16:00:00Z");
 
+    private static final ZepUsername ZEP_USERNAME = ZepUsername.of("ada");
+
     private final UserId employeeId = UserId.of(Instancio.create(UUID.class));
     private final UserId leadA = UserId.of(Instancio.create(UUID.class));
     private final UserId leadB = UserId.of(Instancio.create(UUID.class));
@@ -52,7 +63,10 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     private final ProjectId projectB = ProjectId.of(Instancio.create(UUID.class));
 
     @Mock
-    private MonthEndEmployeeAbsencePort monthEndEmployeeAbsencePort;
+    private UserRepository userRepository;
+
+    @Mock
+    private WorkTimeAbsenceZepPort workTimeAbsenceZepPort;
 
     @Mock
     private MonthEndTaskRepository monthEndTaskRepository;
@@ -65,7 +79,8 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     @BeforeEach
     void setUp() {
         service = new CompleteTasksForAbsentEmployeeService(
-                monthEndEmployeeAbsencePort,
+                userRepository,
+                workTimeAbsenceZepPort,
                 monthEndTaskRepository,
                 monthEndClarificationRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC)
@@ -80,7 +95,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 employeeTask(projectB),
                 leadReviewTask(projectB, Set.of(leadB))
         );
-        when(monthEndEmployeeAbsencePort.findQualifyingAbsentDays(employeeId, MONTH)).thenReturn(workingDays());
+        givenEmployeeWithAbsences(vacationOnEveryWorkingDay());
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH)).thenReturn(openTasks);
 
         Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
@@ -110,10 +125,10 @@ class CompleteTasksForAbsentEmployeeServiceTest {
 
     @Test
     void complete_shouldReturnEmptyAndModifyNothing_whenEmployeePartiallyAbsent() {
-        List<LocalDate> partialAbsences = workingDays().stream()
+        List<Absence> partialAbsences = vacationOnEveryWorkingDay().stream()
                 .limit(workingDays().size() - 1L)
                 .toList();
-        when(monthEndEmployeeAbsencePort.findQualifyingAbsentDays(employeeId, MONTH)).thenReturn(partialAbsences);
+        givenEmployeeWithAbsences(partialAbsences);
 
         Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
 
@@ -123,7 +138,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
 
     @Test
     void complete_shouldReturnEmpty_whenNoOpenTasksExist() {
-        when(monthEndEmployeeAbsencePort.findQualifyingAbsentDays(employeeId, MONTH)).thenReturn(workingDays());
+        givenEmployeeWithAbsences(vacationOnEveryWorkingDay());
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH)).thenReturn(List.of());
 
         Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
@@ -131,6 +146,55 @@ class CompleteTasksForAbsentEmployeeServiceTest {
         assertThat(result).isEmpty();
         verify(monthEndTaskRepository, never()).saveAll(any());
         verifyNoInteractions(monthEndClarificationRepository);
+    }
+
+    @Test
+    void complete_shouldReturnEmptyAndModifyNothing_whenOnlyHomeOfficeEveryWorkingDay() {
+        givenEmployeeWithAbsences(workingDays().stream()
+                .map(day -> new Absence(day, AbsenceType.HOME_OFFICE, true))
+                .toList());
+
+        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(monthEndTaskRepository, monthEndClarificationRepository);
+    }
+
+    @Test
+    void complete_shouldReturnEmptyWithoutZepCall_whenEmployeeIsUnknown() {
+        when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
+
+        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(workTimeAbsenceZepPort, monthEndTaskRepository, monthEndClarificationRepository);
+    }
+
+    @Test
+    void complete_shouldReturnEmptyWithoutZepCall_whenEmployeeHasNoZepUsername() {
+        User withoutZepUsername = new User(employeeId, null, FullName.of("MEGA", "System"), null, null,
+                new EmploymentPeriods(List.of()), Set.of(Role.SYSTEM));
+        when(userRepository.findById(employeeId)).thenReturn(Optional.of(withoutZepUsername));
+
+        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(workTimeAbsenceZepPort, monthEndTaskRepository, monthEndClarificationRepository);
+    }
+
+    private void givenEmployeeWithAbsences(List<Absence> absences) {
+        User employee = Instancio.of(User.class)
+                .set(field(User::id), employeeId)
+                .set(field(User::zepUsername), ZEP_USERNAME)
+                .create();
+        when(userRepository.findById(employeeId)).thenReturn(Optional.of(employee));
+        when(workTimeAbsenceZepPort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(absences);
+    }
+
+    private List<Absence> vacationOnEveryWorkingDay() {
+        return workingDays().stream()
+                .map(day -> new Absence(day, AbsenceType.VACATION, true))
+                .toList();
     }
 
     private MonthEndTask employeeTask(ProjectId projectId) {

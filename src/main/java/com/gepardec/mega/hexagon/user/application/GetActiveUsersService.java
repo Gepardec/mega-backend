@@ -27,9 +27,12 @@ public class GetActiveUsersService implements GetActiveUsersUseCase {
 
     @Override
     public List<User> getActiveUsers() {
-        YearMonth payrollMonth = YearMonth.now(clock).minusMonths(1);
-        return userRepository.findAll().stream()
-                .filter(user -> user.isActiveIn(payrollMonth))
+        return getActiveUsers(YearMonth.now(clock).minusMonths(1));
+    }
+
+    @Override
+    public List<User> getActiveUsers(YearMonth payrollMonth) {
+        return userRepository.findActiveIn(payrollMonth).stream()
                 .sorted(Comparator.comparing((User user) -> user.name().displayName()).thenComparing(user -> user.id().value()))
                 .toList();
     }

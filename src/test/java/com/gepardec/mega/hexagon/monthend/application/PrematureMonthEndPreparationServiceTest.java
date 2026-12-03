@@ -1,21 +1,25 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
+import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +27,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -49,8 +54,8 @@ class PrematureMonthEndPreparationServiceTest {
 
     private MonthEndTaskRepository monthEndTaskRepository;
     private MonthEndClarificationRepository monthEndClarificationRepository;
-    private MonthEndProjectSnapshotPort monthEndProjectSnapshotPort;
-    private MonthEndUserSnapshotPort monthEndUserSnapshotPort;
+    private ProjectRepository projectRepository;
+    private UserRepository userRepository;
     private MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
     private PrematureMonthEndPreparationService service;
 
@@ -58,15 +63,15 @@ class PrematureMonthEndPreparationServiceTest {
     void setUp() {
         monthEndTaskRepository = mock(MonthEndTaskRepository.class);
         monthEndClarificationRepository = mock(MonthEndClarificationRepository.class);
-        monthEndProjectSnapshotPort = mock(MonthEndProjectSnapshotPort.class);
-        monthEndUserSnapshotPort = mock(MonthEndUserSnapshotPort.class);
+        projectRepository = mock(ProjectRepository.class);
+        userRepository = mock(UserRepository.class);
         monthEndProjectAssignmentPort = mock(MonthEndProjectAssignmentPort.class);
         Clock clock = Clock.fixed(Instant.parse("2026-03-30T12:00:00Z"), ZoneOffset.UTC);
         service = new PrematureMonthEndPreparationService(
                 monthEndTaskRepository,
                 new MonthEndTaskPlanningService(),
-                monthEndProjectSnapshotPort,
-                monthEndUserSnapshotPort,
+                projectRepository,
+                userRepository,
                 monthEndProjectAssignmentPort,
                 monthEndClarificationRepository,
                 clock
@@ -75,16 +80,16 @@ class PrematureMonthEndPreparationServiceTest {
 
     @Test
     void prepare_shouldFanOutAcrossAssignedProjectsSkipExistingContextsAndCreateClarifications() {
-        UserRef employee = userRef(employeeId, "employee");
-        UserRef leadA = userRef(leadAId, "lead-a");
-        UserRef leadB = userRef(leadBId, "lead-b");
-        MonthEndProjectSnapshot billableProject = project(101, true, leadAId, inactiveLeadId);
-        MonthEndProjectSnapshot nonBillableProject = project(102, false, leadBId);
-        MonthEndProjectSnapshot alreadyPreparedProject = project(103, true, leadAId);
-        MonthEndProjectSnapshot unassignedProject = project(104, true, leadAId);
+        User employee = activeUser(employeeId, "employee");
+        User leadA = activeUser(leadAId, "lead-a");
+        User leadB = activeUser(leadBId, "lead-b");
+        Project billableProject = project(101, true, leadAId, inactiveLeadId);
+        Project nonBillableProject = project(102, false, leadBId);
+        Project alreadyPreparedProject = project(103, true, leadAId);
+        Project unassignedProject = project(104, true, leadAId);
 
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, leadA, leadB));
-        when(monthEndProjectSnapshotPort.findActiveIn(month))
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, leadA, leadB));
+        when(projectRepository.findActiveIn(month))
                 .thenReturn(List.of(billableProject, nonBillableProject, alreadyPreparedProject, unassignedProject));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(101, month)).thenReturn(Set.of("employee"));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(102, month)).thenReturn(Set.of("employee"));
@@ -131,36 +136,42 @@ class PrematureMonthEndPreparationServiceTest {
 
     @Test
     void prepare_shouldThrow_whenActorIsNotActiveInMonth() {
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(userRef(leadAId, "lead-a")));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(activeUser(leadAId, "lead-a")));
 
         assertThatThrownBy(() -> service.prepare(month, employeeId, "Vacation."))
                 .isInstanceOf(MonthEndEmployeeContextNotFoundException.class)
                 .hasMessageContaining(employeeId.value().toString());
 
         verifyNoInteractions(
-                monthEndProjectSnapshotPort,
+                projectRepository,
                 monthEndProjectAssignmentPort,
                 monthEndTaskRepository,
                 monthEndClarificationRepository
         );
     }
 
-    private MonthEndProjectSnapshot project(int zepId, boolean billable, UserId... leadIds) {
-        return new MonthEndProjectSnapshot(
+    private Project project(int zepId, boolean billable, UserId... leadIds) {
+        return new Project(
                 ProjectId.of(Instancio.create(UUID.class)),
                 zepId,
                 "Project-" + zepId,
+                LocalDate.of(2020, 1, 1),
+                null,
                 billable,
-                true,
+                billable,
                 Set.of(leadIds)
         );
     }
 
-    private UserRef userRef(UserId id, String username) {
-        return new UserRef(
+    private User activeUser(UserId id, String username) {
+        return new User(
                 id,
+                Email.of(username + "@example.com"),
                 FullName.of("Test", username),
-                ZepUsername.of(username)
+                ZepUsername.of(username),
+                null,
+                new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)),
+                Set.of(Role.EMPLOYEE)
         );
     }
 }

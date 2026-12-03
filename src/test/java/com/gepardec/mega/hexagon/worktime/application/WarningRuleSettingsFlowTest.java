@@ -1,23 +1,26 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
-import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WarningRuleSettingsPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeExpectedWorkingDaysPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeMealEntryZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectSnapshotPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectTaskZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRule;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRuleSetting;
+import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -42,12 +45,16 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
 @TestSecurity(user = "test")
 class WarningRuleSettingsFlowTest {
+
+    private static final RegularWorkingTimes REGULAR_WORKING_TIMES = new RegularWorkingTimes(List.of());
     private static final YearMonth MONTH = YearMonth.of(2023, 10);
     private static final UserId USER_ID = UserId.of(Instancio.create(UUID.class));
     private static final ZepUsername USERNAME = ZepUsername.of("ada");
@@ -55,15 +62,17 @@ class WarningRuleSettingsFlowTest {
     @InjectMock
     AuthenticatedActorContext authenticatedActorContext;
     @InjectMock
-    WorkTimeUserSnapshotPort userPort;
+    UserRepository userRepository;
     @InjectMock
     WorkTimeBookingZepPort bookingPort;
     @InjectMock
     WorkTimeAbsenceZepPort absencePort;
     @InjectMock
-    WorkTimeExpectedWorkingDaysPort expectedDaysPort;
+    WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
     @InjectMock
-    WorkTimeProjectSnapshotPort projectSnapshotPort;
+    ExpectedWorkingTime expectedWorkingTime;
+    @InjectMock
+    ProjectRepository projectRepository;
     @InjectMock
     WorkTimeMealEntryZepPort mealEntryPort;
     @InjectMock
@@ -78,13 +87,17 @@ class WarningRuleSettingsFlowTest {
 
         LocalDate date = MONTH.atDay(6);
         when(authenticatedActorContext.userId()).thenReturn(USER_ID);
-        when(userPort.findById(USER_ID, MONTH)).thenReturn(Optional.of(
-                new UserRef(USER_ID, FullName.of("Ada", "Lovelace"), USERNAME)));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(Instancio.of(User.class)
+                .set(field(User::id), USER_ID)
+                .set(field(User::zepUsername), USERNAME)
+                .set(field(User::employmentPeriods), new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)))
+                .create()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(
                 journey(date.atTime(8, 0), JourneyDirection.TO), journey(date.atTime(16, 0), JourneyDirection.BACK)));
         when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of());
-        when(expectedDaysPort.expectedWorkingDays(USER_ID, MONTH)).thenReturn(Set.of(date));
-        when(projectSnapshotPort.findBillableZepIds(anySet())).thenReturn(Set.of());
+        when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
+        when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(date));
+        when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
         when(mealEntryPort.fetchMealEntryDates(any(), any())).thenReturn(Set.of());
         when(projectTaskPort.fetchTasks(anySet())).thenReturn(List.of());
     }

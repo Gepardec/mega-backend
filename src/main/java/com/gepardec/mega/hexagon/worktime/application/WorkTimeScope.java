@@ -12,7 +12,7 @@ import java.util.Optional;
  *
  * @param unresolvedProjectsExpected whether bookings on projects the resolver cannot find are normal
  *                                   (controlling: the lead doesn't lead every project) or point to a
- *                                   missing snapshot (employee)
+ *                                   project missing from MEGA (employee)
  */
 record WorkTimeScope(
         Map<String, UserRef> employeesByZepUsername,

@@ -1,9 +1,6 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskGenerationResult;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
@@ -11,15 +8,23 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskStatus;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
+import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
@@ -39,22 +44,21 @@ class GenerateMonthEndTasksServiceTest {
     private final YearMonth month = YearMonth.of(2026, 3);
 
     private MonthEndTaskRepository monthEndTaskRepository;
-    private MonthEndProjectSnapshotPort monthEndProjectSnapshotPort;
-    private MonthEndUserSnapshotPort monthEndUserSnapshotPort;
+    private ProjectRepository projectRepository;
+    private UserRepository userRepository;
     private MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
     private GenerateMonthEndTasksService service;
 
     @BeforeEach
     void setUp() {
         monthEndTaskRepository = mock(MonthEndTaskRepository.class);
-        monthEndProjectSnapshotPort = mock(MonthEndProjectSnapshotPort.class);
-        monthEndUserSnapshotPort = mock(MonthEndUserSnapshotPort.class);
+        projectRepository = mock(ProjectRepository.class);
+        userRepository = mock(UserRepository.class);
         monthEndProjectAssignmentPort = mock(MonthEndProjectAssignmentPort.class);
-        when(monthEndUserSnapshotPort.findActiveCoordinatorIdsIn(month)).thenReturn(Set.of(COORDINATOR_ID));
         service = new GenerateMonthEndTasksService(
                 monthEndTaskRepository,
-                monthEndProjectSnapshotPort,
-                monthEndUserSnapshotPort,
+                projectRepository,
+                userRepository,
                 monthEndProjectAssignmentPort,
                 new MonthEndTaskPlanningService()
         );
@@ -62,13 +66,13 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldCreateUnifiedTasks_whenBillableProjectHasActiveEmployeeAndLead() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000020");
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000021");
-        MonthEndProjectSnapshot project = activeProject(77, true, Set.of(lead.id()));
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000020");
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000021");
+        Project project = activeProject(77, true, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(77, month)).thenReturn(Set.of("employee"));
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -120,12 +124,12 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldSkipExistingBusinessKeys_whenMonthEndIsRegenerated() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000030");
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000031");
-        MonthEndProjectSnapshot project = activeProject(88, true, Set.of(lead.id()));
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000030");
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000031");
+        Project project = activeProject(88, true, Set.of(lead.id()));
 
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(88, month)).thenReturn(Set.of("employee"));
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of(
                 MonthEndTask.create(MonthEndTaskId.generate(), month, MonthEndTaskType.EMPLOYEE_TIME_CHECK,
@@ -147,12 +151,12 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldOnlyCreateEmployeeTimeCheck_whenProjectIsNonBillableAndHasNoLead() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000040");
-        MonthEndProjectSnapshot project = activeProject(99, false, Set.of());
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000040");
+        Project project = activeProject(99, false, Set.of());
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(99, month)).thenReturn(Set.of("employee"));
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -171,14 +175,14 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldNotSkipEmployeeOwnedTasksForDifferentEmployeesOnSameProject() {
-        UserRef employeeA = activeUser("employee-a", Instancio.gen().text().uuid().get());
-        UserRef employeeB = activeUser("employee-b", Instancio.gen().text().uuid().get());
-        UserRef lead = activeUser("lead", Instancio.gen().text().uuid().get());
-        MonthEndProjectSnapshot project = activeProject(100, true, Set.of(lead.id()));
+        User employeeA = activeUser("employee-a", Instancio.gen().text().uuid().get());
+        User employeeB = activeUser("employee-b", Instancio.gen().text().uuid().get());
+        User lead = activeUser("lead", Instancio.gen().text().uuid().get());
+        Project project = activeProject(100, true, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employeeA, employeeB, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employeeA, employeeB, lead, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(100, month))
                 .thenReturn(Set.of("employee-a", "employee-b"));
 
@@ -218,13 +222,13 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldNotCreateLeistungsnachweis_whenProjectIsNonBillableEvenWithActiveLead() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000050");
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000051");
-        MonthEndProjectSnapshot project = activeProject(101, false, Set.of(lead.id()));
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000050");
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000051");
+        Project project = activeProject(101, false, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(101, month)).thenReturn(Set.of("employee"));
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -246,11 +250,11 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldLeaveAlreadyGeneratedTasksUntouchedAndSkipLeistungsnachweisForNewcomers_whenFlagDisabledAfterGeneration() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000060");
-        UserRef newcomer = activeUser("newcomer", "00000000-0000-0000-0000-000000000062");
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000061");
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000060");
+        User newcomer = activeUser("newcomer", "00000000-0000-0000-0000-000000000062");
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000061");
         ProjectId projectId = ProjectId.generate();
-        MonthEndProjectSnapshot project = projectWithLeistungsnachweisDisabled(projectId, 91, Set.of(lead.id()));
+        Project project = projectWithLeistungsnachweisDisabled(projectId, 91, Set.of(lead.id()));
 
         MonthEndTask existingLeistungsnachweis = MonthEndTask.create(
                 MonthEndTaskId.generate(), month, MonthEndTaskType.LEISTUNGSNACHWEIS,
@@ -266,8 +270,8 @@ class GenerateMonthEndTasksServiceTest {
         );
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(alreadyGenerated);
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, newcomer, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, newcomer, lead, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(91, month))
                 .thenReturn(Set.of("employee", "newcomer"));
 
@@ -286,15 +290,32 @@ class GenerateMonthEndTasksServiceTest {
     }
 
     @Test
-    void generate_shouldCreateOtherTasksAndSkipLeistungsnachweis_whenNoCoordinatorExists() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000070");
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000071");
-        MonthEndProjectSnapshot project = activeProject(102, true, Set.of(lead.id()));
+    void generate_shouldIgnoreLeadsNotActiveInMonth() {
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000090");
+        UserId inactiveLeadId = UserId.of(UUID.fromString("00000000-0000-0000-0000-000000000091"));
+        Project project = activeProject(104, true, Set.of(inactiveLeadId));
 
-        when(monthEndUserSnapshotPort.findActiveCoordinatorIdsIn(month)).thenReturn(Set.of());
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, coordinator()));
+        when(monthEndProjectAssignmentPort.findAssignedUsernames(104, month)).thenReturn(Set.of("employee"));
+
+        MonthEndTaskGenerationResult result = service.generate(month);
+
+        assertThat(result.created()).isOne();
+        verify(monthEndTaskRepository).saveAll(argThat(tasks -> tasks.size() == 1
+                && tasks.getFirst().type() == MonthEndTaskType.EMPLOYEE_TIME_CHECK));
+    }
+
+    @Test
+    void generate_shouldCreateOtherTasksAndSkipLeistungsnachweis_whenNoCoordinatorExists() {
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000070");
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000071");
+        Project project = activeProject(102, true, Set.of(lead.id()));
+
+        when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(102, month)).thenReturn(Set.of("employee"));
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -311,9 +332,9 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldAddOnlyMissingLeistungsnachweis_whenRerunWithCoordinator() {
-        UserRef employee = activeUser("employee", "00000000-0000-0000-0000-000000000080");
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000081");
-        MonthEndProjectSnapshot project = activeProject(103, true, Set.of(lead.id()));
+        User employee = activeUser("employee", "00000000-0000-0000-0000-000000000080");
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000081");
+        Project project = activeProject(103, true, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of(
                 MonthEndTask.create(MonthEndTaskId.generate(), month, MonthEndTaskType.EMPLOYEE_TIME_CHECK,
@@ -323,8 +344,8 @@ class GenerateMonthEndTasksServiceTest {
                 MonthEndTask.create(MonthEndTaskId.generate(), month, MonthEndTaskType.ABRECHNUNG,
                         project.id(), null, Set.of(lead.id()))
         ));
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee, lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(103, month)).thenReturn(Set.of("employee"));
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -338,12 +359,12 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldCreateNoTasks_whenBillableProjectHasNoAssignments() {
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-000000000091");
-        MonthEndProjectSnapshot project = activeProject(104, true, Set.of(lead.id()));
+        User lead = activeUser("lead", "00000000-0000-0000-0000-000000000091");
+        Project project = activeProject(104, true, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(104, month)).thenReturn(Set.of());
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -354,12 +375,12 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldCreateOnlyAbrechnung_whenOnlyAssigneeIsNotAnActiveUser() {
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-0000000000a1");
-        MonthEndProjectSnapshot project = activeProject(105, true, Set.of(lead.id()));
+        User lead = activeUser("lead", "00000000-0000-0000-0000-0000000000a1");
+        Project project = activeProject(105, true, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(105, month)).thenReturn(Set.of("former-employee"));
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -376,14 +397,14 @@ class GenerateMonthEndTasksServiceTest {
 
     @Test
     void generate_shouldKeepExistingAbrechnung_whenRerunFindsNoAssignments() {
-        UserRef lead = activeUser("lead", "00000000-0000-0000-0000-0000000000b1");
-        MonthEndProjectSnapshot project = activeProject(106, true, Set.of(lead.id()));
+        User lead = activeUser("lead", "00000000-0000-0000-0000-0000000000b1");
+        Project project = activeProject(106, true, Set.of(lead.id()));
         MonthEndTask existingAbrechnung = MonthEndTask.create(MonthEndTaskId.generate(), month,
                 MonthEndTaskType.ABRECHNUNG, project.id(), null, Set.of(lead.id()));
 
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of(existingAbrechnung));
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(project));
-        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(lead));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
         when(monthEndProjectAssignmentPort.findAssignedUsernames(106, month)).thenReturn(Set.of());
 
         MonthEndTaskGenerationResult result = service.generate(month);
@@ -393,34 +414,50 @@ class GenerateMonthEndTasksServiceTest {
         assertThat(existingAbrechnung.status()).isEqualTo(MonthEndTaskStatus.OPEN);
     }
 
-    private UserRef activeUser(String username, String userId) {
-        return new UserRef(
-                UserId.of(UUID.fromString(userId)),
+    private User activeUser(String username, String userId) {
+        return activeUser(UserId.of(UUID.fromString(userId)), username, Role.EMPLOYEE);
+    }
+
+    private User coordinator() {
+        return activeUser(COORDINATOR_ID, "coordinator", Role.PROJECT_COORDINATOR);
+    }
+
+    private User activeUser(UserId userId, String username, Role role) {
+        return new User(
+                userId,
+                Email.of(username + "@example.com"),
                 FullName.of(username, "User"),
-                ZepUsername.of(username)
+                ZepUsername.of(username),
+                null,
+                new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)),
+                Set.of(role)
         );
     }
 
-    private MonthEndProjectSnapshot activeProject(int zepId, boolean billable, Set<UserId> leadIds) {
-        return new MonthEndProjectSnapshot(
+    private Project activeProject(int zepId, boolean billable, Set<UserId> leadIds) {
+        return new Project(
                 ProjectId.generate(),
                 zepId,
                 "Project-" + zepId,
+                LocalDate.of(2020, 1, 1),
+                null,
                 billable,
                 billable,
                 leadIds
         );
     }
 
-    private MonthEndProjectSnapshot projectWithLeistungsnachweisDisabled(
+    private Project projectWithLeistungsnachweisDisabled(
             ProjectId projectId,
             int zepId,
             Set<UserId> leadIds
     ) {
-        return new MonthEndProjectSnapshot(
+        return new Project(
                 projectId,
                 zepId,
                 "Project-" + zepId,
+                LocalDate.of(2020, 1, 1),
+                null,
                 true,
                 false,
                 leadIds

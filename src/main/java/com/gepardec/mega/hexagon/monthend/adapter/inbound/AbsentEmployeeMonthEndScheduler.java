@@ -1,28 +1,32 @@
 package com.gepardec.mega.hexagon.monthend.adapter.inbound;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeUseCase;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.hexagon.user.domain.model.User;
 import io.quarkus.logging.Log;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.Clock;
 import java.time.YearMonth;
 
 @ApplicationScoped
 public class AbsentEmployeeMonthEndScheduler {
 
     private final CompleteTasksForAbsentEmployeeUseCase completeTasksForAbsentEmployeeUseCase;
-    private final MonthEndUserSnapshotPort monthEndUserSnapshotPort;
+    private final GetActiveUsersUseCase getActiveUsersUseCase;
+    private final Clock clock;
 
     @Inject
     public AbsentEmployeeMonthEndScheduler(
             CompleteTasksForAbsentEmployeeUseCase completeTasksForAbsentEmployeeUseCase,
-            MonthEndUserSnapshotPort monthEndUserSnapshotPort
+            GetActiveUsersUseCase getActiveUsersUseCase,
+            Clock clock
     ) {
         this.completeTasksForAbsentEmployeeUseCase = completeTasksForAbsentEmployeeUseCase;
-        this.monthEndUserSnapshotPort = monthEndUserSnapshotPort;
+        this.getActiveUsersUseCase = getActiveUsersUseCase;
+        this.clock = clock;
     }
 
     @Scheduled(
@@ -30,9 +34,9 @@ public class AbsentEmployeeMonthEndScheduler {
             cron = "0 0 17 L * ?"
     )
     void completeTasksForAbsentEmployees() {
-        YearMonth month = YearMonth.now();
+        YearMonth month = YearMonth.now(clock);
         Log.infof("Starting absent-employee month-end auto-completion for %s", month);
-        for (UserRef activeUser : monthEndUserSnapshotPort.findActiveIn(month)) {
+        for (User activeUser : getActiveUsersUseCase.getActiveUsers(month)) {
             completeTasksForAbsentEmployeeUseCase.complete(activeUser.id(), month)
                     .ifPresent(result -> Log.infof(
                             "Auto-completed month-end tasks for absent employee %s in %s",

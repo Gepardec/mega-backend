@@ -1,14 +1,14 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.ZepMailboxPort;
 import com.gepardec.mega.hexagon.monthend.domain.event.ZepMailProcessingFailedEvent;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.ZepMailParseResult;
 import com.gepardec.mega.hexagon.monthend.domain.model.ZepProjektzeitEntry;
 import com.gepardec.mega.hexagon.monthend.domain.model.ZepRawMail;
 import com.gepardec.mega.hexagon.monthend.domain.services.ZepMailMessageParser;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
@@ -53,7 +53,7 @@ class CreateClarificationFromZepMailServiceTest {
     private ZepMailboxPort zepMailboxPort;
     private ZepMailMessageParser zepMailMessageParser;
     private UserRepository userRepository;
-    private MonthEndProjectSnapshotPort monthEndProjectSnapshotPort;
+    private ProjectRepository projectRepository;
     private MonthEndEmployeeProjectContextService employeeContextService;
     private PersistZepClarificationService persistZepClarificationService;
     private Event<ZepMailProcessingFailedEvent> zepMailProcessingFailedEvent;
@@ -64,7 +64,7 @@ class CreateClarificationFromZepMailServiceTest {
         zepMailboxPort = mock(ZepMailboxPort.class);
         zepMailMessageParser = mock(ZepMailMessageParser.class);
         userRepository = mock(UserRepository.class);
-        monthEndProjectSnapshotPort = mock(MonthEndProjectSnapshotPort.class);
+        projectRepository = mock(ProjectRepository.class);
         employeeContextService = mock(MonthEndEmployeeProjectContextService.class);
         persistZepClarificationService = mock(PersistZepClarificationService.class);
         zepMailProcessingFailedEvent = mock(Event.class);
@@ -72,7 +72,7 @@ class CreateClarificationFromZepMailServiceTest {
                 zepMailboxPort,
                 zepMailMessageParser,
                 userRepository,
-                monthEndProjectSnapshotPort,
+                projectRepository,
                 employeeContextService,
                 persistZepClarificationService,
                 zepMailProcessingFailedEvent
@@ -84,21 +84,21 @@ class CreateClarificationFromZepMailServiceTest {
         User creator = creatorUser();
         User subjectEmployee = subjectEmployee();
         ZepProjektzeitEntry entry = entry();
-        MonthEndProjectSnapshot projectSnapshot = projectSnapshot();
+        Project project = project();
 
         when(zepMailboxPort.fetchUnreadMessages()).thenReturn(List.of(RAW_MAIL));
         when(zepMailMessageParser.parse(RAW_MAIL)).thenReturn(parseResult(entry));
         when(userRepository.findByZepUsername(entry.zepIdErsteller())).thenReturn(Optional.of(creator));
         when(userRepository.findByFullName(FullName.of("Max", "Mustermann"))).thenReturn(Optional.of(subjectEmployee));
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(projectSnapshot));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
-                .thenReturn(employeeContext(projectSnapshot, Set.of(creatorId)));
+                .thenReturn(employeeContext(project, Set.of(creatorId)));
 
         service.create();
 
         verify(persistZepClarificationService).persist(
                 month,
-                employeeContext(projectSnapshot, Set.of(creatorId)),
+                employeeContext(project, Set.of(creatorId)),
                 creatorId,
                 entry.message()
         );
@@ -131,18 +131,18 @@ class CreateClarificationFromZepMailServiceTest {
         User creator = creatorUser();
         User subjectEmployee = subjectEmployee();
         ZepProjektzeitEntry entry = entry();
-        MonthEndProjectSnapshot projectSnapshot = projectSnapshot();
+        Project project = project();
 
         when(zepMailboxPort.fetchUnreadMessages()).thenReturn(List.of(RAW_MAIL));
         when(zepMailMessageParser.parse(RAW_MAIL)).thenReturn(parseResult(entry));
         when(userRepository.findByZepUsername(entry.zepIdErsteller())).thenReturn(Optional.of(creator));
         when(userRepository.findByFullName(FullName.of("Max", "Mustermann"))).thenReturn(Optional.of(subjectEmployee));
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(projectSnapshot));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
-                .thenReturn(employeeContext(projectSnapshot, Set.of(creatorId)));
+                .thenReturn(employeeContext(project, Set.of(creatorId)));
         doThrow(new IllegalStateException("transaction rolled back"))
                 .when(persistZepClarificationService)
-                .persist(month, employeeContext(projectSnapshot, Set.of(creatorId)), creatorId, entry.message());
+                .persist(month, employeeContext(project, Set.of(creatorId)), creatorId, entry.message());
 
         service.create();
 
@@ -159,13 +159,13 @@ class CreateClarificationFromZepMailServiceTest {
         User creator = creatorUser();
         User subjectEmployee = subjectEmployee();
         ZepProjektzeitEntry entry = entry();
-        MonthEndProjectSnapshot projectSnapshot = projectSnapshot();
+        Project project = project();
 
         when(zepMailboxPort.fetchUnreadMessages()).thenReturn(List.of(RAW_MAIL));
         when(zepMailMessageParser.parse(RAW_MAIL)).thenReturn(parseResult(entry));
         when(userRepository.findByZepUsername(entry.zepIdErsteller())).thenReturn(Optional.of(creator));
         when(userRepository.findByFullName(FullName.of("Max", "Mustermann"))).thenReturn(Optional.of(subjectEmployee));
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(projectSnapshot));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
                 .thenThrow(new IllegalArgumentException("month-end project context not found"));
 
@@ -186,16 +186,16 @@ class CreateClarificationFromZepMailServiceTest {
         User creator = creatorUser();
         User subjectEmployee = subjectEmployee();
         ZepProjektzeitEntry entry = entry();
-        MonthEndProjectSnapshot projectSnapshot = projectSnapshot();
+        Project project = project();
 
         when(zepMailboxPort.fetchUnreadMessages()).thenReturn(List.of(failingMail, RAW_MAIL));
         when(zepMailMessageParser.parse(failingMail)).thenThrow(new IllegalStateException("parse failed"));
         when(zepMailMessageParser.parse(RAW_MAIL)).thenReturn(parseResult(entry));
         when(userRepository.findByZepUsername(entry.zepIdErsteller())).thenReturn(Optional.of(creator));
         when(userRepository.findByFullName(FullName.of("Max", "Mustermann"))).thenReturn(Optional.of(subjectEmployee));
-        when(monthEndProjectSnapshotPort.findActiveIn(month)).thenReturn(List.of(projectSnapshot));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
-                .thenReturn(employeeContext(projectSnapshot, Set.of(creatorId)));
+                .thenReturn(employeeContext(project, Set.of(creatorId)));
 
         service.create();
 
@@ -206,7 +206,7 @@ class CreateClarificationFromZepMailServiceTest {
         ));
         verify(persistZepClarificationService).persist(
                 month,
-                employeeContext(projectSnapshot, Set.of(creatorId)),
+                employeeContext(project, Set.of(creatorId)),
                 creatorId,
                 entry.message()
         );
@@ -232,17 +232,17 @@ class CreateClarificationFromZepMailServiceTest {
         return new ZepMailParseResult(Optional.of(entry), Optional.of(entry.zepIdErsteller()));
     }
 
-    private MonthEndProjectSnapshot projectSnapshot() {
-        return new MonthEndProjectSnapshot(projectId, 77, "Gepardec", true, true, Set.of(creatorId));
+    private Project project() {
+        return new Project(projectId, 77, "Gepardec", LocalDate.of(2020, 1, 1), null, true, true, Set.of(creatorId));
     }
 
     private MonthEndEmployeeProjectContext employeeContext(
-            MonthEndProjectSnapshot projectSnapshot,
+            Project project,
             Set<UserId> eligibleLeadIds
     ) {
         return new MonthEndEmployeeProjectContext(
                 month,
-                projectSnapshot,
+                project,
                 new UserRef(subjectEmployeeId, FullName.of("Max", "Mustermann"), ZepUsername.of("max.mustermann")),
                 eligibleLeadIds
         );

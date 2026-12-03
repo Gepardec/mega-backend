@@ -7,6 +7,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,6 +27,8 @@ public interface UserRepository {
     List<User> findByZepUsernames(Set<ZepUsername> usernames);
 
     List<User> findAll();
+
+    List<User> findActiveIn(YearMonth payrollMonth);
 
     List<User> findByIds(Set<UserId> userIds);
 

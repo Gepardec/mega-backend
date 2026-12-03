@@ -2,19 +2,20 @@ package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -36,8 +37,8 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
 
     private final MonthEndTaskRepository monthEndTaskRepository;
     private final MonthEndTaskPlanningService monthEndTaskPlanningService;
-    private final MonthEndProjectSnapshotPort monthEndProjectSnapshotPort;
-    private final MonthEndUserSnapshotPort monthEndUserSnapshotPort;
+    private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
     private final MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
     private final MonthEndClarificationRepository monthEndClarificationRepository;
     private final Clock clock;
@@ -46,16 +47,16 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
     public PrematureMonthEndPreparationService(
             MonthEndTaskRepository monthEndTaskRepository,
             MonthEndTaskPlanningService monthEndTaskPlanningService,
-            MonthEndProjectSnapshotPort monthEndProjectSnapshotPort,
-            MonthEndUserSnapshotPort monthEndUserSnapshotPort,
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
             MonthEndProjectAssignmentPort monthEndProjectAssignmentPort,
             MonthEndClarificationRepository monthEndClarificationRepository,
             Clock clock
     ) {
         this.monthEndTaskRepository = monthEndTaskRepository;
         this.monthEndTaskPlanningService = monthEndTaskPlanningService;
-        this.monthEndProjectSnapshotPort = monthEndProjectSnapshotPort;
-        this.monthEndUserSnapshotPort = monthEndUserSnapshotPort;
+        this.projectRepository = projectRepository;
+        this.userRepository = userRepository;
         this.monthEndProjectAssignmentPort = monthEndProjectAssignmentPort;
         this.monthEndClarificationRepository = monthEndClarificationRepository;
         this.clock = clock;
@@ -71,7 +72,8 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
         Objects.requireNonNull(actorId, "actorId must not be null");
         String requiredClarificationText = requireNonBlank(clarificationText);
 
-        Map<UserId, UserRef> activeUsersById = monthEndUserSnapshotPort.findActiveIn(month).stream()
+        Map<UserId, UserRef> activeUsersById = userRepository.findActiveIn(month).stream()
+                .map(User::toRef)
                 .collect(Collectors.toMap(
                         UserRef::id,
                         Function.identity()
@@ -84,7 +86,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
             );
         }
 
-        List<MonthEndProjectSnapshot> relevantProjects = monthEndProjectSnapshotPort.findActiveIn(month).stream()
+        List<Project> relevantProjects = projectRepository.findActiveIn(month).stream()
                 .filter(project -> isAssignedTo(project, month, actor))
                 .filter(project -> !monthEndTaskRepository.existsForSubjectEmployee(month, project.id(), actorId))
                 .toList();
@@ -92,11 +94,11 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
         int totalTasks = 0;
         int projectsNewlyPrepared = 0;
 
-        for (MonthEndProjectSnapshot project : relevantProjects) {
+        for (Project project : relevantProjects) {
             List<MonthEndTask> tasks = monthEndTaskPlanningService.planEmployeeOwnedTasks(month, project, actor);
             tasks.forEach(monthEndTaskRepository::save);
 
-            Set<UserId> eligibleLeadIds = project.leadIds().stream()
+            Set<UserId> eligibleLeadIds = project.leads().stream()
                     .filter(activeUsersById::containsKey)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
             monthEndClarificationRepository.save(MonthEndClarification.create(
@@ -123,7 +125,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
         );
     }
 
-    private boolean isAssignedTo(MonthEndProjectSnapshot project, YearMonth month, UserRef actor) {
+    private boolean isAssignedTo(Project project, YearMonth month, UserRef actor) {
         return monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month)
                 .contains(actor.zepUsername().value());
     }

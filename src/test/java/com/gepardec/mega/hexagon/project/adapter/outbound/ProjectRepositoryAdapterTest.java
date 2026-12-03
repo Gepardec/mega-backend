@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -55,6 +56,20 @@ class ProjectRepositoryAdapterTest {
         Optional<Project> found = projectRepositoryAdapter.findById(id);
         assertThat(found).isPresent();
         assertThat(found.get().id()).isEqualTo(id);
+    }
+
+    @Test
+    void findActiveIn_shouldReturnOnlyProjectsOverlappingMonth() {
+        Project running = new Project(ProjectId.generate(), 91, "Running", LocalDate.of(2024, 1, 1), null, true, true, Set.of());
+        Project endedBefore = new Project(ProjectId.generate(), 92, "Ended", LocalDate.of(2023, 1, 1), LocalDate.of(2024, 5, 31), true, true, Set.of());
+        Project startsAfter = new Project(ProjectId.generate(), 93, "Future", LocalDate.of(2024, 7, 1), null, true, true, Set.of());
+        projectRepositoryAdapter.saveAll(List.of(running, endedBefore, startsAfter));
+
+        List<Project> found = projectRepositoryAdapter.findActiveIn(YearMonth.of(2024, 6));
+
+        assertThat(found).extracting(Project::id)
+                .contains(running.id())
+                .doesNotContain(endedBefore.id(), startsAfter.id());
     }
 
     @Test

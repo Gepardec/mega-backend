@@ -1,12 +1,16 @@
 package com.gepardec.mega.hexagon.user.application;
 
+import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
+import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
+import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
+import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
+import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.inbound.AutoUpdateReleaseDatesResult;
-import com.gepardec.mega.hexagon.user.application.port.outbound.PayrollMonthCompletionPort;
 import com.gepardec.mega.hexagon.user.application.port.outbound.ZepEmployeePort;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
@@ -24,6 +28,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -44,7 +49,7 @@ class AutoUpdateReleaseDatesServiceTest {
     ZepEmployeePort zepEmployeePort;
 
     @Mock
-    PayrollMonthCompletionPort payrollMonthCompletionPort;
+    MonthEndTaskRepository monthEndTaskRepository;
 
     @Mock
     ReleaseDatePersister releaseDatePersister;
@@ -57,7 +62,7 @@ class AutoUpdateReleaseDatesServiceTest {
         service = new AutoUpdateReleaseDatesService(
                 userRepository,
                 zepEmployeePort,
-                payrollMonthCompletionPort,
+                monthEndTaskRepository,
                 releaseDatePersister,
                 clock
         );
@@ -73,8 +78,8 @@ class AutoUpdateReleaseDatesServiceTest {
         User inactiveUser = user("inactive", LocalDate.of(2024, 1, 1), LocalDate.of(2026, 3, 31));
 
         when(userRepository.findAll()).thenReturn(List.of(successfulUser, failingUser, inactiveUser));
-        when(payrollMonthCompletionPort.findUsersWithAllTasksCompleted(payrollMonth))
-                .thenReturn(Set.of(successfulUser.id(), failingUser.id(), inactiveUser.id()));
+        when(monthEndTaskRepository.findByMonth(payrollMonth))
+                .thenReturn(doneTasks(payrollMonth, successfulUser, failingUser, inactiveUser));
         when(zepEmployeePort.updateReleaseDate(successfulUser.zepUsername(), releaseDate))
                 .thenReturn(Uni.createFrom().voidItem());
         when(zepEmployeePort.updateReleaseDate(failingUser.zepUsername(), releaseDate))
@@ -99,8 +104,8 @@ class AutoUpdateReleaseDatesServiceTest {
         User persistedUser = user("persisted", LocalDate.of(2025, 1, 1), null);
 
         when(userRepository.findAll()).thenReturn(List.of(localFailUser, persistedUser));
-        when(payrollMonthCompletionPort.findUsersWithAllTasksCompleted(payrollMonth))
-                .thenReturn(Set.of(localFailUser.id(), persistedUser.id()));
+        when(monthEndTaskRepository.findByMonth(payrollMonth))
+                .thenReturn(doneTasks(payrollMonth, localFailUser, persistedUser));
         when(zepEmployeePort.updateReleaseDate(localFailUser.zepUsername(), releaseDate))
                 .thenReturn(Uni.createFrom().voidItem());
         when(zepEmployeePort.updateReleaseDate(persistedUser.zepUsername(), releaseDate))
@@ -129,14 +134,41 @@ class AutoUpdateReleaseDatesServiceTest {
                 .withReleaseDate(releaseDate);
 
         when(userRepository.findAll()).thenReturn(List.of(alreadyUpdatedUser));
-        when(payrollMonthCompletionPort.findUsersWithAllTasksCompleted(payrollMonth))
-                .thenReturn(Set.of(alreadyUpdatedUser.id()));
+        when(monthEndTaskRepository.findByMonth(payrollMonth))
+                .thenReturn(doneTasks(payrollMonth, alreadyUpdatedUser));
 
         AutoUpdateReleaseDatesResult result = service.autoUpdate();
 
         assertThat(result.updatedUserIds()).isEmpty();
         assertThat(result.failedUserIds()).isEmpty();
         verifyNoInteractions(zepEmployeePort);
+    }
+
+    @Test
+    void autoUpdate_shouldSkipEmployeeWithOpenMonthEndTask() {
+        YearMonth payrollMonth = YearMonth.of(2026, 4);
+        User openTaskUser = user("open-task", LocalDate.of(2025, 1, 1), null);
+
+        when(userRepository.findAll()).thenReturn(List.of(openTaskUser));
+        when(monthEndTaskRepository.findByMonth(payrollMonth)).thenReturn(List.of(
+                timeCheck(payrollMonth, openTaskUser)));
+
+        AutoUpdateReleaseDatesResult result = service.autoUpdate();
+
+        assertThat(result.updatedUserIds()).isEmpty();
+        assertThat(result.failedUserIds()).isEmpty();
+        verifyNoInteractions(zepEmployeePort);
+    }
+
+    private static List<MonthEndTask> doneTasks(YearMonth month, User... users) {
+        return Arrays.stream(users)
+                .map(user -> timeCheck(month, user).complete(user.id()))
+                .toList();
+    }
+
+    private static MonthEndTask timeCheck(YearMonth month, User user) {
+        return MonthEndTask.create(MonthEndTaskId.generate(), month, MonthEndTaskType.EMPLOYEE_TIME_CHECK,
+                ProjectId.generate(), user.id(), Set.of(user.id()));
     }
 
     private User user(String username, LocalDate startDate, LocalDate endDate) {

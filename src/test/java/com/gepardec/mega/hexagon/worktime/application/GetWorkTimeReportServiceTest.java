@@ -1,14 +1,16 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
+import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
-import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectSnapshotPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeUserSnapshotPort;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
+import com.gepardec.mega.hexagon.user.domain.model.User;
+import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeValidationException;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +36,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,10 +46,10 @@ class GetWorkTimeReportServiceTest {
     private static final YearMonth MONTH = YearMonth.of(2026, 3);
 
     @Mock
-    private WorkTimeProjectSnapshotPort workTimeProjectSnapshotPort;
+    private ProjectRepository projectRepository;
 
     @Mock
-    private WorkTimeUserSnapshotPort workTimeUserSnapshotPort;
+    private UserRepository userRepository;
 
     @Mock
     private WorkTimeZepPort workTimeZepPort;
@@ -55,8 +59,8 @@ class GetWorkTimeReportServiceTest {
     @BeforeEach
     void setUp() {
         service = new GetWorkTimeReportService(
-                workTimeProjectSnapshotPort,
-                workTimeUserSnapshotPort,
+                projectRepository,
+                userRepository,
                 workTimeZepPort
         );
     }
@@ -69,14 +73,14 @@ class GetWorkTimeReportServiceTest {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             ProjectId projectId = ProjectId.of(Instancio.create(UUID.class));
             ProjectId secondProjectId = ProjectId.of(Instancio.create(UUID.class));
-            when(workTimeUserSnapshotPort.findById(employeeId, MONTH)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
+            when(userRepository.findById(employeeId)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
             when(workTimeZepPort.fetchAttendancesForEmployee("ada", MONTH)).thenReturn(Uni.createFrom().item(List.of(
                     new WorkTimeAttendance("ada", 11, 2.5d, 0.0d),
                     new WorkTimeAttendance("ada", 11, 0.0d, 1.5d),
                     new WorkTimeAttendance("ada", 22, 3.0d, 0.0d)
             )));
-            when(workTimeProjectSnapshotPort.findByZepId(11, MONTH)).thenReturn(Optional.of(project(projectId, 11, "Alpha")));
-            when(workTimeProjectSnapshotPort.findByZepId(22, MONTH)).thenReturn(Optional.of(project(secondProjectId, 22, "Beta")));
+            when(projectRepository.findByZepId(11)).thenReturn(Optional.of(project(projectId, 11, "Alpha")));
+            when(projectRepository.findByZepId(22)).thenReturn(Optional.of(project(secondProjectId, 22, "Beta")));
 
             WorkTimeReport report = service.getWorkTime(employeeId, MONTH, Capacity.EMPLOYEE);
 
@@ -101,13 +105,13 @@ class GetWorkTimeReportServiceTest {
         void getWorkTime_shouldSkipBookingsOnUnknownProjects() {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             ProjectId projectId = ProjectId.of(Instancio.create(UUID.class));
-            when(workTimeUserSnapshotPort.findById(employeeId, MONTH)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
+            when(userRepository.findById(employeeId)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
             when(workTimeZepPort.fetchAttendancesForEmployee("ada", MONTH)).thenReturn(Uni.createFrom().item(List.of(
                     new WorkTimeAttendance("ada", 11, 2.0d, 0.0d),
                     new WorkTimeAttendance("ada", 99, 4.0d, 0.0d)
             )));
-            when(workTimeProjectSnapshotPort.findByZepId(11, MONTH)).thenReturn(Optional.of(project(projectId, 11, "Alpha")));
-            when(workTimeProjectSnapshotPort.findByZepId(99, MONTH)).thenReturn(Optional.empty());
+            when(projectRepository.findByZepId(11)).thenReturn(Optional.of(project(projectId, 11, "Alpha")));
+            when(projectRepository.findByZepId(99)).thenReturn(Optional.empty());
 
             WorkTimeReport report = service.getWorkTime(employeeId, MONTH, Capacity.EMPLOYEE);
 
@@ -120,7 +124,7 @@ class GetWorkTimeReportServiceTest {
         @Test
         void getWorkTime_shouldReturnEmptyReportWhenNoAttendancesExist() {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
-            when(workTimeUserSnapshotPort.findById(employeeId, MONTH)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
+            when(userRepository.findById(employeeId)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
             when(workTimeZepPort.fetchAttendancesForEmployee("ada", MONTH)).thenReturn(Uni.createFrom().item(List.of()));
 
             WorkTimeReport report = service.getWorkTime(employeeId, MONTH, Capacity.EMPLOYEE);
@@ -132,7 +136,7 @@ class GetWorkTimeReportServiceTest {
         @Test
         void getWorkTime_shouldThrowWorkTimeUserNotFoundExceptionWhenUserIsMissing() {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
-            when(workTimeUserSnapshotPort.findById(employeeId, MONTH)).thenReturn(Optional.empty());
+            when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
 
             ThrowableAssert.ThrowingCallable throwingCallable = () -> service.getWorkTime(employeeId, MONTH, Capacity.EMPLOYEE);
 
@@ -144,7 +148,7 @@ class GetWorkTimeReportServiceTest {
         @Test
         void getWorkTime_shouldThrowWorkTimeValidationExceptionWhenZepUsernameIsMissing() {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
-            when(workTimeUserSnapshotPort.findById(employeeId, MONTH)).thenReturn(Optional.of(userWithoutZepUsername(employeeId)));
+            when(userRepository.findById(employeeId)).thenReturn(Optional.of(userWithoutZepUsername(employeeId)));
 
             ThrowableAssert.ThrowingCallable throwingCallable = () -> service.getWorkTime(employeeId, MONTH, Capacity.EMPLOYEE);
 
@@ -162,9 +166,9 @@ class GetWorkTimeReportServiceTest {
             UserId projectLeadId = UserId.of(Instancio.create(UUID.class));
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             UserId secondEmployeeId = UserId.of(Instancio.create(UUID.class));
-            ProjectRef alpha = project(ProjectId.of(Instancio.create(UUID.class)), 11, "Alpha");
-            ProjectRef beta = project(ProjectId.of(Instancio.create(UUID.class)), 22, "Beta");
-            when(workTimeProjectSnapshotPort.findAllByLead(projectLeadId, MONTH)).thenReturn(List.of(alpha, beta));
+            Project alpha = project(ProjectId.of(Instancio.create(UUID.class)), 11, "Alpha");
+            Project beta = project(ProjectId.of(Instancio.create(UUID.class)), 22, "Beta");
+            when(projectRepository.findAllByLead(projectLeadId)).thenReturn(List.of(alpha, beta));
             when(workTimeZepPort.fetchProjectMembershipForMonth(11, MONTH)).thenReturn(Uni.createFrom().item(List.of("ada", "grace")));
             when(workTimeZepPort.fetchProjectMembershipForMonth(22, MONTH)).thenReturn(Uni.createFrom().item(List.of("ada")));
             when(workTimeZepPort.fetchAttendancesForEmployee("ada", MONTH)).thenReturn(Uni.createFrom().item(List.of(
@@ -175,7 +179,7 @@ class GetWorkTimeReportServiceTest {
             when(workTimeZepPort.fetchAttendancesForEmployee("grace", MONTH)).thenReturn(Uni.createFrom().item(List.of(
                     new WorkTimeAttendance("grace", 11, 0.0d, 3.5d)
             )));
-            when(workTimeUserSnapshotPort.findByZepUsernames(Set.of(ZepUsername.of("ada"), ZepUsername.of("grace")), MONTH)).thenReturn(List.of(
+            when(userRepository.findByZepUsernames(Set.of(ZepUsername.of("ada"), ZepUsername.of("grace")))).thenReturn(List.of(
                     user(employeeId, "ada", "Ada Lovelace"),
                     user(secondEmployeeId, "grace", "Grace Hopper")
             ));
@@ -218,7 +222,7 @@ class GetWorkTimeReportServiceTest {
         @Test
         void getWorkTime_shouldReturnEmptyReportWhenCallerLeadsNoProjects() {
             UserId projectLeadId = UserId.of(Instancio.create(UUID.class));
-            when(workTimeProjectSnapshotPort.findAllByLead(projectLeadId, MONTH)).thenReturn(List.of());
+            when(projectRepository.findAllByLead(projectLeadId)).thenReturn(List.of());
 
             WorkTimeReport report = service.getWorkTime(projectLeadId, MONTH, Capacity.CONTROLLING);
 
@@ -229,8 +233,8 @@ class GetWorkTimeReportServiceTest {
         @Test
         void getWorkTime_shouldReturnEmptyReportWhenNoEmployeesBookedTime() {
             UserId projectLeadId = UserId.of(Instancio.create(UUID.class));
-            ProjectRef alpha = project(ProjectId.of(Instancio.create(UUID.class)), 11, "Alpha");
-            when(workTimeProjectSnapshotPort.findAllByLead(projectLeadId, MONTH)).thenReturn(List.of(alpha));
+            Project alpha = project(ProjectId.of(Instancio.create(UUID.class)), 11, "Alpha");
+            when(projectRepository.findAllByLead(projectLeadId)).thenReturn(List.of(alpha));
             when(workTimeZepPort.fetchProjectMembershipForMonth(11, MONTH)).thenReturn(Uni.createFrom().item(List.of()));
 
             WorkTimeReport report = service.getWorkTime(projectLeadId, MONTH, Capacity.CONTROLLING);
@@ -243,19 +247,19 @@ class GetWorkTimeReportServiceTest {
     @Test
     void getWorkTime_shouldReturnLeadEntryOnlyForLedProjectInControllingCapacityWithIdenticalHours() {
         UserId leadId = UserId.of(Instancio.create(UUID.class));
-        UserRef lead = user(leadId, "ada", "Ada Lovelace");
-        ProjectRef led = project(ProjectId.of(Instancio.create(UUID.class)), 11, "Led");
-        ProjectRef notLed = project(ProjectId.of(Instancio.create(UUID.class)), 22, "Not led");
+        User lead = user(leadId, "ada", "Ada Lovelace");
+        Project led = project(ProjectId.of(Instancio.create(UUID.class)), 11, "Led");
+        Project notLed = project(ProjectId.of(Instancio.create(UUID.class)), 22, "Not led");
         List<WorkTimeAttendance> attendances = List.of(
                 new WorkTimeAttendance("ada", 11, 4.0d, 1.0d),
                 new WorkTimeAttendance("ada", 22, 2.0d, 0.0d)
         );
-        when(workTimeUserSnapshotPort.findById(leadId, MONTH)).thenReturn(Optional.of(lead));
-        when(workTimeProjectSnapshotPort.findByZepId(11, MONTH)).thenReturn(Optional.of(led));
-        when(workTimeProjectSnapshotPort.findByZepId(22, MONTH)).thenReturn(Optional.of(notLed));
-        when(workTimeProjectSnapshotPort.findAllByLead(leadId, MONTH)).thenReturn(List.of(led));
+        when(userRepository.findById(leadId)).thenReturn(Optional.of(lead));
+        when(projectRepository.findByZepId(11)).thenReturn(Optional.of(led));
+        when(projectRepository.findByZepId(22)).thenReturn(Optional.of(notLed));
+        when(projectRepository.findAllByLead(leadId)).thenReturn(List.of(led));
         when(workTimeZepPort.fetchProjectMembershipForMonth(11, MONTH)).thenReturn(Uni.createFrom().item(List.of("ada")));
-        when(workTimeUserSnapshotPort.findByZepUsernames(Set.of(ZepUsername.of("ada")), MONTH)).thenReturn(List.of(lead));
+        when(userRepository.findByZepUsernames(Set.of(ZepUsername.of("ada")))).thenReturn(List.of(lead));
         when(workTimeZepPort.fetchAttendancesForEmployee("ada", MONTH)).thenReturn(Uni.createFrom().item(attendances));
 
         WorkTimeReport employeeReport = service.getWorkTime(leadId, MONTH, Capacity.EMPLOYEE);
@@ -274,16 +278,25 @@ class GetWorkTimeReportServiceTest {
                 .isEqualTo(controllingReport.entries().getFirst());
     }
 
-    private UserRef user(UserId userId, String username, String fullName) {
-        return new UserRef(userId, toFullName(fullName), ZepUsername.of(username));
+    private User user(UserId userId, String username, String fullName) {
+        return activeUser(userId, toFullName(fullName), ZepUsername.of(username));
     }
 
-    private ProjectRef project(ProjectId projectId, int zepId, String name) {
-        return new ProjectRef(projectId, zepId, name);
+    private Project project(ProjectId projectId, int zepId, String name) {
+        return new Project(projectId, zepId, name, LocalDate.of(2020, 1, 1), null, false, false, Set.of());
     }
 
-    private UserRef userWithoutZepUsername(UserId userId) {
-        return new UserRef(userId, FullName.of("Ada", "Lovelace"), ZepUsername.of(""));
+    private User userWithoutZepUsername(UserId userId) {
+        return activeUser(userId, FullName.of("Ada", "Lovelace"), ZepUsername.of(""));
+    }
+
+    private User activeUser(UserId userId, FullName name, ZepUsername zepUsername) {
+        return Instancio.of(User.class)
+                .set(field(User::id), userId)
+                .set(field(User::name), name)
+                .set(field(User::zepUsername), zepUsername)
+                .set(field(User::employmentPeriods), new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)))
+                .create();
     }
 
     private FullName toFullName(String fullName) {
