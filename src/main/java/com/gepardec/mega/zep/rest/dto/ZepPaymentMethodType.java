@@ -8,15 +8,15 @@ import java.util.stream.Stream;
 public enum ZepPaymentMethodType {
 
     @JsonProperty("Firma")
-    COMPANY (0, "Firma"),
+    COMPANY(0, "Firma"),
 
     @JsonProperty("privat")
-    PRIVATE (1, "privat");
+    PRIVATE(1, "privat");
 
     final int paymentMethodId;
     final String paymentMethodName;
 
-    ZepPaymentMethodType(int paymentMethodId, String paymentMethodName){
+    ZepPaymentMethodType(int paymentMethodId, String paymentMethodName) {
         this.paymentMethodId = paymentMethodId;
         this.paymentMethodName = paymentMethodName;
     }

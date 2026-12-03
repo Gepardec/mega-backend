@@ -1,10 +1,10 @@
 package com.gepardec.mega.hexagon.expense.adapter.outbound;
 
-import com.gepardec.mega.zep.rest.dto.ZepPaymentMethodType;
 import com.gepardec.mega.hexagon.expense.application.port.outbound.ExpenseReceiptZepPort;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.zep.rest.dto.ZepPaymentMethodType;
 import com.gepardec.mega.zep.rest.dto.ZepReceipt;
 import com.gepardec.mega.zep.rest.service.ReceiptService;
 import io.quarkus.logging.Log;

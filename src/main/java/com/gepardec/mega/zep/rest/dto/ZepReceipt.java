@@ -1,4 +1,5 @@
 package com.gepardec.mega.zep.rest.dto;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -6,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDate;
 
-public record ZepReceipt (
+public record ZepReceipt(
 
         Integer id,
         String employeeId,
@@ -19,7 +20,9 @@ public record ZepReceipt (
         String attachmentFileName
 
 ) {
-    public static Builder builder() {return Builder.aZepReceipt();}
+    public static Builder builder() {
+        return Builder.aZepReceipt();
+    }
 
     @JsonCreator
     public ZepReceipt(Builder builder) {
@@ -64,7 +67,9 @@ public record ZepReceipt (
         private Builder() {
         }
 
-        public static Builder aZepReceipt() {return new Builder();}
+        public static Builder aZepReceipt() {
+            return new Builder();
+        }
 
         public Builder id(Integer id) {
             this.id = id;
@@ -75,6 +80,7 @@ public record ZepReceipt (
             this.employeeId = employeeId;
             return this;
         }
+
         public Builder receiptDate(LocalDate receiptDate) {
             this.receiptDate = receiptDate;
             return this;
@@ -105,7 +111,9 @@ public record ZepReceipt (
             return this;
         }
 
-        public ZepReceipt build(){return new ZepReceipt(this);}
+        public ZepReceipt build() {
+            return new ZepReceipt(this);
+        }
 
     }
 }

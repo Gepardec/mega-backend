@@ -33,9 +33,12 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class WorkTimeExpectedWorkingDaysAdapterTest {
-    @Mock UserRepository userRepository;
-    @Mock RegularWorkingTimesService regularWorkingTimesService;
-    @InjectMocks WorkTimeExpectedWorkingDaysAdapter adapter;
+    @Mock
+    UserRepository userRepository;
+    @Mock
+    RegularWorkingTimesService regularWorkingTimesService;
+    @InjectMocks
+    WorkTimeExpectedWorkingDaysAdapter adapter;
 
     @Test
     void expectedWorkingDays_intersectsCalendarEmploymentAndNonZeroWeekdays() {
