@@ -1,6 +1,7 @@
 package com.gepardec.mega.hexagon.user.adapter.inbound.rest;
 
 import com.gepardec.mega.hexagon.generated.model.ActiveUserDto;
+import com.gepardec.mega.hexagon.generated.model.LeadersDto;
 import com.gepardec.mega.hexagon.generated.model.UpdateReleaseDateEntryDto;
 import com.gepardec.mega.hexagon.generated.model.UpdateReleaseDatesResponseDto;
 import com.gepardec.mega.hexagon.generated.model.UserDto;
@@ -10,6 +11,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateReleaseDateCommand;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateReleaseDatesResult;
+import com.gepardec.mega.hexagon.user.domain.model.Leaders;
 import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import org.mapstruct.Mapper;
@@ -37,6 +39,8 @@ public interface UserRestMapper {
     UpdateReleaseDateCommand toCommand(UpdateReleaseDateEntryDto entry);
 
     UpdateReleaseDatesResponseDto toDto(UpdateReleaseDatesResult result);
+
+    LeadersDto toDto(Leaders leaders);
 
     default UUID map(UserId userId) {
         return userId == null ? null : userId.value();

@@ -44,14 +44,17 @@ WorkTimeWarning:
   properties:
     type:
       type: string
+      description: Identifier from the warning-type vocabulary.
     date:
       type: string
       format: date
       nullable: true
+      description: The day the warning applies to; null for a month-level warning.
     hours:
       type: number
       format: double
       nullable: true
+      description: The hours quantity of the warning; null when its type carries no quantity.
 WarningRule:
   type: string
   description: Identifier of a work time warning rule.
@@ -100,3 +103,122 @@ WarningRuleSettingUpdate:
       type: string
       format: date
       nullable: true
+WorkTimeAbsenceSummary:
+  type: object
+  additionalProperties: false
+  required:
+    - vacationDays
+    - compensatoryDays
+    - nursingDays
+    - maternityLeaveDays
+    - externalTrainingDays
+    - conferenceDays
+    - maternityProtectionDays
+    - fatherMonthDays
+    - paidSpecialLeaveDays
+    - nonPaidVacationDays
+    - paidSickLeaveDays
+    - doctorsVisitHours
+    - availableVacationDays
+  properties:
+    vacationDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved vacation absence.
+    compensatoryDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved compensatory time off absence.
+    nursingDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved nursing leave absence.
+    maternityLeaveDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved maternity leave absence.
+    externalTrainingDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved external training absence.
+    conferenceDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved conference absence.
+    maternityProtectionDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved maternity protection absence.
+    fatherMonthDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved father month absence.
+    paidSpecialLeaveDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved paid special leave absence.
+    nonPaidVacationDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved non-paid vacation absence.
+    paidSickLeaveDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved paid sick leave absence.
+    doctorsVisitHours:
+      type: number
+      format: double
+      description: Hours booked on the doctor's visit task of the internal project in the month.
+    availableVacationDays:
+      type: number
+      format: double
+      nullable: true
+      description: Currently available paid vacation days; null when unknown to Personio.
+WorkTimeOfficeDaySummary:
+  type: object
+  additionalProperties: false
+  required:
+    - officeDays
+    - homeOfficeDays
+    - fridaysAtTheOffice
+  properties:
+    officeDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month not covered by any approved absence, home office included.
+    homeOfficeDays:
+      type: integer
+      format: int32
+      description: Expected working days in the month covered by an approved home-office absence.
+    fridaysAtTheOffice:
+      type: integer
+      format: int32
+      description: Office days in the month that are Fridays.
+WorkTimeHoursSummary:
+  type: object
+  additionalProperties: false
+  required:
+    - totalHours
+    - billableHours
+    - billablePercentage
+    - overtimeHours
+  properties:
+    totalHours:
+      type: number
+      format: double
+      description: Summed duration of all time bookings in the month, journeys included.
+    billableHours:
+      type: number
+      format: double
+      description: Summed duration of the billable time bookings in the month.
+    billablePercentage:
+      type: number
+      format: double
+      description: Billable hours as a percentage of the total hours, rounded to two decimals; 0 without hours.
+    overtimeHours:
+      type: number
+      format: double
+      nullable: true
+      description: >-
+        Hours booked up to the evaluation day minus the target hours up to that day; may be negative.
+        Null when no regular working time is known for the employee.

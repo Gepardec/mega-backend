@@ -11,12 +11,14 @@ import com.gepardec.mega.hexagon.shared.application.security.MegaRolesAllowed;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetOwnLeadersUseCase;
 import com.gepardec.mega.hexagon.user.application.port.inbound.InternalRateUpdateCommand;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateInternalRatesUseCase;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateReleaseDateCommand;
 import com.gepardec.mega.hexagon.user.application.port.inbound.UpdateReleaseDatesUseCase;
 import com.gepardec.mega.hexagon.user.domain.error.UnknownUsersException;
 import com.gepardec.mega.hexagon.user.domain.model.HourlyRate;
+import com.gepardec.mega.hexagon.user.domain.model.Leaders;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.RequestScoped;
@@ -54,6 +56,7 @@ public class UserResource implements UserApi {
     private final GetActiveUsersUseCase getActiveUsersUseCase;
     private final UpdateInternalRatesUseCase updateInternalRatesUseCase;
     private final UpdateReleaseDatesUseCase updateReleaseDatesUseCase;
+    private final GetOwnLeadersUseCase getOwnLeadersUseCase;
     private final AuthenticatedActorContext authenticatedActorContext;
     private final UserRestMapper userRestMapper;
 
@@ -62,12 +65,14 @@ public class UserResource implements UserApi {
             GetActiveUsersUseCase getActiveUsersUseCase,
             UpdateInternalRatesUseCase updateInternalRatesUseCase,
             UpdateReleaseDatesUseCase updateReleaseDatesUseCase,
+            GetOwnLeadersUseCase getOwnLeadersUseCase,
             AuthenticatedActorContext authenticatedActorContext,
             UserRestMapper userRestMapper
     ) {
         this.getActiveUsersUseCase = getActiveUsersUseCase;
         this.updateInternalRatesUseCase = updateInternalRatesUseCase;
         this.updateReleaseDatesUseCase = updateReleaseDatesUseCase;
+        this.getOwnLeadersUseCase = getOwnLeadersUseCase;
         this.authenticatedActorContext = authenticatedActorContext;
         this.userRestMapper = userRestMapper;
     }
@@ -86,6 +91,13 @@ public class UserResource implements UserApi {
     public Response getCurrentUser() {
         UserDto currentUser = userRestMapper.toUserDto(authenticatedActorContext.user());
         return Response.ok(currentUser).build();
+    }
+
+    @Override
+    @MegaRolesAllowed(Role.EMPLOYEE)
+    public Response getOwnLeaders() {
+        Leaders leaders = getOwnLeadersUseCase.getLeaders(authenticatedActorContext.user().email());
+        return Response.ok(userRestMapper.toDto(leaders)).build();
     }
 
     @Override

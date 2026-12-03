@@ -1,13 +1,13 @@
 package com.gepardec.mega.zep.rest.dto;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.gepardec.mega.db.entity.common.PaymentMethodType;
 
 import java.time.LocalDate;
 
-public record ZepReceipt (
+public record ZepReceipt(
 
         Integer id,
         String employeeId,
@@ -15,12 +15,14 @@ public record ZepReceipt (
         Double bruttoValue,
 
         String receiptTypeName,
-        PaymentMethodType paymentMethodType,
+        ZepPaymentMethodType paymentMethodType,
         int projectId,
         String attachmentFileName
 
 ) {
-    public static Builder builder() {return Builder.aZepReceipt();}
+    public static Builder builder() {
+        return Builder.aZepReceipt();
+    }
 
     @JsonCreator
     public ZepReceipt(Builder builder) {
@@ -55,7 +57,8 @@ public record ZepReceipt (
         @JsonProperty("receipt_type_id")
         private String receiptTypeName;
         @JsonProperty("payment_method")
-        private PaymentMethodType paymentMethodType;
+        @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
+        private ZepPaymentMethodType paymentMethodType;
         @JsonProperty("project_id")
         private int projectId;
         @JsonProperty("filename")
@@ -64,7 +67,9 @@ public record ZepReceipt (
         private Builder() {
         }
 
-        public static Builder aZepReceipt() {return new Builder();}
+        public static Builder aZepReceipt() {
+            return new Builder();
+        }
 
         public Builder id(Integer id) {
             this.id = id;
@@ -75,6 +80,7 @@ public record ZepReceipt (
             this.employeeId = employeeId;
             return this;
         }
+
         public Builder receiptDate(LocalDate receiptDate) {
             this.receiptDate = receiptDate;
             return this;
@@ -91,7 +97,7 @@ public record ZepReceipt (
         }
 
         public Builder paymentMethodType(String paymentMethodTypeName) {
-            this.paymentMethodType = PaymentMethodType.getByName(paymentMethodTypeName).orElse(null);
+            this.paymentMethodType = ZepPaymentMethodType.getByName(paymentMethodTypeName).orElse(null);
             return this;
         }
 
@@ -105,7 +111,9 @@ public record ZepReceipt (
             return this;
         }
 
-        public ZepReceipt build(){return new ZepReceipt(this);}
+        public ZepReceipt build() {
+            return new ZepReceipt(this);
+        }
 
     }
 }

@@ -1,22 +1,16 @@
 package com.gepardec.mega.zep.impl;
 
-import com.gepardec.mega.domain.model.AbsenceTime;
 import com.gepardec.mega.domain.model.BillabilityPreset;
 import com.gepardec.mega.domain.model.Employee;
-import com.gepardec.mega.domain.model.MonthlyBillInfo;
-import com.gepardec.mega.domain.model.PersonioEmployee;
 import com.gepardec.mega.domain.model.Project;
-import com.gepardec.mega.domain.model.ProjectHoursSummary;
 import com.gepardec.mega.domain.model.ProjectTime;
 import com.gepardec.mega.domain.model.monthlyreport.ProjectEntry;
 import com.gepardec.mega.domain.utils.DateUtils;
 import com.gepardec.mega.zep.ZepService;
 import com.gepardec.mega.zep.ZepSoapProvider;
-import com.gepardec.mega.zep.mapper.AbsenceTimeMapper;
 import com.gepardec.mega.zep.mapper.EmployeeMapper;
 import com.gepardec.mega.zep.mapper.ProjectEntryMapper;
 import com.gepardec.mega.zep.mapper.ProjectTimeMapper;
-import de.provantis.zep.FehlzeitType;
 import de.provantis.zep.InternersatzListeType;
 import de.provantis.zep.InternersatzType;
 import de.provantis.zep.KategorieListeType;
@@ -28,9 +22,6 @@ import de.provantis.zep.ProjektMitarbeiterType;
 import de.provantis.zep.ProjektNrListeType;
 import de.provantis.zep.ProjektType;
 import de.provantis.zep.ProjektzeitType;
-import de.provantis.zep.ReadFehlzeitRequestType;
-import de.provantis.zep.ReadFehlzeitResponseType;
-import de.provantis.zep.ReadFehlzeitSearchCriteriaType;
 import de.provantis.zep.ReadMitarbeiterRequestType;
 import de.provantis.zep.ReadMitarbeiterSearchCriteriaType;
 import de.provantis.zep.ReadProjekteRequestType;
@@ -47,7 +38,6 @@ import de.provantis.zep.ZepSoapPortType;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import org.apache.commons.lang3.NotImplementedException;
 import org.apache.commons.lang3.Range;
 import org.slf4j.Logger;
 
@@ -143,52 +133,6 @@ class ZepSoapServiceImpl implements ZepService {
         return emp;
     }
 
-    @CacheResult(cacheName = "fehlzeitentype")
-    @Override
-    public List<AbsenceTime> getAbsenceForEmployee(Employee employee, YearMonth payrollMonth) {
-        final ReadFehlzeitRequestType fehlzeitenRequest = new ReadFehlzeitRequestType();
-        fehlzeitenRequest.setRequestHeader(zepSoapProvider.createRequestHeaderType());
-
-        final Optional<ReadFehlzeitSearchCriteriaType> searchCriteria = getSearchCriteria(employee, payrollMonth, this::createAbsenceSearchCriteria);
-
-        if (searchCriteria.isEmpty()) {
-            return List.of();
-        }
-
-        fehlzeitenRequest.setReadFehlzeitSearchCriteria(searchCriteria.get());
-        ReadFehlzeitResponseType fehlzeitResponseType = zepSoapPortType.readFehlzeit(fehlzeitenRequest);
-
-        if (fehlzeitResponseType != null
-                && fehlzeitResponseType.getFehlzeitListe() != null
-                && fehlzeitResponseType.getFehlzeitListe().getFehlzeit() != null) {
-            List<FehlzeitType> fehlzeit = fehlzeitResponseType.getFehlzeitListe().getFehlzeit();
-            return AbsenceTimeMapper.mapList(fehlzeit);
-        }
-
-        return Collections.emptyList();
-    }
-
-    @CacheResult(cacheName = "projektzeittype")
-    @Override
-    public List<ProjectTime> getBillableForEmployee(Employee employee, YearMonth payrollMonth) {
-        ReadProjektzeitenResponseType readProjektzeitenResponseType = readProjektzeitenWithSearchCriteria(employee, payrollMonth, this::createProjectTimeSearchCriteria);
-
-        if (readProjektzeitenResponseType != null
-                && readProjektzeitenResponseType.getProjektzeitListe() != null
-                && readProjektzeitenResponseType.getProjektzeitListe().getProjektzeiten() != null) {
-            List<ProjektzeitType> projektzeit = readProjektzeitenResponseType.getProjektzeitListe().getProjektzeiten();
-            return ProjectTimeMapper.mapList(projektzeit);
-        }
-
-        return Collections.emptyList();
-    }
-
-    @Override
-    public MonthlyBillInfo getMonthlyBillInfoForEmployee(PersonioEmployee personioEmployee, Employee employee, YearMonth payrollMonth) {
-        throw new NotImplementedException("This method is not provided in SOAP, use REST instead"); // not provided due to using REST
-    }
-
-
     @CacheResult(cacheName = "projectentry")
     @Override
     public List<ProjectEntry> getProjectTimes(Employee employee, YearMonth payrollMonth) {
@@ -200,7 +144,6 @@ class ZepSoapServiceImpl implements ZepService {
                 .flatMap(projectTimes -> projectEntryMapper.mapList(projectTimes.getProjektzeiten()).stream())
                 .toList();
     }
-
 
     @Override
     public List<ProjectTime> getProjectTimesForEmployeePerProject(String projectID, YearMonth payrollMonth) {
@@ -226,17 +169,6 @@ class ZepSoapServiceImpl implements ZepService {
                 .map(pt -> createProject(pt, payrollMonth))
                 .toList();
     }
-
-    @Override
-    public List<ProjectHoursSummary> getAllProjectsForMonthAndEmployee(Employee employee, YearMonth payrollMonth) {
-        throw new NotImplementedException("This method is not provided in SOAP, use REST instead"); // not provided due to using REST
-    }
-
-    @Override
-    public double getDoctorsVisitingTimeForMonthAndEmployee(Employee employee, YearMonth payrollMonth) {
-        throw new NotImplementedException("This method is not provided in SOAP, use REST instead"); // not provided due to using REST
-    }
-
 
     @Override
     public Optional<Project> getProjectByName(final String projectName, final YearMonth payrollMonth) {
@@ -316,18 +248,6 @@ class ZepSoapServiceImpl implements ZepService {
 
         return searchCriteria;
     }
-
-    private ReadFehlzeitSearchCriteriaType createAbsenceSearchCriteria(Employee employee, YearMonth payrollMonth) {
-        ReadFehlzeitSearchCriteriaType searchCriteria = new ReadFehlzeitSearchCriteriaType();
-
-        searchCriteria.setStartdatum(payrollMonth.atDay(1).toString());
-        searchCriteria.setEnddatum(payrollMonth.atEndOfMonth().toString());
-
-        searchCriteria.setUserId(employee.getUserId());
-        return searchCriteria;
-    }
-
-
     private Project createProject(final ProjektType projektType, final YearMonth payrollMonth) {
         Optional<String> endDateString = Optional.ofNullable(projektType.getEndeDatum());
         LocalDate endDate = endDateString.map(LocalDate::parse)

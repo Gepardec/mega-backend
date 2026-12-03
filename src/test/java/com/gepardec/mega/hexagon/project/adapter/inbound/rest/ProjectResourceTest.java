@@ -91,6 +91,18 @@ class ProjectResourceTest {
     }
 
     @Test
+    @TestSecurity
+    void getProjectSettings_shouldRejectWithUnauthorized_whenUnauthenticated() {
+        given()
+                .accept(ContentType.JSON)
+                .get("/projects/settings")
+                .then()
+                .statusCode(HttpStatus.SC_UNAUTHORIZED);
+
+        verifyNoInteractions(getProjectSettingsUseCase);
+    }
+
+    @Test
     void getProjectSettings_shouldRejectWithForbidden_whenUserIsLeadWithoutCoordinatorRole() {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
 

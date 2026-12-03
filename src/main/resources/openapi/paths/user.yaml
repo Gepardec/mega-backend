@@ -17,6 +17,29 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+'/users/me/leaders':
+  get:
+    tags:
+      - User
+    operationId: getOwnLeaders
+    summary: Get the authenticated employee's internal project lead and guild lead
+    security:
+      - bearerAuth: [ ]
+    responses:
+      '200':
+        description: >-
+          Leaders of the authenticated employee as recorded in Personio. A lead
+          is null when it is not set or the employee is unknown to Personio.
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/user.yaml#/Leaders'
+      '401':
+        $ref: '../responses/common.yaml#/Unauthorized'
+      '403':
+        $ref: '../responses/common.yaml#/Forbidden'
+      '500':
+        $ref: '../responses/common.yaml#/InternalServerError'
 '/users/active':
   get:
     tags:

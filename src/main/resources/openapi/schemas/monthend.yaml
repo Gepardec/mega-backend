@@ -38,10 +38,14 @@ MonthEndStatusOverviewEntry:
       $ref: './shared.yaml#/ProjectRef'
     canComplete:
       type: boolean
+      description: >-
+        True only if the authenticated actor is eligible to complete the task and the task type
+        is a duty of the requested capacity.
     subjectEmployee:
       allOf:
         - $ref: './shared.yaml#/UserRef'
       nullable: true
+      description: The employee the task is about; null for a project-level task.
     completedBy:
       type: string
       format: uuid
@@ -75,6 +79,7 @@ MonthEndOverviewClarificationEntry:
       allOf:
         - $ref: './shared.yaml#/UserRef'
       nullable: true
+      description: The employee the clarification is about; null for a project-level clarification.
     createdBy:
       $ref: './shared.yaml#/UserRef'
     status:
@@ -83,21 +88,29 @@ MonthEndOverviewClarificationEntry:
       type: string
     canResolve:
       type: boolean
+      description: >-
+        True only when the authenticated actor is an involved party other than the creator and
+        the clarification is open.
     canEditText:
       type: boolean
+      description: True only when the authenticated actor is the creator and the clarification is open.
     canDelete:
       type: boolean
+      description: True only when the authenticated actor is the creator and the clarification is open.
     resolutionNote:
       type: string
       nullable: true
+      description: Note given when resolving; null while open or when resolved without a note.
     resolvedBy:
       allOf:
         - $ref: './shared.yaml#/UserRef'
       nullable: true
+      description: The user who resolved the clarification; null while it is open.
     resolvedAt:
       type: string
       format: date-time
       nullable: true
+      description: When the clarification was resolved; null while it is open.
     createdAt:
       type: string
       format: date-time
@@ -199,6 +212,7 @@ MonthEndTask:
       type: string
       format: uuid
       nullable: true
+      description: The employee the task is about; null for a project-level task.
     status:
       $ref: '#/MonthEndTaskStatus'
     completedBy:
@@ -247,6 +261,8 @@ MonthEndTaskCompletion:
         completedBy: 5c4d3e2f-1a0b-4c9d-8e7f-6a5b4c3d2e1f
   properties:
     completed:
+      description: >-
+        Only the tasks this request newly transitioned to DONE; tasks already DONE are omitted.
       type: array
       items:
         $ref: '#/MonthEndTask'

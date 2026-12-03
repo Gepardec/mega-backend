@@ -8,8 +8,14 @@ import com.gepardec.mega.hexagon.shared.application.security.MegaRolesAllowed;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeAbsenceSummaryUseCase;
+import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
+import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetWorkTimeReportUseCase;
+import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
+import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
+import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeReport;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeWarning;
 import io.quarkus.security.Authenticated;
@@ -30,6 +36,10 @@ public class WorkTimeResource implements WorkTimeApi {
     private final GetEmployeeWarningsUseCase getEmployeeWarningsUseCase;
     private final WorkTimeWarningRestMapper workTimeWarningRestMapper;
     private final SharedRefRestMapper sharedRefRestMapper;
+    private final GetEmployeeAbsenceSummaryUseCase getEmployeeAbsenceSummaryUseCase;
+    private final GetEmployeeOfficeDaySummaryUseCase getEmployeeOfficeDaySummaryUseCase;
+    private final GetEmployeeHoursSummaryUseCase getEmployeeHoursSummaryUseCase;
+    private final WorkTimeSummaryRestMapper workTimeSummaryRestMapper;
 
     @Inject
     public WorkTimeResource(
@@ -39,7 +49,11 @@ public class WorkTimeResource implements WorkTimeApi {
             WorkTimeRestMapper workTimeRestMapper,
             GetEmployeeWarningsUseCase getEmployeeWarningsUseCase,
             WorkTimeWarningRestMapper workTimeWarningRestMapper,
-            SharedRefRestMapper sharedRefRestMapper
+            SharedRefRestMapper sharedRefRestMapper,
+            GetEmployeeAbsenceSummaryUseCase getEmployeeAbsenceSummaryUseCase,
+            GetEmployeeOfficeDaySummaryUseCase getEmployeeOfficeDaySummaryUseCase,
+            GetEmployeeHoursSummaryUseCase getEmployeeHoursSummaryUseCase,
+            WorkTimeSummaryRestMapper workTimeSummaryRestMapper
     ) {
         this.getWorkTimeReportUseCase = getWorkTimeReportUseCase;
         this.authenticatedActorContext = authenticatedActorContext;
@@ -48,6 +62,10 @@ public class WorkTimeResource implements WorkTimeApi {
         this.getEmployeeWarningsUseCase = getEmployeeWarningsUseCase;
         this.workTimeWarningRestMapper = workTimeWarningRestMapper;
         this.sharedRefRestMapper = sharedRefRestMapper;
+        this.getEmployeeAbsenceSummaryUseCase = getEmployeeAbsenceSummaryUseCase;
+        this.getEmployeeOfficeDaySummaryUseCase = getEmployeeOfficeDaySummaryUseCase;
+        this.getEmployeeHoursSummaryUseCase = getEmployeeHoursSummaryUseCase;
+        this.workTimeSummaryRestMapper = workTimeSummaryRestMapper;
     }
 
     @Override
@@ -74,5 +92,35 @@ public class WorkTimeResource implements WorkTimeApi {
                 workTimeRestTransportHelper.parsePayrollMonth(payrollMonth)
         );
         return Response.ok(workTimeWarningRestMapper.toDto(warnings)).build();
+    }
+
+    @Override
+    @MegaRolesAllowed(Role.EMPLOYEE)
+    public Response getEmployeeAbsenceSummary(String payrollMonth) {
+        AbsenceSummary summary = getEmployeeAbsenceSummaryUseCase.getAbsenceSummary(
+                authenticatedActorContext.userId(),
+                workTimeRestTransportHelper.parsePayrollMonth(payrollMonth)
+        );
+        return Response.ok(workTimeSummaryRestMapper.toDto(summary)).build();
+    }
+
+    @Override
+    @MegaRolesAllowed(Role.EMPLOYEE)
+    public Response getEmployeeOfficeDaySummary(String payrollMonth) {
+        OfficeDaySummary summary = getEmployeeOfficeDaySummaryUseCase.getOfficeDaySummary(
+                authenticatedActorContext.userId(),
+                workTimeRestTransportHelper.parsePayrollMonth(payrollMonth)
+        );
+        return Response.ok(workTimeSummaryRestMapper.toDto(summary)).build();
+    }
+
+    @Override
+    @MegaRolesAllowed(Role.EMPLOYEE)
+    public Response getEmployeeHoursSummary(String payrollMonth) {
+        HoursSummary summary = getEmployeeHoursSummaryUseCase.getHoursSummary(
+                authenticatedActorContext.userId(),
+                workTimeRestTransportHelper.parsePayrollMonth(payrollMonth)
+        );
+        return Response.ok(workTimeSummaryRestMapper.toDto(summary)).build();
     }
 }

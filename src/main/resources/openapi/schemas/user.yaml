@@ -25,6 +25,7 @@ User:
       type: string
       format: date
       nullable: true
+      description: The user's current release date; null when none is set.
     roles:
       type: array
       items:
@@ -33,8 +34,10 @@ User:
       type: integer
       format: int32
       nullable: true
+      description: The user's Personio ID; null when not available.
     isExternal:
       type: boolean
+      description: True when the user is an external employee, i.e. their ZEP username starts with "e".
 ActiveUser:
   type: object
   additionalProperties: false
@@ -56,6 +59,7 @@ ActiveUser:
       type: string
       format: date
       nullable: true
+      description: The employee's current release date; null when none is set.
 UpdateReleaseDateEntry:
   type: object
   additionalProperties: false
@@ -86,6 +90,7 @@ UpdateReleaseDatesResponse:
     - failedUserIds
   properties:
     failedUserIds:
+      description: Users whose release date could not be updated; empty when all updates succeeded.
       type: array
       items:
         type: string
@@ -99,8 +104,28 @@ InternalRateUploadError:
   properties:
     errorCode:
       type: string
+      description: >-
+        Why the upload was rejected: EMPTY_FILE (no data rows), BAD_FORMAT (rows with a wrong
+        column count, a non-numeric hourly rate or an unparseable date) or UNKNOWN_USERS (rows
+        naming an unknown ZEP username).
     lines:
+      description: 1-based line numbers of the offending rows; empty for EMPTY_FILE.
       type: array
       items:
         type: integer
         format: int32
+Leaders:
+  type: object
+  additionalProperties: false
+  required:
+    - internalProjectLead
+    - guildLead
+  properties:
+    internalProjectLead:
+      type: string
+      nullable: true
+      description: Name of the internal project lead; null when not set or unknown to Personio.
+    guildLead:
+      type: string
+      nullable: true
+      description: Name of the guild lead; null when not set or unknown to Personio.

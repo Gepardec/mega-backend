@@ -1,0 +1,29 @@
+ExpenseReceiptSummary:
+  type: object
+  additionalProperties: false
+  required:
+    - totalReceipts
+    - privateReceipts
+    - companyReceipts
+    - hasMissingAttachments
+    - hasCompanyCreditCard
+  properties:
+    totalReceipts:
+      type: integer
+      format: int32
+      description: Number of the employee's receipts dated in the month.
+    privateReceipts:
+      type: integer
+      format: int32
+      description: Number of those receipts paid privately.
+    companyReceipts:
+      type: integer
+      format: int32
+      description: Number of those receipts paid by the company, including receipts with an unrecognised payment method.
+    hasMissingAttachments:
+      type: boolean
+      description: Whether at least one of those receipts has no attachment.
+    hasCompanyCreditCard:
+      type: boolean
+      nullable: true
+      description: Whether the employee holds a company credit card; null when unknown to Personio.

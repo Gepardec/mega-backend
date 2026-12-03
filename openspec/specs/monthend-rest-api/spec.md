@@ -1,21 +1,10 @@
 # monthend-rest-api Specification
 
 ## Purpose
-TBD - created by archiving change add-spec-first-monthend-api. Update Purpose after archive.
+
+Defines how the monthend bounded context is exposed over REST: which endpoints expose which monthend capability (status overview, payroll month, task completion and bulk completion, clarifications, self-service preparation and internal generation), the roles each requires, how the actor and capacity are resolved, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
 
 ## Requirements
-
-### Requirement: Monthend REST API contract is defined spec-first
-The system SHALL define the monthend REST API in a single canonical OpenAPI document. Java API interfaces and HTTP models for monthend endpoints SHALL be generated from that contract and used by the REST adapter implementation.
-
-#### Scenario: Generated API types follow the canonical contract
-- **WHEN** the monthend REST contract is updated
-- **THEN** the OpenAPI document is updated as the canonical source
-- **THEN** the generated Java API interfaces and models reflect that contract for the monthend REST adapter layer
-
-#### Scenario: Monthend REST adapters implement generated interfaces
-- **WHEN** the monthend REST API is implemented
-- **THEN** handwritten monthend REST adapters implement the generated Java API interfaces instead of defining separate handwritten endpoint signatures
 
 ### Requirement: Actor-scoped monthend endpoints derive the acting user from authentication
 The system SHALL treat the authenticated caller as the acting monthend actor for all actor-scoped monthend REST endpoints. Actor-scoped requests MUST NOT require a caller-supplied actor identifier for the status overview, payroll month, task completion, project-lead bulk task completion, employee bulk task completion, clarification edit, clarification resolve, employee self-service preparation, or clarification deletion.
@@ -64,12 +53,12 @@ The system SHALL provide shared monthend REST endpoints that allow authenticated
 #### Scenario: Creator edits their open clarification
 - **WHEN** the authenticated creator of an open clarification submits a clarification text update
 - **THEN** the API updates the clarification text through the existing clarification update flow
-- **THEN** the API returns the updated clarification as a fully enriched clarification response including UserRefs and `canResolve`, `canEditText`, and `canDelete` flags evaluated for the authenticated actor
+- **THEN** the API returns the updated clarification fully enriched: display references for all involved users and the resolve, edit-text and delete capability flags evaluated for the authenticated actor
 
 #### Scenario: Eligible actor resolves a clarification
 - **WHEN** an authenticated involved party who is not the creator submits a clarification resolution request with an optional resolution note
 - **THEN** the API resolves the clarification through the existing clarification completion flow
-- **THEN** the API returns the resolved clarification as a fully enriched clarification response including UserRefs and `canResolve`, `canEditText`, and `canDelete` flags evaluated for the authenticated actor
+- **THEN** the API returns the resolved clarification fully enriched: display references for all involved users and the resolve, edit-text and delete capability flags evaluated for the authenticated actor
 
 #### Scenario: Creator deletes their open clarification
 - **WHEN** the authenticated creator of an open clarification submits a clarification deletion request
@@ -81,7 +70,7 @@ The system SHALL provide shared monthend REST endpoints that allow authenticated
 - **THEN** the API rejects the request
 
 ### Requirement: Clarification responses are enriched by the REST adapter using the authenticated actor
-The REST adapter SHALL be responsible for all clarification response enrichment. For every endpoint that returns a clarification (create, update, complete, and overview), the REST adapter SHALL resolve user display information by calling `MonthEndUserSnapshotPort.findByIds()` with the set of UserIds referenced in the clarification, and SHALL evaluate capability flags (`canResolve`, `canEditText`, `canDelete`) by invoking the corresponding domain methods on the `MonthEndClarification` aggregate with the `actorId` derived from the authentication context. No application service SHALL perform this enrichment.
+Every endpoint that returns a clarification (create, update, complete and overview) SHALL return it fully enriched: display references (identifier and full name) for every user the clarification refers to, and the capability flags for resolving, editing the text and deleting, evaluated for the authenticated actor. All clarification-returning endpoints SHALL use the same enriched shape.
 
 #### Scenario: Mutation response carries enriched clarification without re-fetch
 - **WHEN** an authenticated actor creates, updates, or completes a clarification
@@ -89,10 +78,10 @@ The REST adapter SHALL be responsible for all clarification response enrichment.
 - **THEN** the client can update its local overview state directly from the mutation response without issuing a separate overview request
 
 #### Scenario: Capability flags reflect the authenticated actor's permissions
-- **WHEN** the REST adapter maps a clarification to its generated `Dto`
-- **THEN** `canEditText` is `true` only when the authenticated actor is the creator and the clarification is open
-- **THEN** `canResolve` is `true` only when the authenticated actor is an involved party, is not the creator, and the clarification is open
-- **THEN** `canDelete` is `true` only when the authenticated actor is the creator and the clarification is open
+- **WHEN** an endpoint returns a clarification to an authenticated actor
+- **THEN** the edit-text flag is `true` only when the authenticated actor is the creator and the clarification is open
+- **THEN** the resolve flag is `true` only when the authenticated actor is an involved party, is not the creator, and the clarification is open
+- **THEN** the delete flag is `true` only when the authenticated actor is the creator and the clarification is open
 
 ### Requirement: Work time data is not embedded in the monthend status overview response
 The monthend status overview endpoint SHALL NOT include work time aggregations in its response. Work time per payroll month SHALL be fetched via the dedicated `/worktime/{payrollMonth}` endpoint in the same capacity as the overview. The frontend SHALL call the work time endpoint independently to obtain billable/non-billable hour breakdowns alongside the monthend overview.
@@ -154,7 +143,7 @@ The system SHALL secure monthend REST endpoints by operation. The status overvie
 - **THEN** the API rejects the request as forbidden
 
 ### Requirement: Internal monthend generation is available through the same API contract
-The system SHALL provide an internal monthend generation endpoint in the same OpenAPI contract for operational callers. The endpoint SHALL trigger monthend task generation for the requested month and return the generation result using generated `Dto` types. The month SHALL be encoded in the path.
+The system SHALL provide an internal monthend generation endpoint in the same OpenAPI contract for operational callers. The endpoint SHALL trigger monthend task generation for the requested month and return the generation result with the number of created and skipped tasks. The month SHALL be encoded in the path.
 
 #### Scenario: Ops caller triggers generation for a month
 - **WHEN** an authenticated internal ops caller submits `POST /monthend/{month}/generate`
@@ -202,15 +191,15 @@ The project-lead bulk completion endpoint SHALL respond with `400` for any `type
 - **THEN** the API returns `200` with an empty `completed` array
 
 ### Requirement: Bulk completion responses list only newly completed tasks
-Both bulk completion endpoints SHALL respond with `{ "completed": [ ... ] }`, where each entry uses the same task shape returned by single-task completion (`POST /monthend/tasks/{taskId}/complete`) and only tasks newly transitioned to `DONE` are included. Neither endpoint SHALL accept an actor or subject employee identifier.
+Both bulk completion endpoints SHALL respond with the list of tasks newly transitioned to `DONE`, each in the same task shape returned by single-task completion (`POST /monthend/tasks/{taskId}/complete`). Neither endpoint SHALL accept an actor or subject employee identifier.
 
 #### Scenario: Already-completed tasks are omitted from the response
 - **WHEN** some tasks in the requested scope of either endpoint are already `DONE`
-- **THEN** the response `completed` array contains only the tasks newly transitioned to `DONE`
+- **THEN** the response lists only the tasks newly transitioned to `DONE`
 
 #### Scenario: Re-issuing a completed request returns an empty completed list
 - **WHEN** a caller re-submits a bulk request to either endpoint whose in-scope tasks are all already `DONE`
-- **THEN** the API returns `200` with an empty `completed` array
+- **THEN** the API returns `200` with an empty list of completed tasks
 
 ### Requirement: Monthend status overview is available per capacity
 The system SHALL provide `GET /monthend/{month}/status-overview` with a required `capacity` query parameter. With `capacity=EMPLOYEE` it SHALL return the tasks and clarifications where the authenticated actor is the subject. With `capacity=CONTROLLING` it SHALL return all tasks and clarifications for projects the authenticated actor leads. Both capacities SHALL return the same response shape.
@@ -227,16 +216,16 @@ The system SHALL provide `GET /monthend/{month}/status-overview` with a required
 
 #### Scenario: Overview task entries carry display references and the capacity-aware completion flag
 - **WHEN** an authenticated actor requests the status overview in either capacity
-- **THEN** each overview task entry includes a nested project object containing the project identifier and project name
-- **THEN** each overview task entry includes a nullable nested subject employee object containing the employee identifier and full name
-- **THEN** each overview task entry includes a `canComplete` field that is `true` only if the actor is eligible to complete that task and the task type is a duty of the requested capacity, and `false` otherwise
+- **THEN** each overview task entry carries a display reference (identifier and name) of its project
+- **THEN** each overview task entry carries a display reference (identifier and full name) of its subject employee, or `null` when it has none
+- **THEN** each overview task entry carries a completion flag that is `true` only if the actor is eligible to complete that task and the task type is a duty of the requested capacity, and `false` otherwise
 
 #### Scenario: Overview clarification entries carry display references and actor-based capability flags
 - **WHEN** an authenticated actor requests the status overview in either capacity
-- **THEN** each overview clarification entry includes a nullable nested employee reference object for `subjectEmployee` and a nested employee reference object for `createdBy`
-- **THEN** each resolved overview clarification entry includes a nested employee reference object for `resolvedBy` and the resolution fields
-- **THEN** each overview clarification entry includes a `canResolve` field set to `true` if the actor is eligible to resolve that clarification and `false` otherwise
-- **THEN** each overview clarification entry includes `canEditText` and `canDelete` fields set to `true` if the actor is the creator of that clarification and it is open, `false` otherwise
+- **THEN** each overview clarification entry carries display references for its creator and its subject employee, the latter `null` when it has none
+- **THEN** each resolved overview clarification entry carries a display reference for the resolver and the resolution details
+- **THEN** each overview clarification entry carries a resolve flag that is `true` if the actor is eligible to resolve that clarification and `false` otherwise
+- **THEN** each overview clarification entry carries edit-text and delete flags that are `true` if the actor is the creator of that clarification and it is open, `false` otherwise
 - **THEN** the clarification capability flags are the same in both capacities
 
 #### Scenario: Project lead reads their own employee overview
@@ -257,11 +246,11 @@ The system SHALL provide `GET /monthend/payroll-month` with a required `capacity
 
 #### Scenario: Actor retrieves their payroll month in the employee capacity
 - **WHEN** an authenticated actor requests `GET /monthend/payroll-month?capacity=EMPLOYEE`
-- **THEN** the API returns the payroll month resolved by the employee rule as a `YearMonth` string in `yyyy-MM` format
+- **THEN** the API returns the payroll month resolved by the employee rule in `yyyy-MM` format
 
 #### Scenario: Project lead retrieves their payroll month in the controlling capacity
 - **WHEN** an authenticated project lead requests `GET /monthend/payroll-month?capacity=CONTROLLING`
-- **THEN** the API returns the payroll month resolved by the project-lead rule as a `YearMonth` string in `yyyy-MM` format
+- **THEN** the API returns the payroll month resolved by the project-lead rule in `yyyy-MM` format
 
 #### Scenario: The two capacities may resolve different months for the same actor
 - **WHEN** an authenticated project lead requests the payroll month once with `capacity=EMPLOYEE` and once with `capacity=CONTROLLING`
@@ -280,32 +269,32 @@ The system SHALL provide `GET /monthend/payroll-month` with a required `capacity
 `POST /monthend/clarifications` SHALL take the clarification's subject only from `subjectEmployeeId` and SHALL NOT infer it from the caller. An omitted or `null` subject SHALL mean a project-level clarification, which only an eligible project lead of the requested project and month may create. A non-lead may name only themselves as subject. Every other request SHALL be rejected with `403 Forbidden`.
 
 #### Scenario: Project lead creates a clarification with an explicit subject employee
-- **WHEN** an authenticated eligible project lead of the requested project submits a `CreateClarificationRequest` to `POST /monthend/clarifications` with a `subjectEmployeeId`
+- **WHEN** an authenticated eligible project lead of the requested project submits a clarification creation request to `POST /monthend/clarifications` with a `subjectEmployeeId`
 - **THEN** the API creates a monthend clarification with the authenticated lead as creator and the specified employee as subject
-- **THEN** the API returns the created clarification as a fully enriched clarification response including UserRefs for all involved user references and `canResolve`, `canEditText`, and `canDelete` flags evaluated for the authenticated lead
+- **THEN** the API returns the created clarification fully enriched: display references for all involved users and the resolve, edit-text and delete capability flags evaluated for the authenticated lead
 
 #### Scenario: Project lead creates a project-level clarification without subject
-- **WHEN** an authenticated eligible project lead of the requested project submits a `CreateClarificationRequest` to `POST /monthend/clarifications` without a `subjectEmployeeId`
+- **WHEN** an authenticated eligible project lead of the requested project submits a clarification creation request to `POST /monthend/clarifications` without a `subjectEmployeeId`
 - **THEN** the API creates a monthend clarification with the authenticated lead as creator and a null subject employee
-- **THEN** the API returns the created clarification as a fully enriched clarification response
+- **THEN** the API returns the created clarification fully enriched
 
 #### Scenario: Project lead creates a clarification for themselves in a project they lead
-- **WHEN** an authenticated eligible project lead of the requested project submits a `CreateClarificationRequest` to `POST /monthend/clarifications` with their own id as `subjectEmployeeId`
+- **WHEN** an authenticated eligible project lead of the requested project submits a clarification creation request to `POST /monthend/clarifications` with their own id as `subjectEmployeeId`
 - **THEN** the API creates a monthend clarification with the authenticated lead as both creator and subject
 
 #### Scenario: Employee creates a clarification about themselves
-- **WHEN** an authenticated actor who is not an eligible project lead of the requested project submits a `CreateClarificationRequest` to `POST /monthend/clarifications` with their own id as `subjectEmployeeId`
+- **WHEN** an authenticated actor who is not an eligible project lead of the requested project submits a clarification creation request to `POST /monthend/clarifications` with their own id as `subjectEmployeeId`
 - **THEN** the API creates a monthend clarification with the authenticated actor as both creator and subject
-- **THEN** the API returns `201 Created` with the fully enriched clarification response
+- **THEN** the API returns `201 Created` with the fully enriched clarification
 
 #### Scenario: Non-lead cannot create a project-level clarification
-- **WHEN** an authenticated actor who is not an eligible project lead of the requested project submits a `CreateClarificationRequest` to `POST /monthend/clarifications` without a `subjectEmployeeId`
+- **WHEN** an authenticated actor who is not an eligible project lead of the requested project submits a clarification creation request to `POST /monthend/clarifications` without a `subjectEmployeeId`
 - **THEN** the API rejects the request with `403 Forbidden`
 - **THEN** no clarification is created
 - **THEN** this applies regardless of whether the actor holds the project-lead role for other projects
 
 #### Scenario: Employee cannot create a clarification scoped to another employee
-- **WHEN** an authenticated actor who is not an eligible project lead of the requested project submits a `CreateClarificationRequest` to `POST /monthend/clarifications` with a `subjectEmployeeId` referencing another user
+- **WHEN** an authenticated actor who is not an eligible project lead of the requested project submits a clarification creation request to `POST /monthend/clarifications` with a `subjectEmployeeId` referencing another user
 - **THEN** the API rejects the request with `403 Forbidden`
 - **THEN** no clarification is created
 
