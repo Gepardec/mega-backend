@@ -18,6 +18,7 @@ import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegu
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
@@ -103,8 +104,8 @@ class GetEmployeeWarningsServiceTest {
         var booked = MONTH.atDay(5);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(booked)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of(
-                new Absence(missing, AbsenceType.HOME_OFFICE, true)));
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of(
+                new Absence(missing, AbsenceType.HOME_OFFICE, true))));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(missing, booked));
 
@@ -118,8 +119,8 @@ class GetEmployeeWarningsServiceTest {
         var booked = MONTH.atDay(5);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(booked)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of(
-                new Absence(excused, AbsenceType.VACATION, true)));
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of(
+                new Absence(excused, AbsenceType.VACATION, true))));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(excused, booked));
 
@@ -135,7 +136,7 @@ class GetEmployeeWarningsServiceTest {
         var future = MONTH.atDay(11);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(booked)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(missing, booked, today, future));
 
@@ -176,7 +177,7 @@ class GetEmployeeWarningsServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", october)).thenReturn(List.of(
                 nonBillableBookingOn(date, 42), nonBillableBookingOn(date, 42), nonBillableBookingOn(date, null)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of(date));
         when(projectRepository.findByZepId(42)).thenReturn(Optional.of(billableProject(42)));
@@ -192,7 +193,7 @@ class GetEmployeeWarningsServiceTest {
         var date = october.atDay(6);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", october)).thenReturn(List.of(nonBillableBookingOn(date, 99)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of(date));
         when(projectRepository.findByZepId(99)).thenReturn(Optional.empty());
@@ -226,7 +227,7 @@ class GetEmployeeWarningsServiceTest {
     void getWarnings_monthWithoutJourneysDoesNotQueryMealEntries() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(MONTH.atDay(5))));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of());
 
@@ -251,7 +252,7 @@ class GetEmployeeWarningsServiceTest {
     void getWarnings_rulesNeedingBillabilityDisabled_skipsBillableProjectLookup() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(nonBillableBookingOn(MONTH.atDay(5), 42)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of());
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(),
@@ -268,7 +269,7 @@ class GetEmployeeWarningsServiceTest {
         var date = october.atDay(6);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", october)).thenReturn(List.of(nonBillableBookingOn(date, 42)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(), WarningRule.INTERNAL_NOTE));
@@ -287,7 +288,7 @@ class GetEmployeeWarningsServiceTest {
         when(bookingPort.fetchBookingsForEmployee("ada", october)).thenReturn(List.of(
                 nonBillableBookingOn(date, 42), nonBillableBookingOn(date, 42), nonBillableBookingOn(date, 7),
                 nonBillableBookingOn(date, null), journeyOn(date.atTime(8, 0), JourneyDirection.TO, 9)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
@@ -303,7 +304,7 @@ class GetEmployeeWarningsServiceTest {
         var date = october.atDay(6);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", october)).thenReturn(List.of(nonBillableBookingOn(date, 42)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
@@ -337,7 +338,7 @@ class GetEmployeeWarningsServiceTest {
                 .create();
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", october)).thenReturn(List.of(journey, allowance));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
@@ -364,7 +365,7 @@ class GetEmployeeWarningsServiceTest {
         var booked = MONTH.atDay(5);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(bookingOn(booked)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(missing, booked));
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(WarningRule.MEAL_ENTRY)));
@@ -393,7 +394,7 @@ class GetEmployeeWarningsServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookingsForEmployee("ada", month)).thenReturn(List.of(
                 journeyOn(date.atTime(8, 0), JourneyDirection.TO), journeyOn(date.atTime(16, 0), JourneyDirection.BACK)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, month)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, month)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(month))).thenReturn(Set.of(date));
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());

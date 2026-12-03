@@ -16,6 +16,7 @@ import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBook
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeMealEntryZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectTaskZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRule;
@@ -94,7 +95,7 @@ class WarningRuleSettingsFlowTest {
                 .create()));
         when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(
                 journey(date.atTime(8, 0), JourneyDirection.TO), journey(date.atTime(16, 0), JourneyDirection.BACK)));
-        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(date));
         when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());

@@ -1,20 +1,18 @@
 package com.gepardec.mega.hexagon.monthend.domain.services;
 
 import com.gepardec.mega.hexagon.shared.domain.util.OfficeCalendarUtil;
-import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * Decides whether an employee was absent for an entire month. Home office and external training are not absences
- * for this decision; every other absence type is.
+ * Decides whether an employee was absent for an entire month. Only absences approved in ZEP count. Home office and
+ * external training are not absences for this decision; every other absence type is.
  */
 public final class FullMonthAbsencePolicy {
 
@@ -24,16 +22,13 @@ public final class FullMonthAbsencePolicy {
     private FullMonthAbsencePolicy() {
     }
 
-    public static Set<LocalDate> qualifyingAbsentDays(Collection<Absence> absences) {
+    public static Set<LocalDate> qualifyingAbsentDays(Absences absences) {
         Objects.requireNonNull(absences, "absences must not be null");
 
-        return absences.stream()
-                .filter(absence -> !NON_QUALIFYING_ABSENCE_TYPES.contains(absence.type()))
-                .map(Absence::date)
-                .collect(Collectors.toUnmodifiableSet());
+        return absences.approved().excluding(NON_QUALIFYING_ABSENCE_TYPES).dates();
     }
 
-    public static boolean isAbsentEveryWorkingDay(Collection<Absence> absences, YearMonth month) {
+    public static boolean isAbsentEveryWorkingDay(Absences absences, YearMonth month) {
         Objects.requireNonNull(month, "month must not be null");
 
         Set<LocalDate> absentDays = qualifyingAbsentDays(absences);

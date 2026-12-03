@@ -3,6 +3,7 @@ package com.gepardec.mega.hexagon.worktime.domain.services;
 import com.gepardec.mega.hexagon.shared.domain.util.OfficeCalendarUtil;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
@@ -38,7 +39,7 @@ class HoursSummaryCalculatorTest {
                     projectBooking(LocalDate.of(2026, 10, 2), 40, false),
                     journey(LocalDate.of(2026, 10, 5), 6, false));
 
-            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.totalTime()).isEqualTo(Duration.ofHours(146));
             assertThat(summary.billableTime()).isEqualTo(Duration.ofHours(100));
@@ -46,7 +47,7 @@ class HoursSummaryCalculatorTest {
 
         @Test
         void calculate_whenNoBookings_thenZeroHours() {
-            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.totalTime()).isZero();
             assertThat(summary.billableTime()).isZero();
@@ -62,14 +63,14 @@ class HoursSummaryCalculatorTest {
                     projectBooking(LocalDate.of(2026, 10, 1), 100, true),
                     projectBooking(LocalDate.of(2026, 10, 2), 46, false));
 
-            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.billablePercentage()).isEqualByComparingTo("68.49");
         }
 
         @Test
         void calculate_whenNoHours_thenZeroPercent() {
-            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.billablePercentage()).isEqualByComparingTo("0");
         }
@@ -81,7 +82,7 @@ class HoursSummaryCalculatorTest {
         @Test
         void calculate_whenPastMonthWithMoreHoursThanTarget_thenPositiveOvertime() {
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 170, true)), List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 170, true)), new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(EIGHT_HOURS_IN_OCTOBER).hasSize(21);
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(2));
@@ -90,7 +91,7 @@ class HoursSummaryCalculatorTest {
         @Test
         void calculate_whenPastMonthWithFewerHoursThanTarget_thenNegativeOvertime() {
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 160, true)), List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 160, true)), new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(-8));
         }
@@ -105,7 +106,7 @@ class HoursSummaryCalculatorTest {
                     projectBooking(LocalDate.of(2026, 11, 5), 8, true));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    bookings, List.of(), hoursPerWorkingDay(november, Duration.ofHours(8)), LocalDate.of(2026, 11, 4));
+                    bookings, new Absences(List.of()), hoursPerWorkingDay(november, Duration.ofHours(8)), LocalDate.of(2026, 11, 4));
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(2));
             assertThat(summary.totalTime()).isEqualTo(Duration.ofHours(34));
@@ -117,7 +118,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = List.of(approved(LocalDate.of(2026, 11, 20), AbsenceType.VACATION));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(), absences, hoursPerWorkingDay(november, Duration.ofHours(8)), LocalDate.of(2026, 11, 4));
+                    List.of(), new Absences(absences), hoursPerWorkingDay(november, Duration.ofHours(8)), LocalDate.of(2026, 11, 4));
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(-24));
         }
@@ -125,7 +126,7 @@ class HoursSummaryCalculatorTest {
         @Test
         void calculate_whenFutureMonth_thenZeroOvertime() {
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 8, true)), List.of(), EIGHT_HOURS_IN_OCTOBER, null);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 8, true)), new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, null);
 
             assertThat(summary.overtime()).isZero();
         }
@@ -136,7 +137,7 @@ class HoursSummaryCalculatorTest {
                     projectBooking(LocalDate.of(2026, 10, 1), 168, true),
                     projectBooking(LocalDate.of(2026, 10, 10), 4, true));
 
-            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(4));
         }
@@ -147,7 +148,7 @@ class HoursSummaryCalculatorTest {
                     projectBooking(LocalDate.of(2026, 10, 1), 3, true),
                     projectBooking(LocalDate.of(2026, 10, 2), 1, false));
 
-            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, List.of(), null, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(bookings, new Absences(List.of()), null, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isNull();
             assertThat(summary.totalTime()).isEqualTo(Duration.ofHours(4));
@@ -162,7 +163,7 @@ class HoursSummaryCalculatorTest {
         @Test
         void calculate_whenFractionalRegularHours_thenKept() {
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(), List.of(), hoursPerWorkingDay(OCTOBER, Duration.ofMinutes(450)), END_OF_OCTOBER);
+                    List.of(), new Absences(List.of()), hoursPerWorkingDay(OCTOBER, Duration.ofMinutes(450)), END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofMinutes(-9450));
         }
@@ -173,14 +174,14 @@ class HoursSummaryCalculatorTest {
                     .collect(Collectors.toMap(Function.identity(),
                             date -> date.isAfter(LocalDate.of(2026, 10, 15)) ? Duration.ofHours(4) : Duration.ofHours(8)));
 
-            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), List.of(), hours, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), new Absences(List.of()), hours, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(-(11 * 8 + 10 * 4)));
         }
 
         @Test
         void calculate_whenPublicHoliday_thenNoTargetForThatDay() {
-            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), List.of(), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+            HoursSummary summary = HoursSummaryCalculator.calculate(List.of(), new Absences(List.of()), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(EIGHT_HOURS_IN_OCTOBER).doesNotContainKey(LocalDate.of(2026, 10, 26));
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(-168));
@@ -195,7 +196,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = approvedRange(AbsenceType.VACATION, LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 16));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 130, true)), absences, EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 130, true)), new Absences(absences), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(2));
         }
@@ -205,7 +206,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = List.of(approved(LocalDate.of(2026, 10, 12), AbsenceType.COMPENSATORY_TIME_OFF));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 160, true)), absences, EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 160, true)), new Absences(absences), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isEqualTo(Duration.ofHours(-8));
         }
@@ -215,7 +216,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = List.of(approved(LocalDate.of(2026, 10, 12), AbsenceType.HOME_OFFICE));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 168, true)), absences, EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 168, true)), new Absences(absences), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isZero();
         }
@@ -225,7 +226,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = approvedRange(AbsenceType.PAID_SICK_LEAVE, LocalDate.of(2026, 9, 24), LocalDate.of(2026, 10, 2));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 5), 152, true)), absences, EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 5), 152, true)), new Absences(absences), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isZero();
         }
@@ -235,7 +236,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = List.of(new Absence(LocalDate.of(2026, 10, 12), AbsenceType.VACATION, false));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 168, true)), absences, EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 168, true)), new Absences(absences), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isZero();
         }
@@ -246,7 +247,7 @@ class HoursSummaryCalculatorTest {
             List<Absence> absences = List.of(approved(day, AbsenceType.VACATION), approved(day, AbsenceType.PAID_SICK_LEAVE));
 
             HoursSummary summary = HoursSummaryCalculator.calculate(
-                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 160, true)), absences, EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
+                    List.of(projectBooking(LocalDate.of(2026, 10, 1), 160, true)), new Absences(absences), EIGHT_HOURS_IN_OCTOBER, END_OF_OCTOBER);
 
             assertThat(summary.overtime()).isZero();
         }

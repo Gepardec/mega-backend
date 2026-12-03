@@ -11,6 +11,7 @@ import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbse
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
@@ -115,7 +116,7 @@ class GetEmployeeHoursSummaryServiceTest {
         YearMonth october = YearMonth.of(2026, 10);
         givenActiveEmployee(october);
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), october)).thenReturn(List.of());
-        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, october)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Optional.empty());
 
@@ -137,7 +138,7 @@ class GetEmployeeHoursSummaryServiceTest {
     private void givenMonth(YearMonth month, List<WorkTimeBooking> bookings, Map<LocalDate, Duration> expectedHours) {
         givenActiveEmployee(month);
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), month)).thenReturn(bookings);
-        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, month)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, month)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(month))).thenReturn(Optional.of(expectedHours));
     }

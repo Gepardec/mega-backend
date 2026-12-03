@@ -1,12 +1,11 @@
 package com.gepardec.mega.hexagon.worktime.domain.services;
 
-import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -19,21 +18,13 @@ public final class OfficeDaySummaryCalculator {
     private OfficeDaySummaryCalculator() {
     }
 
-    public static OfficeDaySummary calculate(Collection<Absence> absences, Set<LocalDate> expectedWorkingDays) {
+    public static OfficeDaySummary calculate(Absences absences, Set<LocalDate> expectedWorkingDays) {
         Objects.requireNonNull(absences, "absences must not be null");
         Objects.requireNonNull(expectedWorkingDays, "expectedWorkingDays must not be null");
 
-        Set<Absence> approvedOnWorkingDays = absences.stream()
-                .filter(Absence::approved)
-                .filter(absence -> expectedWorkingDays.contains(absence.date()))
-                .collect(Collectors.toSet());
-        Set<LocalDate> absentDays = approvedOnWorkingDays.stream()
-                .map(Absence::date)
-                .collect(Collectors.toSet());
-        Set<LocalDate> homeOfficeDays = approvedOnWorkingDays.stream()
-                .filter(absence -> absence.type() == AbsenceType.HOME_OFFICE)
-                .map(Absence::date)
-                .collect(Collectors.toSet());
+        Absences relevant = absences.approved().on(expectedWorkingDays);
+        Set<LocalDate> absentDays = relevant.dates();
+        Set<LocalDate> homeOfficeDays = relevant.ofType(AbsenceType.HOME_OFFICE).dates();
         Set<LocalDate> officeDays = expectedWorkingDays.stream()
                 .filter(date -> !absentDays.contains(date))
                 .collect(Collectors.toSet());

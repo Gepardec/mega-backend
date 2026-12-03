@@ -4,6 +4,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.zep.rest.dto.ZepAbsence;
 import com.gepardec.mega.zep.rest.service.AbsenceService;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -11,7 +12,6 @@ import jakarta.inject.Inject;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -27,13 +27,13 @@ public class WorkTimeAbsenceZepAdapter implements WorkTimeAbsenceZepPort {
     }
 
     @Override
-    public List<Absence> fetchAbsencesForEmployee(ZepUsername zepUsername, YearMonth month) {
+    public Absences fetchAbsencesForEmployee(ZepUsername zepUsername, YearMonth month) {
         Objects.requireNonNull(zepUsername, "zepUsername must not be null");
         Objects.requireNonNull(month, "month must not be null");
 
-        return absenceService.getZepAbsencesByEmployeeNameForDateRange(zepUsername.value(), month).stream()
+        return new Absences(absenceService.getZepAbsencesByEmployeeNameForDateRange(zepUsername.value(), month).stream()
                 .flatMap(zepAbsence -> toAbsences(zepAbsence, month))
-                .toList();
+                .toList());
     }
 
     private Stream<Absence> toAbsences(ZepAbsence zepAbsence, YearMonth month) {

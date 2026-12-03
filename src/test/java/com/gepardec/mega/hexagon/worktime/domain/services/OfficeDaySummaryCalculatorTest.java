@@ -3,6 +3,7 @@ package com.gepardec.mega.hexagon.worktime.domain.services;
 import com.gepardec.mega.hexagon.shared.domain.util.OfficeCalendarUtil;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class OfficeDaySummaryCalculatorTest {
 
     @Test
     void calculate_whenNoApprovedAbsences_thenAllExpectedDaysAreOfficeDays() {
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(List.of(), MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(List.of()), MONDAY_TO_FRIDAY);
 
         assertThat(summary).isEqualTo(new OfficeDaySummary(21, 0, 5));
     }
@@ -35,7 +36,7 @@ class OfficeDaySummaryCalculatorTest {
         absences.add(approved(LocalDate.of(2026, 10, 9), AbsenceType.HOME_OFFICE));
         absences.addAll(approvedRange(AbsenceType.VACATION, LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 16)));
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(absences, MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(absences), MONDAY_TO_FRIDAY);
 
         assertThat(summary.officeDays()).isEqualTo(14);
     }
@@ -44,7 +45,7 @@ class OfficeDaySummaryCalculatorTest {
     void calculate_whenAbsenceNotApproved_thenOfficeDaysEqualExpectedDays() {
         List<Absence> absences = List.of(new Absence(LocalDate.of(2026, 10, 12), AbsenceType.VACATION, false));
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(absences, MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(absences), MONDAY_TO_FRIDAY);
 
         assertThat(summary.officeDays()).isEqualTo(MONDAY_TO_FRIDAY.size());
     }
@@ -54,7 +55,7 @@ class OfficeDaySummaryCalculatorTest {
         LocalDate day = LocalDate.of(2026, 10, 7);
         List<Absence> absences = List.of(approved(day, AbsenceType.HOME_OFFICE), approved(day, AbsenceType.VACATION));
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(absences, MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(absences), MONDAY_TO_FRIDAY);
 
         assertThat(summary.officeDays()).isEqualTo(20);
     }
@@ -65,7 +66,7 @@ class OfficeDaySummaryCalculatorTest {
                 .filter(date -> date.getDayOfWeek() != DayOfWeek.FRIDAY)
                 .collect(Collectors.toSet());
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(List.of(), mondayToThursday);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(List.of()), mondayToThursday);
 
         assertThat(summary).isEqualTo(new OfficeDaySummary(16, 0, 0));
     }
@@ -76,7 +77,7 @@ class OfficeDaySummaryCalculatorTest {
                 .filter(date -> !date.isBefore(LocalDate.of(2026, 10, 19)))
                 .collect(Collectors.toSet());
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(List.of(), fromNineteenth);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(List.of()), fromNineteenth);
 
         assertThat(summary.officeDays()).isEqualTo(9);
     }
@@ -88,7 +89,7 @@ class OfficeDaySummaryCalculatorTest {
                 approved(LocalDate.of(2026, 10, 7), AbsenceType.HOME_OFFICE),
                 approved(LocalDate.of(2026, 10, 10), AbsenceType.HOME_OFFICE));
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(absences, MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(absences), MONDAY_TO_FRIDAY);
 
         assertThat(summary.homeOfficeDays()).isEqualTo(2);
     }
@@ -97,7 +98,7 @@ class OfficeDaySummaryCalculatorTest {
     void calculate_whenUnapprovedHomeOffice_thenNotCountedAsHomeOffice() {
         List<Absence> absences = List.of(new Absence(LocalDate.of(2026, 10, 6), AbsenceType.HOME_OFFICE, false));
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(absences, MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(absences), MONDAY_TO_FRIDAY);
 
         assertThat(summary.homeOfficeDays()).isZero();
     }
@@ -108,7 +109,7 @@ class OfficeDaySummaryCalculatorTest {
         absences.add(approved(LocalDate.of(2026, 10, 9), AbsenceType.HOME_OFFICE));
         absences.addAll(approvedRange(AbsenceType.VACATION, LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 16)));
 
-        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(absences, MONDAY_TO_FRIDAY);
+        OfficeDaySummary summary = OfficeDaySummaryCalculator.calculate(new Absences(absences), MONDAY_TO_FRIDAY);
 
         assertThat(summary.fridaysAtTheOffice()).isEqualTo(3);
     }

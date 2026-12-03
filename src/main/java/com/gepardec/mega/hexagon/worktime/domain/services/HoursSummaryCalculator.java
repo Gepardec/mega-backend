@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.worktime.domain.services;
 
-import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 
@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * Sums booked and billable time of a payroll month and derives the overtime up to the evaluation day.
@@ -35,7 +34,7 @@ public final class HoursSummaryCalculator {
      */
     public static HoursSummary calculate(
             Collection<? extends WorkTimeBooking> bookings,
-            Collection<Absence> absences,
+            Absences absences,
             Map<LocalDate, Duration> expectedWorkingHours,
             LocalDate evaluationDay
     ) {
@@ -64,7 +63,7 @@ public final class HoursSummaryCalculator {
 
     private static Duration overtime(
             Collection<? extends WorkTimeBooking> bookings,
-            Collection<Absence> absences,
+            Absences absences,
             Map<LocalDate, Duration> expectedWorkingHours,
             LocalDate evaluationDay
     ) {
@@ -76,11 +75,7 @@ public final class HoursSummaryCalculator {
         }
 
         Duration workedTime = sum(bookings, booking -> !booking.date().isAfter(evaluationDay));
-        Set<LocalDate> targetFreeDays = absences.stream()
-                .filter(Absence::approved)
-                .filter(absence -> absence.type().reducesTargetHours())
-                .map(Absence::date)
-                .collect(Collectors.toSet());
+        Set<LocalDate> targetFreeDays = absences.approved().reducingTargetHours().dates();
         Duration targetTime = expectedWorkingHours.entrySet().stream()
                 .filter(entry -> !entry.getKey().isAfter(evaluationDay))
                 .filter(entry -> !targetFreeDays.contains(entry.getKey()))

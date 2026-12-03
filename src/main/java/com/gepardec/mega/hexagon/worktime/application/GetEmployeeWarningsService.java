@@ -12,8 +12,6 @@ import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBook
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeMealEntryZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectTaskZepPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
-import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
-import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.TravelAllowanceTasks;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRule;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRuleSettings;
@@ -94,16 +92,12 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
             return WorkTimeWarnings.noEntries().values();
         }
         WarningRuleSettings settings = loadRuleSettings();
-        Set<LocalDate> excusedDates = absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month).stream()
-                .filter(absence -> absence.type() != AbsenceType.HOME_OFFICE)
-                .map(Absence::date)
-                .collect(Collectors.toUnmodifiableSet());
         return warningEvaluator.evaluate(new WorkTimeEvaluation(
                 bookings,
                 month,
                 today,
                 expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month),
-                excusedDates,
+                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
                 billableProjectZepIds(bookings, settings),
                 mealEntryDates(employee, bookings, month, settings),
                 travelAllowanceTasks(bookings, settings)), settings).values();

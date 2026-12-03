@@ -1,5 +1,6 @@
 package com.gepardec.mega.hexagon.worktime.domain.services.warning;
 
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
@@ -34,6 +35,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WorkTimeWarningEvaluatorTest {
+
+    private static final Absences NO_ABSENCES = new Absences(List.of());
     @Test
     void evaluate_keepsDifferentWarningTypesOnSameDate() {
         LocalDate date = LocalDate.of(2026, 5, 2);
@@ -47,7 +50,7 @@ class WorkTimeWarningEvaluatorTest {
                 .create();
 
         assertThat(evaluate(new WorkTimeBookings(List.of(booking)),
-                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), Set.of(), date.plusDays(1)))
+                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), date.plusDays(1)))
                 .extracting(WorkTimeWarning::type)
                 .contains(WorkTimeWarningType.OUTSIDE_CORE_WORKING_TIME, WorkTimeWarningType.WEEKEND);
     }
@@ -56,7 +59,7 @@ class WorkTimeWarningEvaluatorTest {
     void evaluate_keepsFirstWarningPerTypeAndDateInOriginalOrder() {
         LocalDate date = LocalDate.of(2026, 5, 4);
         WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of(Instancio.create(ProjectBooking.class))),
-                YearMonth.from(date), Set.of(), Set.of(), Set.of(), Set.of(), date);
+                YearMonth.from(date), Set.of(), Set.of(), Set.of(), date);
         WorkTimeWarning first = new WorkTimeWarning(date, WorkTimeWarningType.WRONG_DOCTOR_APPOINTMENT, null);
         WorkTimeWarning otherType = new WorkTimeWarning(date, WorkTimeWarningType.TIME_OVERLAP, null);
         WorkTimeWarning otherDate = new WorkTimeWarning(date.plusDays(1), WorkTimeWarningType.WRONG_DOCTOR_APPOINTMENT, null);
@@ -80,7 +83,7 @@ class WorkTimeWarningEvaluatorTest {
                 projectAt(date.atTime(10, 0), date.atTime(12, 0), WorkingLocation.A),
                 projectAt(date.atTime(13, 0), date.atTime(16, 0), WorkingLocation.A));
 
-        assertThat(evaluate(new WorkTimeBookings(bookingsAwayFromMain), YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), Set.of(), date.plusDays(1)))
+        assertThat(evaluate(new WorkTimeBookings(bookingsAwayFromMain), YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), date.plusDays(1)))
                 .filteredOn(warning -> warning.type() == WorkTimeWarningType.INVALID_WORKING_LOCATION)
                 .containsExactly(new WorkTimeWarning(date, WorkTimeWarningType.INVALID_WORKING_LOCATION, null));
     }
@@ -98,7 +101,7 @@ class WorkTimeWarningEvaluatorTest {
                 .create();
 
         assertThat(evaluate(new WorkTimeBookings(List.of(booking)),
-                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), Set.of(), date.plusDays(1)))
+                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), date.plusDays(1)))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.INTERNAL_NOTE_BILLABLE, null));
     }
 
@@ -116,7 +119,7 @@ class WorkTimeWarningEvaluatorTest {
                 .create();
 
         assertThat(evaluate(new WorkTimeBookings(List.of(booking)),
-                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(42), Set.of(), date.plusDays(1)))
+                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(42), Set.of(), date.plusDays(1)))
                 .extracting(WorkTimeWarning::type)
                 .doesNotContain(WorkTimeWarningType.INTERNAL_NOTE_MISSING, WorkTimeWarningType.INTERNAL_NOTE_BILLABLE);
     }
@@ -136,7 +139,7 @@ class WorkTimeWarningEvaluatorTest {
                 .create();
 
         assertThat(evaluate(new WorkTimeBookings(List.of(booking)),
-                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), Set.of(), date.plusDays(1)))
+                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), date.plusDays(1)))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.TRAVEL_ALLOWANCE_EXCEEDED, 0.5));
     }
 
@@ -175,7 +178,7 @@ class WorkTimeWarningEvaluatorTest {
         TravelAllowanceTasks tasks = TravelAllowanceTasks.from(List.of(new ProjectTask(projectX, projectXTask, "Reisepauschale")));
 
         assertThat(evaluate(new WorkTimeBookings(List.of(journey, onIntern, onProjectTask)),
-                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), Set.of(), date.plusDays(1), tasks))
+                YearMonth.from(date.plusDays(1)), Set.of(date), Set.of(), Set.of(), date.plusDays(1), tasks))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.TRAVEL_ALLOWANCE_WRONG_PROJECT, null),
                         new WorkTimeWarning(date, WorkTimeWarningType.TRAVEL_ALLOWANCE_EXCEEDED, 0.5));
     }
@@ -187,7 +190,7 @@ class WorkTimeWarningEvaluatorTest {
         var back = journeyAt(date.atTime(16, 0), date.atTime(17, 0), JourneyDirection.BACK);
 
         assertThat(evaluate(new WorkTimeBookings(List.of(outbound, back)),
-                YearMonth.of(2026, 10), Set.of(date), Set.of(), Set.of(), Set.of(), date.plusDays(1)))
+                YearMonth.of(2026, 10), Set.of(date), Set.of(), Set.of(), date.plusDays(1)))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.MEAL_ENTRY_MISSING, null));
     }
 
@@ -198,7 +201,7 @@ class WorkTimeWarningEvaluatorTest {
         var back = journeyAt(date.atTime(16, 0), date.atTime(17, 0), JourneyDirection.BACK);
 
         assertThat(evaluate(new WorkTimeBookings(List.of(outbound, back)),
-                YearMonth.of(2026, 10), Set.of(date), Set.of(), Set.of(), Set.of(date), date.plusDays(1)))
+                YearMonth.of(2026, 10), Set.of(date), Set.of(), Set.of(date), date.plusDays(1)))
                 .extracting(WorkTimeWarning::type)
                 .doesNotContain(WorkTimeWarningType.MEAL_ENTRY_MISSING);
     }
@@ -207,7 +210,7 @@ class WorkTimeWarningEvaluatorTest {
     void evaluate_whenRuleIsDisabled_thenItsWarningsAreAbsent() {
         LocalDate date = LocalDate.of(2026, 10, 6);
         WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of(Instancio.create(ProjectBooking.class))),
-                YearMonth.from(date), Set.of(), Set.of(), Set.of(), Set.of(), date);
+                YearMonth.from(date), Set.of(), Set.of(), Set.of(), date);
         WorkTimeWarning warning = new WorkTimeWarning(date, WorkTimeWarningType.TIME_OVERLAP, null);
         WorkTimeWarningCalculator calculator = mock(WorkTimeWarningCalculator.class);
         when(calculator.rule()).thenReturn(WarningRule.TIME_OVERLAP);
@@ -222,7 +225,7 @@ class WorkTimeWarningEvaluatorTest {
     void evaluate_whenRuleHasNoSetting_thenItsWarningsAreAbsent() {
         LocalDate date = LocalDate.of(2026, 10, 6);
         WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of(Instancio.create(ProjectBooking.class))),
-                YearMonth.from(date), Set.of(), Set.of(), Set.of(), Set.of(), date);
+                YearMonth.from(date), Set.of(), Set.of(), Set.of(), date);
         WorkTimeWarningCalculator calculator = mock(WorkTimeWarningCalculator.class);
         when(calculator.rule()).thenReturn(WarningRule.TIME_OVERLAP);
         when(calculator.calculate(same(evaluation)))
@@ -236,7 +239,7 @@ class WorkTimeWarningEvaluatorTest {
     void evaluate_dropsDatedWarningsBeforeActiveFromAndKeepsOnesWithoutDate() {
         LocalDate start = LocalDate.of(2026, 11, 1);
         WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of(Instancio.create(ProjectBooking.class))),
-                YearMonth.from(start), Set.of(), Set.of(), Set.of(), Set.of(), start.plusDays(5));
+                YearMonth.from(start), Set.of(), Set.of(), Set.of(), start.plusDays(5));
         WorkTimeWarning before = new WorkTimeWarning(start.minusDays(1), WorkTimeWarningType.TIME_OVERLAP, null);
         WorkTimeWarning onStart = new WorkTimeWarning(start, WorkTimeWarningType.TIME_OVERLAP, null);
         WorkTimeWarning undated = new WorkTimeWarning(null, WorkTimeWarningType.TIME_OVERLAP, null);
@@ -253,7 +256,7 @@ class WorkTimeWarningEvaluatorTest {
     @Test
     void evaluate_whenAllRulesDisabledAndNoBookings_thenStillReportsEmptyEntryList() {
         WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of()), YearMonth.of(2026, 10),
-                Set.of(), Set.of(), Set.of(), Set.of(), LocalDate.of(2026, 10, 20));
+                Set.of(), Set.of(), Set.of(), LocalDate.of(2026, 10, 20));
 
         assertThat(new WorkTimeWarningEvaluator().evaluate(evaluation, new WarningRuleSettings(List.of())).values())
                 .containsExactly(new WorkTimeWarning(null, WorkTimeWarningType.EMPTY_ENTRY_LIST, null));
@@ -262,7 +265,7 @@ class WorkTimeWarningEvaluatorTest {
     @Test
     void evaluate_emptyBookingsReturnsSingleMonthWarning() {
         assertThat(evaluate(new WorkTimeBookings(List.of()), YearMonth.now(),
-                Set.of(), Set.of(), Set.of(), Set.of(), LocalDate.now()))
+                Set.of(), Set.of(), Set.of(), LocalDate.now()))
                 .containsExactly(new WorkTimeWarning(null, WorkTimeWarningType.EMPTY_ENTRY_LIST, null));
     }
 
@@ -278,7 +281,7 @@ class WorkTimeWarningEvaluatorTest {
                 .set(field(ProjectBooking::note), "Test")
                 .create();
         WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of(booking)),
-                YearMonth.from(today), Set.of(expectedDate), Set.of(), Set.of(), Set.of(), today);
+                YearMonth.from(today), Set.of(expectedDate), Set.of(), Set.of(), today);
         WorkTimeWarning calculatorWarning = new WorkTimeWarning(bookedDate, WorkTimeWarningType.TIME_OVERLAP, null);
         WorkTimeWarning noEntryWarning = new WorkTimeWarning(expectedDate, WorkTimeWarningType.NO_TIME_ENTRY, null);
         WorkTimeWarningCalculator calculator = mock(WorkTimeWarningCalculator.class);
@@ -295,17 +298,17 @@ class WorkTimeWarningEvaluatorTest {
     }
 
     private static List<WorkTimeWarning> evaluate(WorkTimeBookings bookings, YearMonth month, Set<LocalDate> expectedWorkingDays,
-                                                  Set<LocalDate> excusedDates, Set<Integer> billableProjectZepIds,
+                                                  Set<Integer> billableProjectZepIds,
                                                   Set<LocalDate> mealEntryDates, LocalDate today) {
-        return evaluate(bookings, month, expectedWorkingDays, excusedDates, billableProjectZepIds, mealEntryDates, today,
+        return evaluate(bookings, month, expectedWorkingDays, billableProjectZepIds, mealEntryDates, today,
                 TravelAllowanceTasks.none());
     }
 
     private static List<WorkTimeWarning> evaluate(WorkTimeBookings bookings, YearMonth month, Set<LocalDate> expectedWorkingDays,
-                                                  Set<LocalDate> excusedDates, Set<Integer> billableProjectZepIds,
+                                                  Set<Integer> billableProjectZepIds,
                                                   Set<LocalDate> mealEntryDates, LocalDate today, TravelAllowanceTasks tasks) {
         return new WorkTimeWarningEvaluator().evaluate(
-                new WorkTimeEvaluation(bookings, month, today, expectedWorkingDays, excusedDates, billableProjectZepIds,
+                new WorkTimeEvaluation(bookings, month, today, expectedWorkingDays, NO_ABSENCES, billableProjectZepIds,
                         mealEntryDates, tasks),
                 initialSettings()).values();
     }
@@ -326,9 +329,9 @@ class WorkTimeWarningEvaluatorTest {
     }
 
     private static WorkTimeEvaluation evaluation(WorkTimeBookings bookings, YearMonth month, Set<LocalDate> expectedWorkingDays,
-                                                 Set<LocalDate> excusedDates, Set<Integer> billableProjectZepIds,
+                                                 Set<Integer> billableProjectZepIds,
                                                  Set<LocalDate> mealEntryDates, LocalDate today) {
-        return new WorkTimeEvaluation(bookings, month, today, expectedWorkingDays, excusedDates, billableProjectZepIds,
+        return new WorkTimeEvaluation(bookings, month, today, expectedWorkingDays, NO_ABSENCES, billableProjectZepIds,
                 mealEntryDates, TravelAllowanceTasks.none());
     }
 

@@ -1,8 +1,8 @@
 package com.gepardec.mega.hexagon.worktime.domain.services;
 
-import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 
@@ -10,8 +10,6 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -26,7 +24,7 @@ public final class AbsenceSummaryCalculator {
     }
 
     public static AbsenceSummary calculate(
-            Collection<Absence> absences,
+            Absences absences,
             Set<LocalDate> expectedWorkingDays,
             Collection<? extends WorkTimeBooking> bookings,
             BigDecimal availableVacationDays
@@ -35,11 +33,7 @@ public final class AbsenceSummaryCalculator {
         Objects.requireNonNull(expectedWorkingDays, "expectedWorkingDays must not be null");
         Objects.requireNonNull(bookings, "bookings must not be null");
 
-        Map<AbsenceType, Set<LocalDate>> daysPerType = new EnumMap<>(AbsenceType.class);
-        absences.stream()
-                .filter(Absence::approved)
-                .filter(absence -> expectedWorkingDays.contains(absence.date()))
-                .forEach(absence -> daysPerType.computeIfAbsent(absence.type(), ignored -> new HashSet<>()).add(absence.date()));
+        Map<AbsenceType, Set<LocalDate>> daysPerType = absences.approved().on(expectedWorkingDays).datesByType();
 
         return new AbsenceSummary(
                 count(daysPerType, AbsenceType.VACATION),

@@ -21,6 +21,7 @@ import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -161,6 +162,18 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     }
 
     @Test
+    void complete_shouldReturnEmptyAndModifyNothing_whenUnapprovedVacationEveryWorkingDay() {
+        givenEmployeeWithAbsences(workingDays().stream()
+                .map(day -> new Absence(day, AbsenceType.VACATION, false))
+                .toList());
+
+        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+
+        assertThat(result).isEmpty();
+        verifyNoInteractions(monthEndTaskRepository, monthEndClarificationRepository);
+    }
+
+    @Test
     void complete_shouldReturnEmptyWithoutZepCall_whenEmployeeIsUnknown() {
         when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
 
@@ -188,7 +201,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 .set(field(User::zepUsername), ZEP_USERNAME)
                 .create();
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(employee));
-        when(workTimeAbsenceZepPort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(absences);
+        when(workTimeAbsenceZepPort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(new Absences(absences));
     }
 
     private List<Absence> vacationOnEveryWorkingDay() {

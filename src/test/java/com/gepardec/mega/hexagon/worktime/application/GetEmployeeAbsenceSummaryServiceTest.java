@@ -16,6 +16,7 @@ import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundExcep
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import org.instancio.Instancio;
@@ -79,7 +80,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         givenActiveEmployee(PERSONIO_ID);
         LocalDate monday = LocalDate.of(2026, 10, 12);
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH))
-                .thenReturn(List.of(new Absence(monday, AbsenceType.VACATION, true)));
+                .thenReturn(new Absences(List.of(new Absence(monday, AbsenceType.VACATION, true))));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(monday));
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of(doctorVisit()));
@@ -139,7 +140,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
     }
 
     private void givenNoAbsencesOrBookings() {
-        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(List.of());
+        when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of());
         when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of());

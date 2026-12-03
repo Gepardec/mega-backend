@@ -5,6 +5,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.zep.rest.dto.ZepAbsence;
 import com.gepardec.mega.zep.rest.service.AbsenceService;
 import org.instancio.Instancio;
@@ -43,12 +44,12 @@ class WorkTimeAbsenceZepAdapterTest {
                 zepAbsence(LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 3), "UB")
         ));
 
-        List<Absence> absences = adapter.fetchAbsencesForEmployee(zepUsername, month);
+        Absences absences = adapter.fetchAbsencesForEmployee(zepUsername, month);
 
-        assertThat(absences).containsExactly(
+        assertThat(absences).isEqualTo(new Absences(List.of(
                 new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, false),
                 new Absence(LocalDate.of(2026, 3, 3), AbsenceType.VACATION, false)
-        );
+        )));
     }
 
     @Test
@@ -60,12 +61,12 @@ class WorkTimeAbsenceZepAdapterTest {
                 zepAbsence(LocalDate.of(2026, 3, 4), LocalDate.of(2026, 3, 4), "???")
         ));
 
-        List<Absence> absences = adapter.fetchAbsencesForEmployee(zepUsername, month);
+        Absences absences = adapter.fetchAbsencesForEmployee(zepUsername, month);
 
-        assertThat(absences).containsExactly(
+        assertThat(absences).isEqualTo(new Absences(List.of(
                 new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, false),
                 new Absence(LocalDate.of(2026, 3, 3), AbsenceType.VACATION, false)
-        );
+        )));
     }
 
     @Test
@@ -75,12 +76,12 @@ class WorkTimeAbsenceZepAdapterTest {
                 zepAbsence(LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 3), "UB", true)
         ));
 
-        List<Absence> absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
+        Absences absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
 
-        assertThat(absences).containsExactly(
+        assertThat(absences).isEqualTo(new Absences(List.of(
                 new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, true),
                 new Absence(LocalDate.of(2026, 3, 3), AbsenceType.VACATION, true)
-        );
+        )));
     }
 
     @Test
@@ -91,12 +92,12 @@ class WorkTimeAbsenceZepAdapterTest {
                 zepAbsence(LocalDate.of(2026, 3, 5), LocalDate.of(2026, 3, 5), "KR", false)
         ));
 
-        List<Absence> absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
+        Absences absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
 
-        assertThat(absences).containsExactly(
+        assertThat(absences).isEqualTo(new Absences(List.of(
                 new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, true),
                 new Absence(LocalDate.of(2026, 3, 5), AbsenceType.PAID_SICK_LEAVE, false)
-        );
+        )));
     }
 
     @Test
@@ -107,9 +108,19 @@ class WorkTimeAbsenceZepAdapterTest {
                 """, ZepAbsence.class);
         when(absenceService.getZepAbsencesByEmployeeNameForDateRange("ada", month)).thenReturn(List.of(fromJson));
 
-        List<Absence> absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
+        Absences absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
 
-        assertThat(absences).containsExactly(new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, false));
+        assertThat(absences).isEqualTo(new Absences(List.of(new Absence(LocalDate.of(2026, 3, 2), AbsenceType.VACATION, false))));
+    }
+
+    @Test
+    void fetchAbsencesForEmployee_whenNoZepAbsences_thenEmpty() {
+        YearMonth month = YearMonth.of(2026, 3);
+        when(absenceService.getZepAbsencesByEmployeeNameForDateRange("ada", month)).thenReturn(List.of());
+
+        Absences absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
+
+        assertThat(absences.isEmpty()).isTrue();
     }
 
     private ZepAbsence zepAbsence(LocalDate startDate, LocalDate endDate, String reason) {

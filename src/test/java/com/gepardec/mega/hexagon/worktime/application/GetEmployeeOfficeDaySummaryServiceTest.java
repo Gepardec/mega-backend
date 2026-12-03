@@ -12,6 +12,7 @@ import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegu
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
+import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
 import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import org.instancio.Instancio;
@@ -66,7 +67,7 @@ class GetEmployeeOfficeDaySummaryServiceTest {
         LocalDate friday = LocalDate.of(2026, 10, 2);
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee(null)));
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH))
-                .thenReturn(List.of(new Absence(thursday, AbsenceType.HOME_OFFICE, true)));
+                .thenReturn(new Absences(List.of(new Absence(thursday, AbsenceType.HOME_OFFICE, true))));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(thursday, friday));
 
