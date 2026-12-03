@@ -1,6 +1,5 @@
 package com.gepardec.mega.hexagon.monthend.adapter.inbound.rest;
 
-import com.gepardec.mega.hexagon.monthend.adapter.inbound.rest.error.MonthEndRequestValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
@@ -12,7 +11,6 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MonthEndRestTransportHelperTest {
 
@@ -23,13 +21,6 @@ class MonthEndRestTransportHelperTest {
         YearMonth month = helper.parseMonth("2026-03");
 
         assertThat(month).isEqualTo(YearMonth.of(2026, 3));
-    }
-
-    @Test
-    void parseProjectId_shouldRejectInvalidUuid() {
-        assertThatThrownBy(() -> helper.parseProjectId("not-a-uuid"))
-                .isInstanceOf(MonthEndRequestValidationException.class)
-                .hasMessageContaining("invalid projectId");
     }
 
     @Test

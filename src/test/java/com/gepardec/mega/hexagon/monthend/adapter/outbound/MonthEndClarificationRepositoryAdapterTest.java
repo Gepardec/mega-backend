@@ -43,59 +43,6 @@ class MonthEndClarificationRepositoryAdapterTest {
     ProjectRepositoryAdapter projectRepositoryAdapter;
 
     @Test
-    void findOpenEmployeeClarifications_shouldReturnOnlyOpenClarificationsForSubjectEmployee() {
-        YearMonth month = YearMonth.of(2026, 3);
-        User employee = user("employee", Set.of(Role.EMPLOYEE));
-        User lead = user("lead", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
-        User otherEmployee = user("other-employee", Set.of(Role.EMPLOYEE));
-        userRepositoryAdapter.saveAll(List.of(employee, lead, otherEmployee));
-
-        Project project = project(42, true);
-        projectRepositoryAdapter.saveAll(List.of(project));
-
-        MonthEndClarification openClarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                project.id(),
-                employee.id(),
-                employee.id(),
-                Set.of(lead.id()),
-                "Please review this.",
-                Instant.parse("2026-03-31T08:00:00Z")
-        );
-        MonthEndClarification doneClarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                project.id(),
-                employee.id(),
-                employee.id(),
-                Set.of(lead.id()),
-                "Already resolved",
-                Instant.parse("2026-03-31T08:05:00Z")
-        ).resolve(lead.id(), "Done", Instant.parse("2026-03-31T08:10:00Z"));
-        MonthEndClarification otherEmployeeClarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                project.id(),
-                otherEmployee.id(),
-                otherEmployee.id(),
-                Set.of(lead.id()),
-                "Other employee clarification",
-                Instant.parse("2026-03-31T08:15:00Z")
-        );
-        clarificationRepositoryAdapter.save(openClarification);
-        clarificationRepositoryAdapter.save(doneClarification);
-        clarificationRepositoryAdapter.save(otherEmployeeClarification);
-
-        List<MonthEndClarification> clarifications = clarificationRepositoryAdapter.findOpenEmployeeClarifications(
-                employee.id(),
-                month
-        );
-
-        assertThat(clarifications).containsExactly(openClarification);
-    }
-
-    @Test
     void findClarifications_subjectEmployeeScope_shouldReturnOpenAndDoneClarificationsForSubjectEmployee() {
         YearMonth month = YearMonth.of(2026, 3);
         User employee = user("employee-all", Set.of(Role.EMPLOYEE));
@@ -160,50 +107,7 @@ class MonthEndClarificationRepositoryAdapterTest {
     }
 
     @Test
-    void findOpenProjectLeadClarifications_shouldReturnVisibleClarificationsAndHideDoneOnes() {
-        YearMonth month = YearMonth.of(2026, 3);
-        User employee = user("subject", Set.of(Role.EMPLOYEE));
-        User leadA = user("leadA", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
-        User leadB = user("leadB", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
-        User leadC = user("leadC", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
-        userRepositoryAdapter.saveAll(List.of(employee, leadA, leadB, leadC));
-
-        Project project = project(99, true);
-        projectRepositoryAdapter.saveAll(List.of(project));
-
-        MonthEndClarification sharedClarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                project.id(),
-                employee.id(),
-                leadA.id(),
-                Set.of(leadA.id(), leadB.id()),
-                "Need employee follow-up",
-                Instant.parse("2026-03-31T08:00:00Z")
-        );
-        MonthEndClarification doneClarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                project.id(),
-                employee.id(),
-                employee.id(),
-                Set.of(leadA.id(), leadB.id()),
-                "Resolved issue",
-                Instant.parse("2026-03-31T08:05:00Z")
-        ).resolve(leadA.id(), "Done", Instant.parse("2026-03-31T08:06:00Z"));
-        clarificationRepositoryAdapter.save(sharedClarification);
-        clarificationRepositoryAdapter.save(doneClarification);
-
-        assertThat(clarificationRepositoryAdapter.findOpenProjectLeadClarifications(leadA.id(), month))
-                .containsExactly(sharedClarification);
-        assertThat(clarificationRepositoryAdapter.findOpenProjectLeadClarifications(leadB.id(), month))
-                .containsExactly(sharedClarification);
-        assertThat(clarificationRepositoryAdapter.findOpenProjectLeadClarifications(leadC.id(), month))
-                .isEmpty();
-    }
-
-    @Test
-    void findOpenProjectLeadClarifications_shouldIncludeProjectLevelClarifications() {
+    void findClarifications_ledProjectsScope_shouldIncludeProjectLevelClarifications() {
         YearMonth month = YearMonth.of(2026, 3);
         User leadA = user("pl-leadA", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
         User leadB = user("pl-leadB", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
@@ -225,11 +129,11 @@ class MonthEndClarificationRepositoryAdapterTest {
         );
         clarificationRepositoryAdapter.save(projectLevelClarification);
 
-        assertThat(clarificationRepositoryAdapter.findOpenProjectLeadClarifications(leadA.id(), month))
+        assertThat(clarificationRepositoryAdapter.findClarifications(month, new MonthEndScope.LedProjects(leadA.id())))
                 .containsExactly(projectLevelClarification);
-        assertThat(clarificationRepositoryAdapter.findOpenProjectLeadClarifications(leadB.id(), month))
+        assertThat(clarificationRepositoryAdapter.findClarifications(month, new MonthEndScope.LedProjects(leadB.id())))
                 .containsExactly(projectLevelClarification);
-        assertThat(clarificationRepositoryAdapter.findOpenProjectLeadClarifications(leadC.id(), month))
+        assertThat(clarificationRepositoryAdapter.findClarifications(month, new MonthEndScope.LedProjects(leadC.id())))
                 .isEmpty();
     }
 

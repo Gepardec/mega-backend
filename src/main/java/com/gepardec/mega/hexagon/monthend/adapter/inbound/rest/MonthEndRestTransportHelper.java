@@ -23,16 +23,8 @@ public class MonthEndRestTransportHelper {
         }
     }
 
-    public ProjectId parseProjectId(String projectId) {
-        return ProjectId.of(parseUuid(projectId, "projectId"));
-    }
-
     public ProjectId toProjectId(UUID projectId) {
         return ProjectId.of(requireUuid(projectId, "projectId"));
-    }
-
-    public UserId parseUserId(String userId) {
-        return UserId.of(parseUuid(userId, "userId"));
     }
 
     public UserId toUserId(UUID userId) {
@@ -45,14 +37,6 @@ public class MonthEndRestTransportHelper {
 
     public MonthEndClarificationId toClarificationId(UUID clarificationId) {
         return MonthEndClarificationId.of(requireUuid(clarificationId, "clarificationId"));
-    }
-
-    private UUID parseUuid(String value, String fieldName) {
-        try {
-            return UUID.fromString(Objects.requireNonNull(value, fieldName + " must not be null"));
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            throw new MonthEndRequestValidationException("invalid " + fieldName + ": " + value, exception);
-        }
     }
 
     private UUID requireUuid(UUID value, String fieldName) {

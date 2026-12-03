@@ -1,54 +1,13 @@
 package com.gepardec.mega.zep.impl;
 
-import com.gepardec.mega.domain.model.Employee;
-import com.gepardec.mega.domain.model.Project;
-import com.gepardec.mega.domain.model.ProjectTime;
-import com.gepardec.mega.domain.model.monthlyreport.ProjectEntry;
 import com.gepardec.mega.zep.ZepService;
 import jakarta.enterprise.context.ApplicationScoped;
-
-import java.time.YearMonth;
-import java.util.List;
-import java.util.Optional;
 
 @ApplicationScoped
 public class ZepServiceImpl implements ZepService {
 
     @Soap
     ZepService zepServiceSoap;
-
-    @Rest
-    ZepService zepServiceRest;
-
-    @Override
-    public Employee getEmployee(String userId) {
-        return zepServiceRest.getEmployee(userId);
-    }
-
-    @Override
-    public List<Employee> getEmployees() {
-        return zepServiceRest.getEmployees();
-    }
-
-    @Override
-    public List<ProjectEntry> getProjectTimes(Employee employee, YearMonth payrollMonth) {
-        return zepServiceRest.getProjectTimes(employee, payrollMonth);
-    }
-
-    @Override
-    public List<ProjectTime> getProjectTimesForEmployeePerProject(String project, YearMonth payrollMonth) {
-        return zepServiceRest.getProjectTimesForEmployeePerProject(project, payrollMonth);
-    }
-
-    @Override
-    public List<Project> getProjectsForMonthYear(YearMonth payrollMonth) {
-        return zepServiceRest.getProjectsForMonthYear(payrollMonth);
-    }
-
-    @Override
-    public Optional<Project> getProjectByName(String projectName, YearMonth payrollMonth) {
-        return zepServiceRest.getProjectByName(projectName, payrollMonth);
-    }
 
     @Override
     public void updateEmployeeHourlyRate(String userId, Double newRate, String fromDate) {

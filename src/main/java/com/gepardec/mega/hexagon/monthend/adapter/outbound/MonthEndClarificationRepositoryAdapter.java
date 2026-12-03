@@ -2,7 +2,6 @@ package com.gepardec.mega.hexagon.monthend.adapter.outbound;
 
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationStatus;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndScope;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -31,20 +30,10 @@ public class MonthEndClarificationRepositoryAdapter implements MonthEndClarifica
     }
 
     @Override
-    public List<MonthEndClarification> findOpenEmployeeClarifications(UserId employeeId, YearMonth month) {
-        return findEmployeeClarifications(employeeId, month, MonthEndClarificationStatus.OPEN);
-    }
-
-    @Override
-    public List<MonthEndClarification> findOpenProjectLeadClarifications(UserId projectLeadId, YearMonth month) {
-        return findProjectLeadClarifications(projectLeadId, month, MonthEndClarificationStatus.OPEN);
-    }
-
-    @Override
     public List<MonthEndClarification> findClarifications(YearMonth month, MonthEndScope scope) {
         return switch (scope) {
-            case MonthEndScope.SubjectEmployee subject -> findEmployeeClarifications(subject.actorId(), month, null);
-            case MonthEndScope.LedProjects led -> findProjectLeadClarifications(led.actorId(), month, null);
+            case MonthEndScope.SubjectEmployee subject -> findEmployeeClarifications(subject.actorId(), month);
+            case MonthEndScope.LedProjects led -> findProjectLeadClarifications(led.actorId(), month);
         };
     }
 
@@ -73,26 +62,10 @@ public class MonthEndClarificationRepositoryAdapter implements MonthEndClarifica
         return month.atDay(1);
     }
 
-    private List<MonthEndClarification> findEmployeeClarifications(
-            UserId employeeId,
-            YearMonth month,
-            MonthEndClarificationStatus status
-    ) {
-        if (status == null) {
-            return panache.find(
-                            "monthValue = ?1 and subjectEmployeeId = ?2",
-                            toMonthValue(month),
-                            employeeId.value()
-                    )
-                    .list().stream()
-                    .map(mapper::toDomain)
-                    .toList();
-        }
-
+    private List<MonthEndClarification> findEmployeeClarifications(UserId employeeId, YearMonth month) {
         return panache.find(
-                        "monthValue = ?1 and status = ?2 and subjectEmployeeId = ?3",
+                        "monthValue = ?1 and subjectEmployeeId = ?2",
                         toMonthValue(month),
-                        status,
                         employeeId.value()
                 )
                 .list().stream()
@@ -100,30 +73,12 @@ public class MonthEndClarificationRepositoryAdapter implements MonthEndClarifica
                 .toList();
     }
 
-    private List<MonthEndClarification> findProjectLeadClarifications(
-            UserId projectLeadId,
-            YearMonth month,
-            MonthEndClarificationStatus status
-    ) {
-        String query = "select distinct clarification from MonthEndClarificationEntity clarification " +
-                "join clarification.eligibleProjectLeadIds lead " +
-                "where clarification.monthValue = ?1 and lead = ?2";
-        if (status == null) {
-            return panache.find(
-                            query,
-                            toMonthValue(month),
-                            projectLeadId.value()
-                    )
-                    .list().stream()
-                    .map(mapper::toDomain)
-                    .toList();
-        }
-
+    private List<MonthEndClarification> findProjectLeadClarifications(UserId projectLeadId, YearMonth month) {
         return panache.find(
-                        query.replace("where clarification.monthValue = ?1 and lead = ?2",
-                                "where clarification.monthValue = ?1 and clarification.status = ?2 and lead = ?3"),
+                        "select distinct clarification from MonthEndClarificationEntity clarification " +
+                                "join clarification.eligibleProjectLeadIds lead " +
+                                "where clarification.monthValue = ?1 and lead = ?2",
                         toMonthValue(month),
-                        status,
                         projectLeadId.value()
                 )
                 .list().stream()

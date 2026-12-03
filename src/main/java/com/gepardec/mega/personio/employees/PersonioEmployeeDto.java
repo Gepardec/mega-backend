@@ -34,10 +34,6 @@ public record PersonioEmployeeDto(
         );
     }
 
-    public static Builder builder() {
-        return Builder.aPersonioEmployeeDto();
-    }
-
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Builder {
         @JsonProperty("id")
@@ -65,59 +61,5 @@ public record PersonioEmployeeDto(
 
         @JsonProperty("dynamic_12159545")
         private Attribute<String> hasCreditCard;
-
-
-        public Builder id(Attribute<Integer> id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder firstName(Attribute<String> firstName) {
-            this.firstName = firstName;
-            return this;
-        }
-
-        public Builder lastName(Attribute<String> lastName) {
-            this.lastName = lastName;
-            return this;
-        }
-
-        public Builder email(Attribute<String> email) {
-            this.email = email;
-            return this;
-        }
-
-        public Builder absenceEntitlement(Attribute<List<TimeOffType>> absenceEntitlement) {
-            this.absenceEntitlement = absenceEntitlement;
-            return this;
-        }
-
-        public Builder personalnummer(Attribute<String> personalnummer) {
-            this.personalnummer = personalnummer;
-            return this;
-        }
-
-        public Builder guildLead(Attribute<String> guildLead) {
-            this.guildLead = guildLead;
-            return this;
-        }
-
-        public Builder internalProjectLead(Attribute<String> internalProjectLead) {
-            this.internalProjectLead = internalProjectLead;
-            return this;
-        }
-
-        public Builder hasCreditCard(Attribute<String> hasCreditCard) {
-            this.hasCreditCard = hasCreditCard;
-            return this;
-        }
-
-        public PersonioEmployeeDto build() {
-            return new PersonioEmployeeDto(this);
-        }
-
-        public static Builder aPersonioEmployeeDto() {
-            return new Builder();
-        }
     }
 }

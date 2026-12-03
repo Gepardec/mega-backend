@@ -9,6 +9,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
@@ -18,6 +19,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.assertj.core.api.Assertions.assertThatException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -44,18 +46,8 @@ class AbsenceServiceTest {
         YearMonth payrollMonth = YearMonth.of(2024, 5);
 
         List<ZepAbsence> mockAbsences = List.of(
-                ZepAbsence.builder()
-                        .employeeId(employeeName)
-                        .startDate(LocalDate.of(2024, 5, 1))
-                        .endDate(LocalDate.of(2024, 5, 5))
-                        .id(1)
-                        .build(),
-                ZepAbsence.builder()
-                        .employeeId(employeeName)
-                        .startDate(LocalDate.of(2024, 5, 8))
-                        .endDate(LocalDate.of(2024, 5, 14))
-                        .id(2)
-                        .build()
+                zepAbsence(LocalDate.of(2024, 5, 1), LocalDate.of(2024, 5, 5)),
+                zepAbsence(LocalDate.of(2024, 5, 8), LocalDate.of(2024, 5, 14))
         );
 
         // Mock paginated response from employee absences endpoint
@@ -86,12 +78,7 @@ class AbsenceServiceTest {
         LocalDate startSickness = LocalDate.of(2026, Month.JUNE, 29);
         LocalDate endSickness = LocalDate.of(2026, Month.JULY, 1);
 
-        ZepAbsence absence = ZepAbsence.builder()
-                .employeeId("999-mtest")
-                .startDate(startSickness)
-                .endDate(endSickness)
-                .id(1)
-                .build();
+        ZepAbsence absence = zepAbsence(startSickness, endSickness);
 
         when(zepEmployeeRestClient.getAbsencesByUsername("999-mtest", 1))
                 .thenReturn(Uni.createFrom().item(new ZepResponse<>(List.of(absence), new ZepResponse.Links(null, null))));
@@ -101,5 +88,12 @@ class AbsenceServiceTest {
 
         // Then
         assertThat(result).hasSize(1);
+    }
+
+    private static ZepAbsence zepAbsence(LocalDate startDate, LocalDate endDate) {
+        return Instancio.of(ZepAbsence.class)
+                .set(field(ZepAbsence::startDate), startDate)
+                .set(field(ZepAbsence::endDate), endDate)
+                .create();
     }
 }

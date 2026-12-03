@@ -53,7 +53,7 @@ class MealEntryCalculatorTest {
 
     @Test
     void calculate_whenMealEntryOnlyOnNonTripDay_thenNoWarning() {
-        var bookings = WorkTimeBookings.empty();
+        var bookings = new WorkTimeBookings(List.of());
 
         assertThat(calculate(bookings, OCTOBER, Set.of(OCTOBER.atDay(20)), END_OF_MONTH_TODAY)).isEmpty();
     }

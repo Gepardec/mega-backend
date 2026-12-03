@@ -50,6 +50,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -694,7 +695,7 @@ class MonthEndTest {
 
     private List<ZepProjectEmployee> projectEmployees(Set<String> assignedUsernames) {
         return assignedUsernames.stream()
-                .map(username -> ZepProjectEmployee.builder().username(username).build())
+                .map(username -> Instancio.of(ZepProjectEmployee.class).set(field(ZepProjectEmployee::username), username).create())
                 .toList();
     }
 }

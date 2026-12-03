@@ -36,13 +36,12 @@ class WorkTimeBookingsTest {
     void shouldRejectNullCollectionAndElementsAndSupportEmptyConstruction() {
         assertThatNullPointerException().isThrownBy(() -> new WorkTimeBookings(null));
         assertThatNullPointerException().isThrownBy(() -> new WorkTimeBookings(Arrays.asList((WorkTimeBooking) null)));
-        assertThat(WorkTimeBookings.empty()).isEqualTo(new WorkTimeBookings(List.of()));
-        assertThat(WorkTimeBookings.empty().isEmpty()).isTrue();
+        assertThat(new WorkTimeBookings(List.of()).isEmpty()).isTrue();
     }
 
     @Test
     void shouldReportEmptyAggregatesWhenNoBookingsArePresent() {
-        WorkTimeBookings empty = WorkTimeBookings.empty();
+        WorkTimeBookings empty = new WorkTimeBookings(List.of());
 
         assertThat(empty.values()).isEmpty();
         assertThat(empty.bookedDates()).isEmpty();

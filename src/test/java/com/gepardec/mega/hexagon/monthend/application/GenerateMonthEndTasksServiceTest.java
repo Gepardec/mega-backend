@@ -3,7 +3,6 @@ package com.gepardec.mega.hexagon.monthend.application;
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectSnapshotPort;
 import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndUserSnapshotPort;
-import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndCompletionPolicy;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectSnapshot;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskGenerationResult;
@@ -94,7 +93,6 @@ class GenerateMonthEndTasksServiceTest {
                     .orElseThrow();
             assertThat(employeeTimeCheck.subjectEmployeeId()).isEqualTo(employee.id());
             assertThat(employeeTimeCheck.eligibleActorIds()).containsExactly(employee.id());
-            assertThat(employeeTimeCheck.completionPolicy()).isEqualTo(MonthEndCompletionPolicy.INDIVIDUAL_ACTOR);
 
             MonthEndTask leistungsnachweis = tasks.stream()
                     .filter(task -> task.type() == MonthEndTaskType.LEISTUNGSNACHWEIS)
@@ -102,7 +100,6 @@ class GenerateMonthEndTasksServiceTest {
                     .orElseThrow();
             assertThat(leistungsnachweis.subjectEmployeeId()).isEqualTo(employee.id());
             assertThat(leistungsnachweis.eligibleActorIds()).containsExactly(COORDINATOR_ID);
-            assertThat(leistungsnachweis.completionPolicy()).isEqualTo(MonthEndCompletionPolicy.ANY_ELIGIBLE_ACTOR);
 
             MonthEndTask projectLeadReview = tasks.stream()
                     .filter(task -> task.type() == MonthEndTaskType.PROJECT_LEAD_REVIEW)

@@ -13,6 +13,7 @@ import com.gepardec.mega.personio.employees.PersonioEmployeeDto;
 import com.gepardec.mega.personio.employees.PersonioEmployeesClient;
 import com.gepardec.mega.personio.employees.absencebalance.AbsenceBalanceResponse;
 import jakarta.ws.rs.WebApplicationException;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,11 +50,11 @@ class PersonioEmployeeAdapterTest {
     @Test
     void findProfileByEmail_whenEmployeeFound_thenMapsLeadsAndCreditCard() {
         // Given
-        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(employeeResponse(PersonioEmployeeDto.builder()
-                .guildLead(Attribute.ofValue("Gilde Leitung"))
-                .internalProjectLead(Attribute.ofValue("Projekt Leitung"))
-                .hasCreditCard(Attribute.ofValue("Ja"))
-                .build()));
+        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(employeeResponse(Instancio.of(PersonioEmployeeDto.class)
+                .set(field(PersonioEmployeeDto::guildLead), attribute("Gilde Leitung"))
+                .set(field(PersonioEmployeeDto::internalProjectLead), attribute("Projekt Leitung"))
+                .set(field(PersonioEmployeeDto::hasCreditCard), attribute("Ja"))
+                .create()));
 
         // When
         Optional<PersonioProfile> result = adapter.findProfileByEmail(EMAIL);
@@ -79,11 +81,11 @@ class PersonioEmployeeAdapterTest {
     @Test
     void findProfileByEmail_whenLeadsBlank_thenLeadsAreNull() {
         // Given
-        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(employeeResponse(PersonioEmployeeDto.builder()
-                .guildLead(Attribute.ofValue("  "))
-                .internalProjectLead(Attribute.ofValue(""))
-                .hasCreditCard(Attribute.ofValue("Nein"))
-                .build()));
+        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(employeeResponse(Instancio.of(PersonioEmployeeDto.class)
+                .set(field(PersonioEmployeeDto::guildLead), attribute("  "))
+                .set(field(PersonioEmployeeDto::internalProjectLead), attribute(""))
+                .set(field(PersonioEmployeeDto::hasCreditCard), attribute("Nein"))
+                .create()));
 
         // When
         Optional<PersonioProfile> result = adapter.findProfileByEmail(EMAIL);
@@ -95,9 +97,11 @@ class PersonioEmployeeAdapterTest {
     @Test
     void findProfileByEmail_whenCreditCardAttributeMissing_thenNoCreditCard() {
         // Given
-        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(employeeResponse(PersonioEmployeeDto.builder()
-                .guildLead(Attribute.ofValue("Gilde Leitung"))
-                .build()));
+        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(employeeResponse(Instancio.of(PersonioEmployeeDto.class)
+                .set(field(PersonioEmployeeDto::guildLead), attribute("Gilde Leitung"))
+                .set(field(PersonioEmployeeDto::internalProjectLead), null)
+                .set(field(PersonioEmployeeDto::hasCreditCard), null)
+                .create()));
 
         // When
         Optional<PersonioProfile> result = adapter.findProfileByEmail(EMAIL);
@@ -192,6 +196,12 @@ class PersonioEmployeeAdapterTest {
 
         // Then
         assertThat(result).isEmpty();
+    }
+
+    private static Attribute<String> attribute(String value) {
+        Attribute<String> attribute = new Attribute<>();
+        attribute.setValue(value);
+        return attribute;
     }
 
     private static BaseResponse<List<EmployeesResponse>> employeeResponse(PersonioEmployeeDto dto) {

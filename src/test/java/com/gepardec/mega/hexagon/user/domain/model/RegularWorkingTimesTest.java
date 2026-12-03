@@ -8,7 +8,6 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -16,56 +15,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RegularWorkingTimesTest {
-
-    @Nested
-    @DisplayName("Tests for latest() method")
-    class Latest {
-
-        @Test
-        void latest_WhenGivenMultipleRegularWorkingHours_ThenShouldReturnLatestByStartDate() {
-            Map<DayOfWeek, Duration> workingHours1 = createWorkingHoursMap(8);
-            Map<DayOfWeek, Duration> workingHours2 = createWorkingHoursMap(6);
-
-            RegularWorkingTimes regularWorkingTimes = new RegularWorkingTimes(
-                    List.of(
-                            new RegularWorkingTime(LocalDate.of(2023, 1, 1), workingHours1),
-                            new RegularWorkingTime(LocalDate.of(2023, 7, 1), workingHours2)
-                    )
-            );
-
-            assertThat(regularWorkingTimes.latest())
-                    .isPresent()
-                    .hasValueSatisfying(hours -> {
-                        assertThat(hours.start()).isEqualTo(LocalDate.of(2023, 7, 1));
-                assertThat(hours.workingHours()).containsExactlyInAnyOrderEntriesOf(workingHours2);
-                    });
-        }
-
-        @Test
-        void latest_WhenGivenEmptyList_ThenShouldReturnEmptyOptional() {
-            RegularWorkingTimes regularWorkingTimes = new RegularWorkingTimes(Collections.emptyList());
-
-            assertThat(regularWorkingTimes.latest()).isEmpty();
-        }
-
-        @Test
-        void latest_WhenAllHoursHaveSameStartDate_ThenShouldReturnAny() {
-            LocalDate sameStartDate = LocalDate.of(2023, 1, 1);
-            Map<DayOfWeek, Duration> workingHours1 = createWorkingHoursMap(8);
-            Map<DayOfWeek, Duration> workingHours2 = createWorkingHoursMap(6);
-
-            RegularWorkingTimes regularWorkingTimes = new RegularWorkingTimes(
-                    List.of(
-                            new RegularWorkingTime(sameStartDate, workingHours1),
-                            new RegularWorkingTime(sameStartDate, workingHours2)
-                    )
-            );
-
-            assertThat(regularWorkingTimes.latest())
-                    .isPresent()
-                    .hasValueSatisfying(hours -> assertThat(hours.start()).isEqualTo(sameStartDate));
-        }
-    }
 
     @Nested
     @DisplayName("Tests for active() method")

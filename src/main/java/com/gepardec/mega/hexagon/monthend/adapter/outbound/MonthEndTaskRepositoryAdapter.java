@@ -67,19 +67,6 @@ public class MonthEndTaskRepositoryAdapter implements MonthEndTaskRepository {
     }
 
     @Override
-    public Optional<MonthEndTask> findProjectLeadReviewTask(YearMonth month, ProjectId projectId, UserId subjectEmployeeId) {
-        return panache.find(
-                        "monthValue = ?1 and projectId = ?2 and subjectEmployeeId = ?3 and type = ?4",
-                        toMonthValue(month),
-                        projectId.value(),
-                        subjectEmployeeId.value(),
-                        MonthEndTaskType.PROJECT_LEAD_REVIEW
-                )
-                .firstResultOptional()
-                .map(mapper::toDomain);
-    }
-
-    @Override
     public List<MonthEndTask> findTasks(YearMonth month, MonthEndScope scope) {
         return switch (scope) {
             case MonthEndScope.SubjectEmployee subject -> findSubjectEmployeeTasks(subject.actorId(), month);

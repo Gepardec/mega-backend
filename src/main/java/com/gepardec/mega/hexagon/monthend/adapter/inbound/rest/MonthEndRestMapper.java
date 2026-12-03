@@ -15,7 +15,6 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.shared.adapter.inbound.rest.SharedRefRestMapper;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
-import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -126,10 +125,6 @@ public interface MonthEndRestMapper {
 
     default UUID map(UserId userId) {
         return userId == null ? null : userId.value();
-    }
-
-    default String map(FullName fullName) {
-        return fullName == null ? null : fullName.displayName();
     }
 
     default UUID map(MonthEndTaskId taskId) {

@@ -10,7 +10,6 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.slf4j.Logger;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @ApplicationScoped
@@ -21,14 +20,6 @@ public class EmployeeService {
 
     @Inject
     Logger logger;
-
-    public Optional<ZepEmployee> getZepEmployeeByUsername(String name) {
-        return zepEmployeeRestClient.getByUsername(name)
-                .onFailure().invoke(e -> logger.warn("Error retrieving employee", e))
-                .map(response -> Optional.ofNullable(response.data()))
-                .onItem().ifNull().continueWith(Optional::empty)
-                .await().indefinitely();
-    }
 
     public List<ZepEmployee> getZepEmployees() {
         return Multi.createBy().repeating()

@@ -7,6 +7,7 @@ import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.zep.rest.dto.ZepAbsence;
 import com.gepardec.mega.zep.rest.service.AbsenceService;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,6 +19,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,12 +72,7 @@ class WorkTimeAbsenceZepAdapterTest {
     void fetchAbsencesForEmployee_whenAbsenceApproved_thenDaysMarkedApproved() {
         YearMonth month = YearMonth.of(2026, 3);
         when(absenceService.getZepAbsencesByEmployeeNameForDateRange("ada", month)).thenReturn(List.of(
-                ZepAbsence.builder()
-                        .startDate(LocalDate.of(2026, 3, 2))
-                        .endDate(LocalDate.of(2026, 3, 3))
-                        .absenceReason("UB")
-                        .approved(true)
-                        .build()
+                zepAbsence(LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 3), "UB", true)
         ));
 
         List<Absence> absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
@@ -90,18 +87,8 @@ class WorkTimeAbsenceZepAdapterTest {
     void fetchAbsencesForEmployee_whenApprovedAndNotApproved_thenUnapprovedStillReturned() {
         YearMonth month = YearMonth.of(2026, 3);
         when(absenceService.getZepAbsencesByEmployeeNameForDateRange("ada", month)).thenReturn(List.of(
-                ZepAbsence.builder()
-                        .startDate(LocalDate.of(2026, 3, 2))
-                        .endDate(LocalDate.of(2026, 3, 2))
-                        .absenceReason("UB")
-                        .approved(true)
-                        .build(),
-                ZepAbsence.builder()
-                        .startDate(LocalDate.of(2026, 3, 5))
-                        .endDate(LocalDate.of(2026, 3, 5))
-                        .absenceReason("KR")
-                        .approved(false)
-                        .build()
+                zepAbsence(LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 2), "UB", true),
+                zepAbsence(LocalDate.of(2026, 3, 5), LocalDate.of(2026, 3, 5), "KR", false)
         ));
 
         List<Absence> absences = adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), month);
@@ -126,10 +113,15 @@ class WorkTimeAbsenceZepAdapterTest {
     }
 
     private ZepAbsence zepAbsence(LocalDate startDate, LocalDate endDate, String reason) {
-        return ZepAbsence.builder()
-                .startDate(startDate)
-                .endDate(endDate)
-                .absenceReason(reason)
-                .build();
+        return zepAbsence(startDate, endDate, reason, false);
+    }
+
+    private ZepAbsence zepAbsence(LocalDate startDate, LocalDate endDate, String reason, boolean approved) {
+        return Instancio.of(ZepAbsence.class)
+                .set(field(ZepAbsence::startDate), startDate)
+                .set(field(ZepAbsence::endDate), endDate)
+                .set(field(ZepAbsence::absenceReason), reason)
+                .set(field(ZepAbsence::approved), approved)
+                .create();
     }
 }

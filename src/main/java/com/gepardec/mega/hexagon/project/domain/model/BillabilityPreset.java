@@ -25,8 +25,4 @@ public enum BillabilityPreset {
     public static boolean isBillable(BillabilityPreset billabilityPreset) {
         return BILLABLE.equals(billabilityPreset) || BILLABLE_FIXED.equals(billabilityPreset);
     }
-
-    public int getZepId() {
-        return zepId;
-    }
 }

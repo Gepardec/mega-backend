@@ -4,6 +4,7 @@ import com.gepardec.mega.zep.rest.dto.ZepProject;
 import com.gepardec.mega.zep.rest.dto.ZepProjectEmployee;
 import com.gepardec.mega.zep.rest.dto.ZepProjectEmployeeType;
 import com.gepardec.mega.zep.rest.service.ProjectService;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
@@ -16,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,27 +32,20 @@ class ZepProjectAdapterTest {
     @InjectMocks
     ZepProjectAdapter adapter;
 
-    private ZepProject zepProject(int id, String name) {
-        return ZepProject.builder()
-                .id(id)
-                .name(name)
-                .startDate(LocalDateTime.of(2024, 1, 1, 0, 0))
-                .endDate(LocalDateTime.of(2024, 12, 31, 0, 0))
-                .build();
-    }
-
     private ZepProjectEmployee employee(String username, int typeId) {
-        ZepProjectEmployeeType type = typeId == 0 ? null
-                : ZepProjectEmployeeType.builder().id(typeId).build();
-        return ZepProjectEmployee.builder()
-                .username(username)
-                .type(type)
-                .build();
+        return Instancio.of(ZepProjectEmployee.class)
+                .set(field(ZepProjectEmployee::username), username)
+                .set(field(ZepProjectEmployeeType::id), typeId)
+                .create();
     }
 
     @Test
     void fetchAll_delegatesToProjectService() {
-        when(projectService.getAllProjects()).thenReturn(List.of(zepProject(1, "Alpha")));
+        ZepProject project = Instancio.of(ZepProject.class)
+                .set(field(ZepProject::id), 1)
+                .set(field(ZepProject::name), "Alpha")
+                .create();
+        when(projectService.getAllProjects()).thenReturn(List.of(project));
 
         var profiles = adapter.fetchAll();
 
@@ -61,7 +56,11 @@ class ZepProjectAdapterTest {
 
     @Test
     void fetchAll_mapsDateFieldsCorrectly() {
-        when(projectService.getAllProjects()).thenReturn(List.of(zepProject(2, "Beta")));
+        ZepProject project = Instancio.of(ZepProject.class)
+                .set(field(ZepProject::startDate), LocalDateTime.of(2024, 1, 1, 0, 0))
+                .set(field(ZepProject::endDate), LocalDateTime.of(2024, 12, 31, 0, 0))
+                .create();
+        when(projectService.getAllProjects()).thenReturn(List.of(project));
 
         var profiles = adapter.fetchAll();
 
@@ -71,7 +70,9 @@ class ZepProjectAdapterTest {
 
     @Test
     void fetchAll_handlesNullDates() {
-        ZepProject noEnd = ZepProject.builder().id(3).name("NoEnd").startDate(LocalDateTime.now()).build();
+        ZepProject noEnd = Instancio.of(ZepProject.class)
+                .set(field(ZepProject::endDate), null)
+                .create();
         when(projectService.getAllProjects()).thenReturn(List.of(noEnd));
 
         var profiles = adapter.fetchAll();
@@ -97,7 +98,10 @@ class ZepProjectAdapterTest {
 
     @Test
     void fetchLeadUsernames_excludesEmployeesWithNullType() {
-        ZepProjectEmployee noType = ZepProjectEmployee.builder().username("noteam").type(null).build();
+        ZepProjectEmployee noType = Instancio.of(ZepProjectEmployee.class)
+                .set(field(ZepProjectEmployee::username), "noteam")
+                .set(field(ZepProjectEmployee::type), null)
+                .create();
         when(projectService.getProjectEmployeesForId(10, null)).thenReturn(List.of(noType));
 
         List<String> leads = adapter.fetchLeadUsernames(10);

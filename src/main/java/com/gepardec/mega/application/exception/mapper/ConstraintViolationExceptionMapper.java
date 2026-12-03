@@ -1,6 +1,5 @@
 package com.gepardec.mega.application.exception.mapper;
 
-import com.gepardec.mega.domain.model.ValidationViolation;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintViolation;

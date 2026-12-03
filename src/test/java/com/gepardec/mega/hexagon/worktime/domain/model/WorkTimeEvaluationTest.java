@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,20 +29,20 @@ class WorkTimeEvaluationTest {
     @Test
     void shouldRejectNullPayrollMonth() {
         assertThatNullPointerException()
-                .isThrownBy(() -> new WorkTimeEvaluation(WorkTimeBookings.empty(), null, TODAY, Set.of(), Set.of(), Set.of(), Set.of(), TravelAllowanceTasks.none()))
+                .isThrownBy(() -> new WorkTimeEvaluation(new WorkTimeBookings(List.of()), null, TODAY, Set.of(), Set.of(), Set.of(), Set.of(), TravelAllowanceTasks.none()))
                 .withMessage("payrollMonth must not be null");
     }
 
     @Test
     void shouldRejectNullEvaluationDate() {
         assertThatNullPointerException()
-                .isThrownBy(() -> new WorkTimeEvaluation(WorkTimeBookings.empty(), MONTH, null, Set.of(), Set.of(), Set.of(), Set.of(), TravelAllowanceTasks.none()))
+                .isThrownBy(() -> new WorkTimeEvaluation(new WorkTimeBookings(List.of()), MONTH, null, Set.of(), Set.of(), Set.of(), Set.of(), TravelAllowanceTasks.none()))
                 .withMessage("evaluationDate must not be null");
     }
 
     @Test
     void shouldRejectNullSets() {
-        var bookings = WorkTimeBookings.empty();
+        var bookings = new WorkTimeBookings(List.of());
         assertThatNullPointerException()
                 .isThrownBy(() -> new WorkTimeEvaluation(bookings, MONTH, TODAY, null, Set.of(), Set.of(), Set.of(), TravelAllowanceTasks.none()))
                 .withMessage("expectedWorkingDays must not be null");

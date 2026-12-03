@@ -6,6 +6,7 @@ import com.gepardec.mega.zep.rest.dto.ZepProjectEmployee;
 import com.gepardec.mega.zep.rest.service.AttendanceService;
 import com.gepardec.mega.zep.rest.service.ProjectService;
 import io.smallrye.mutiny.Uni;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,6 +17,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,18 +35,18 @@ class WorkTimeZepAdapterTest {
     @Test
     void fetchAttendancesForEmployee_shouldSplitBillableAndNonBillableHours() {
         when(attendanceService.getAttendanceForUserAndMonthAsync("ada", YearMonth.of(2026, 3))).thenReturn(Uni.createFrom().item(List.of(
-                ZepAttendance.builder()
-                        .employeeId("ada")
-                        .projectId(11)
-                        .duration(2.5d)
-                        .billable(true)
-                        .build(),
-                ZepAttendance.builder()
-                        .employeeId("ada")
-                        .projectId(11)
-                        .duration(1.5d)
-                        .billable(false)
-                        .build()
+                Instancio.of(ZepAttendance.class)
+                        .set(field(ZepAttendance::employeeId), "ada")
+                        .set(field(ZepAttendance::projectId), 11)
+                        .set(field(ZepAttendance::duration), 2.5d)
+                        .set(field(ZepAttendance::billable), true)
+                        .create(),
+                Instancio.of(ZepAttendance.class)
+                        .set(field(ZepAttendance::employeeId), "ada")
+                        .set(field(ZepAttendance::projectId), 11)
+                        .set(field(ZepAttendance::duration), 1.5d)
+                        .set(field(ZepAttendance::billable), false)
+                        .create()
         )));
 
         List<WorkTimeAttendance> attendances = adapter.fetchAttendancesForEmployee("ada", YearMonth.of(2026, 3))
@@ -59,14 +61,20 @@ class WorkTimeZepAdapterTest {
     @Test
     void fetchProjectMembershipForMonth_shouldReturnDistinctEmployeeIds() {
         when(projectService.getProjectEmployeesForIdAsync(11, YearMonth.of(2026, 3))).thenReturn(Uni.createFrom().item(List.of(
-                ZepProjectEmployee.builder().username("ada").build(),
-                ZepProjectEmployee.builder().username("grace").build(),
-                ZepProjectEmployee.builder().username("ada").build()
+                projectEmployee("ada"),
+                projectEmployee("grace"),
+                projectEmployee("ada")
         )));
 
         List<String> employeeIds = adapter.fetchProjectMembershipForMonth(11, YearMonth.of(2026, 3))
                 .await().indefinitely();
 
         assertThat(employeeIds).containsExactly("ada", "grace");
+    }
+
+    private static ZepProjectEmployee projectEmployee(String username) {
+        return Instancio.of(ZepProjectEmployee.class)
+                .set(field(ZepProjectEmployee::username), username)
+                .create();
     }
 }

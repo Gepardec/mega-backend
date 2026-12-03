@@ -27,7 +27,6 @@ public record ZepAttendance(
         String note
 ) {
 
-
     @JsonCreator
     public ZepAttendance(Builder builder) {
         this(builder.id,
@@ -48,10 +47,6 @@ public record ZepAttendance(
                 builder.destination,
                 builder.note
         );
-    }
-
-    public static Builder builder() {
-        return Builder.aZepAttendance();
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -98,101 +93,5 @@ public record ZepAttendance(
 
         @JsonProperty("note")
         private String note;
-
-        public Builder id(Integer id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder date(LocalDate date) {
-            this.date = date;
-            return this;
-        }
-
-        public Builder from(LocalTime from) {
-            this.from = from;
-            return this;
-        }
-
-        public Builder to(LocalTime to) {
-            this.to = to;
-            return this;
-        }
-
-        public Builder employeeId(String employeeId) {
-            this.employeeId = employeeId;
-            return this;
-        }
-
-        public Builder projectId(Integer projectId) {
-            this.projectId = projectId;
-            return this;
-        }
-
-        public Builder projectTaskId(Integer projectTaskId) {
-            this.projectTaskId = projectTaskId;
-            return this;
-        }
-
-        public Builder duration(Double duration) {
-            this.duration = duration;
-            return this;
-        }
-
-        public Builder billable(Boolean billable) {
-            this.billable = billable;
-            return this;
-        }
-
-        public Builder workLocation(String workLocation) {
-            this.workLocation = workLocation;
-            return this;
-        }
-
-        public Builder workLocationIsProjectRelevant(Boolean workLocationIsProjectRelevant) {
-            this.workLocationIsProjectRelevant = workLocationIsProjectRelevant;
-            return this;
-        }
-
-
-        public Builder activity(String activity) {
-            this.activity = activity;
-            return this;
-        }
-
-        public Builder vehicle(String vehicle) {
-            this.vehicle = vehicle;
-            return this;
-        }
-
-
-        public Builder directionOfTravel(ZepAttendanceDirectionOfTravel directionOfTravel) {
-            this.directionOfTravel = directionOfTravel;
-            return this;
-        }
-
-        public Builder start(String start) {
-            this.start = start;
-            return this;
-        }
-
-        public Builder destination(String destination) {
-            this.destination = destination;
-            return this;
-        }
-
-        public Builder note(String note) {
-            this.note = note;
-            return this;
-        }
-
-
-        public ZepAttendance build() {
-            return new ZepAttendance(this);
-        }
-
-        public static Builder aZepAttendance() {
-            return new Builder();
-        }
     }
 }

@@ -1,6 +1,5 @@
 package com.gepardec.mega.hexagon.worktime.domain.services.warning;
 
-import com.gepardec.mega.hexagon.worktime.domain.model.WarningRule;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRuleSettings;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeEvaluation;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeWarning;
@@ -35,10 +34,6 @@ public class WorkTimeWarningEvaluator {
 
     WorkTimeWarningEvaluator(List<WorkTimeWarningCalculator> calculators) {
         this.calculators = List.copyOf(calculators);
-    }
-
-    List<WarningRule> rules() {
-        return calculators.stream().map(WorkTimeWarningCalculator::rule).toList();
     }
 
     public WorkTimeWarnings evaluate(WorkTimeEvaluation evaluation, WarningRuleSettings settings) {

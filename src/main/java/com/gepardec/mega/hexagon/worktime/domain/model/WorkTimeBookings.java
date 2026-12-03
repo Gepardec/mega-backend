@@ -28,10 +28,6 @@ public record WorkTimeBookings(List<WorkTimeBooking> values) implements Iterable
                 .toList();
     }
 
-    public static WorkTimeBookings empty() {
-        return new WorkTimeBookings(List.of());
-    }
-
     public boolean isEmpty() {
         return values.isEmpty();
     }

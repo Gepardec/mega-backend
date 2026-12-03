@@ -11,8 +11,6 @@ import java.util.Objects;
 @JsonDeserialize(builder = ConfigDto.Builder.class)
 public final class ConfigDto {
 
-    private final String excelUrl;
-
     private final String zepOrigin;
 
     private final String personioOrigin;
@@ -32,7 +30,6 @@ public final class ConfigDto {
     private final String megaDashUrl;
 
     private ConfigDto(Builder builder) {
-        this.excelUrl = builder.excelUrl;
         this.zepOrigin = builder.zepOrigin;
         this.personioOrigin = builder.personioOrigin;
         this.clientId = builder.clientId;
@@ -47,11 +44,6 @@ public final class ConfigDto {
     public static Builder builder() {
         return Builder.aConfigDto();
     }
-
-    public String getExcelUrl() {
-        return excelUrl;
-    }
-
 
     public String getZepOrigin() {
         return zepOrigin;
@@ -98,17 +90,16 @@ public final class ConfigDto {
             return false;
         }
         ConfigDto configDto = (ConfigDto) o;
-        return Objects.equals(getExcelUrl(), configDto.getExcelUrl()) && Objects.equals(getZepOrigin(), configDto.getZepOrigin()) && Objects.equals(getPersonioOrigin(), configDto.getPersonioOrigin()) && Objects.equals(getClientId(), configDto.getClientId()) && Objects.equals(getIssuer(), configDto.getIssuer()) && Objects.equals(getScope(), configDto.getScope()) && Objects.equals(getVersion(), configDto.getVersion()) && Objects.equals(getOmMailAddresses(), configDto.getOmMailAddresses()) && Objects.equals(getSubjectPrefix(), configDto.getSubjectPrefix()) && Objects.equals(getMegaDashUrl(), configDto.getMegaDashUrl());
+        return Objects.equals(getZepOrigin(), configDto.getZepOrigin()) && Objects.equals(getPersonioOrigin(), configDto.getPersonioOrigin()) && Objects.equals(getClientId(), configDto.getClientId()) && Objects.equals(getIssuer(), configDto.getIssuer()) && Objects.equals(getScope(), configDto.getScope()) && Objects.equals(getVersion(), configDto.getVersion()) && Objects.equals(getOmMailAddresses(), configDto.getOmMailAddresses()) && Objects.equals(getSubjectPrefix(), configDto.getSubjectPrefix()) && Objects.equals(getMegaDashUrl(), configDto.getMegaDashUrl());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getExcelUrl(), getZepOrigin(), getZepOrigin(), getClientId(), getIssuer(), getScope(), getVersion(), getOmMailAddresses(), getSubjectPrefix(), getMegaDashUrl());
+        return Objects.hash(getZepOrigin(), getPersonioOrigin(), getClientId(), getIssuer(), getScope(), getVersion(), getOmMailAddresses(), getSubjectPrefix(), getMegaDashUrl());
     }
 
     @JsonPOJOBuilder(withPrefix = "")
     public static final class Builder {
-        private String excelUrl;
         private String zepOrigin;
         private String personioOrigin;
         private String clientId;
@@ -124,11 +115,6 @@ public final class ConfigDto {
 
         public static Builder aConfigDto() {
             return new Builder();
-        }
-
-        public Builder excelUrl(String excelUrl) {
-            this.excelUrl = excelUrl;
-            return this;
         }
 
         public Builder zepOrigin(String zepOrigin) {

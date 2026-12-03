@@ -22,17 +22,12 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 import java.util.List;
 
-
 @Path("/employees")
 @RegisterRestClient(configKey = "zep")
 @RegisterClientHeaders(AuthHeaders.class)
 @ClientQueryParam(name = "limit", value = "${mega.zep.page-size}")
 @ApplicationScoped
 public interface ZepEmployeeRestClient {
-
-    @GET
-    @Path("/{username}")
-    Uni<ZepResponse<ZepEmployee>> getByUsername(@PathParam("username") String username);
 
     @PATCH
     @Path("/{username}")

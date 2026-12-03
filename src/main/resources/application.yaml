@@ -27,13 +27,6 @@ quarkus:
 
   cache:
     caffeine:
-      "employee":
-        initial-capacity: 50
-        expire-after-write: 3M
-      "projectentry":
-        expire-after-write: 3M
-      "project":
-        expire-after-write: 3M
       "zep-liveness":
         maximum-size: 1
         expire-after-write: 1M
@@ -145,8 +138,6 @@ mega:
       client-id: "mega-cron"
 
   mail:
-    employees:
-      notification: false
     reminder:
       om:
         - "werner.bruckmueller@gepardec.com"
@@ -211,8 +202,6 @@ mega:
 
     mail:
       subject-prefix: "LOCAL: "
-      employees:
-        notification: true
   google:
     gmail:
     pubsub:
@@ -268,8 +257,6 @@ mega:
     mail:
       subject-prefix: "UNIT-TEST: "
 
-      employees:
-        notification: true
       reminder:
         om:
           - "blubb"

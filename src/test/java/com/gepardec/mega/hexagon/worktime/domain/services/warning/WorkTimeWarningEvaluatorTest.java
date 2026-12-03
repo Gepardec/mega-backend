@@ -252,7 +252,7 @@ class WorkTimeWarningEvaluatorTest {
 
     @Test
     void evaluate_whenAllRulesDisabledAndNoBookings_thenStillReportsEmptyEntryList() {
-        WorkTimeEvaluation evaluation = evaluation(WorkTimeBookings.empty(), YearMonth.of(2026, 10),
+        WorkTimeEvaluation evaluation = evaluation(new WorkTimeBookings(List.of()), YearMonth.of(2026, 10),
                 Set.of(), Set.of(), Set.of(), Set.of(), LocalDate.of(2026, 10, 20));
 
         assertThat(new WorkTimeWarningEvaluator().evaluate(evaluation, new WarningRuleSettings(List.of())).values())
@@ -260,13 +260,8 @@ class WorkTimeWarningEvaluatorTest {
     }
 
     @Test
-    void defaultCalculators_coverEveryWarningRuleExactlyOnce() {
-        assertThat(new WorkTimeWarningEvaluator().rules()).containsExactlyInAnyOrder(WarningRule.values());
-    }
-
-    @Test
     void evaluate_emptyBookingsReturnsSingleMonthWarning() {
-        assertThat(evaluate(WorkTimeBookings.empty(), YearMonth.now(),
+        assertThat(evaluate(new WorkTimeBookings(List.of()), YearMonth.now(),
                 Set.of(), Set.of(), Set.of(), Set.of(), LocalDate.now()))
                 .containsExactly(new WorkTimeWarning(null, WorkTimeWarningType.EMPTY_ENTRY_LIST, null));
     }

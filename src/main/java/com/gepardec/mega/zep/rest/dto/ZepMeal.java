@@ -24,10 +24,6 @@ public record ZepMeal(
              builder.dinner);
     }
 
-    public static Builder builder() {
-        return Builder.aZepMeal();
-    }
-
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Builder {
 
@@ -43,43 +39,5 @@ public record ZepMeal(
         private boolean lunch;
         @JsonProperty
         private boolean dinner;
-
-        public Builder id(Integer id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder employeeId(String employeeId) {
-            this.employeeId = employeeId;
-            return this;
-        }
-
-        public Builder date(OffsetDateTime date) {
-            this.date = date;
-            return this;
-        }
-
-        public Builder breakfast(boolean breakfast) {
-            this.breakfast = breakfast;
-            return this;
-        }
-
-        public Builder lunch(boolean lunch) {
-            this.lunch = lunch;
-            return this;
-        }
-
-        public Builder dinner(boolean dinner) {
-            this.dinner = dinner;
-            return this;
-        }
-
-        public static Builder aZepMeal() {
-            return new Builder();
-        }
-
-        public ZepMeal build() {
-            return new ZepMeal(this);
-        }
     }
 }

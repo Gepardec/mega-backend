@@ -9,12 +9,14 @@ import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,9 +34,9 @@ class ProjectServiceTest {
     void getProjectTasks_whenTwoPages_thenBothPagesAreRead() {
         // Given
         when(zepProjectRestClient.getProjectTasks(7, "reisepauschale", 1))
-                .thenReturn(Uni.createFrom().item(page(task(1, 7), "http://zep/next")));
+                .thenReturn(Uni.createFrom().item(page(task(1), "http://zep/next")));
         when(zepProjectRestClient.getProjectTasks(7, "reisepauschale", 2))
-                .thenReturn(Uni.createFrom().item(page(task(2, 7), null)));
+                .thenReturn(Uni.createFrom().item(page(task(2), null)));
 
         // When
         List<ZepProjectTask> tasks = projectService.getProjectTasks(7, "reisepauschale");
@@ -71,8 +73,10 @@ class ProjectServiceTest {
                 .isEqualTo(500);
     }
 
-    private static ZepProjectTask task(int id, int projectId) {
-        return ZepProjectTask.builder().id(id).name("Reisepauschale").projectId(projectId).build();
+    private static ZepProjectTask task(int id) {
+        return Instancio.of(ZepProjectTask.class)
+                .set(field(ZepProjectTask::id), id)
+                .create();
     }
 
     private static ZepResponse<List<ZepProjectTask>> page(ZepProjectTask task, String next) {

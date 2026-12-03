@@ -11,22 +11,8 @@ import java.util.function.Predicate;
 
 public record RegularWorkingTimes(List<RegularWorkingTime> regularWorkingTimes) {
 
-    public static RegularWorkingTimes empty() {
-        return new RegularWorkingTimes(List.of());
-    }
-
     public RegularWorkingTimes(RegularWorkingTime regularWorkingTime) {
         this(List.of(regularWorkingTime));
-    }
-
-    /**
-     * Returns the latest regular working time based on the start date.
-     * If there are no regular working times, it returns an empty Optional.
-     *
-     * @return Optional containing the latest regular working time or empty if none exist
-     */
-    public Optional<RegularWorkingTime> latest() {
-        return regularWorkingTimes.stream().max(Comparator.comparing(RegularWorkingTime::start));
     }
 
     /**

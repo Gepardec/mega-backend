@@ -39,11 +39,10 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 
 This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture** with DDD-inspired domain isolation. The main package is `com.gepardec.mega`.
 
-### Layer structure (strict dependency direction: rest → service → db, domain is isolated)
+### Layer structure (strict dependency direction: rest → service → db)
 
 | Package | Role |
 |---|---|
-| `domain/` | Pure domain models and calculations — **no dependencies on other application packages** |
 | `db/` | JPA entities (Hibernate Panache), repositories, entity↔domain mappers |
 | `service/` | Business logic — interfaces in `api/`, implementations in `impl/` |
 | `rest/` | REST resources — interfaces in `api/`, implementations in `impl/`, DTOs in `model/` |
@@ -53,9 +52,8 @@ This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture
 | `notification/` | Email notifications via Gmail API/SMTP |
 
 ### Key architectural rules (conventions — no longer enforced by a test)
-1. **Domain isolation** — `domain..` must not depend on any other application package
-2. **No REST→Repository** — REST classes must use the service layer, not repositories directly
-3. **Entity naming** — all JPA entities in `db/` must have the `Entity` suffix
+1. **No REST→Repository** — REST classes must use the service layer, not repositories directly
+2. **Entity naming** — all JPA entities in `db/` must have the `Entity` suffix
 
 ### Persistence
 - Hibernate ORM with **Quarkus Panache** — repositories extend `PanacheRepository<T>`
@@ -76,7 +74,7 @@ This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture
 - **Keycloak/OIDC** — authentication (`application/configuration/` holds all OAuth config)
 
 ### Caching
-Caffeine cache configured for employees, projects, and project entries (see `application.yaml`).
+Caffeine cache configured for the ZEP and Personio liveness checks (see `application.yaml`).
 
 ## Mapping
 

@@ -8,6 +8,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
@@ -16,6 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatException;
+import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -38,16 +40,9 @@ class RegularWorkingTimesServiceTest {
     @Test
     void getRegularWorkingTimesByUsername_receiveValidWorkingTime_then_returnValidZepWorkingTime() {
 
-        ZepRegularWorkingTimes regularWorkingTimes = ZepRegularWorkingTimes.builder()
-                .startDate(null)
-                .monday(8.0)
-                .tuesday(8.0)
-                .wednesday(8.0)
-                .thursday(8.0)
-                .friday(6.5)
-                .saturday(null)
-                .sunday(null)
-                .build();
+        ZepRegularWorkingTimes regularWorkingTimes = Instancio.of(ZepRegularWorkingTimes.class)
+                .set(field(ZepRegularWorkingTimes::thursday), 8.0)
+                .create();
 
         List<ZepRegularWorkingTimes> regularWorkingTimesList = new ArrayList<>();
         regularWorkingTimesList.add(regularWorkingTimes);

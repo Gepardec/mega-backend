@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,50 +24,6 @@ class EmploymentPeriodsTest {
 
         assertThat(fromSource).isEqualTo(fromPersistence);
         assertThat(fromSource.employmentPeriods()).containsExactly(early, late);
-    }
-
-    @Nested
-    @DisplayName("Tests for latest() method")
-    class Latest {
-
-        @Test
-        void latest_WhenGivenMultipleEmploymentPeriods_ThenShouldReturnLatestByStartDate() {
-            EmploymentPeriods employmentPeriods = new EmploymentPeriods(
-                    List.of(
-                            new EmploymentPeriod(LocalDate.of(2023, 1, 1), LocalDate.of(2023, 6, 30)),
-                            new EmploymentPeriod(LocalDate.of(2023, 7, 1), null)
-                    )
-            );
-
-            assertThat(employmentPeriods.latest())
-                    .isPresent()
-                    .hasValueSatisfying(period -> {
-                        assertThat(period.start()).isEqualTo(LocalDate.of(2023, 7, 1));
-                        assertThat(period.end()).isNull();
-                    });
-        }
-
-        @Test
-        void latest_WhenGivenEmptyList_ThenShouldReturnEmptyOptional() {
-            EmploymentPeriods employmentPeriods = new EmploymentPeriods(Collections.emptyList());
-
-            assertThat(employmentPeriods.latest()).isEmpty();
-        }
-
-        @Test
-        void latest_WhenAllPeriodsHaveSameStartDate_ThenShouldReturnAny() {
-            LocalDate sameStartDate = LocalDate.of(2023, 1, 1);
-            EmploymentPeriods employmentPeriods = new EmploymentPeriods(
-                    List.of(
-                            new EmploymentPeriod(sameStartDate, LocalDate.of(2023, 6, 30)),
-                            new EmploymentPeriod(sameStartDate, null)
-                    )
-            );
-
-            assertThat(employmentPeriods.latest())
-                    .isPresent()
-                    .hasValueSatisfying(period -> assertThat(period.start()).isEqualTo(sameStartDate));
-        }
     }
 
     @Nested

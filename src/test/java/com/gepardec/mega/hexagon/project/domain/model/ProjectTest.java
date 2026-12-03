@@ -314,17 +314,7 @@ class ProjectTest {
         assertThat(updated.leistungsnachweisEnabled()).isFalse();
     }
 
-    // --- 1.5 isLedBy / isLeistungsnachweisConfigurableFrom ---
-
-    @Test
-    void isLedBy_leadAndNonLead() {
-        UserId leadId = UserId.of(UUID.randomUUID());
-        UserId otherId = UserId.of(UUID.randomUUID());
-        Project project = Project.create(ProjectId.generate(), billableProfile(1, "X")).withLeads(Set.of(leadId));
-
-        assertThat(project.isLedBy(leadId)).isTrue();
-        assertThat(project.isLedBy(otherId)).isFalse();
-    }
+    // --- 1.5 isLeistungsnachweisConfigurableFrom ---
 
     @Test
     void isLeistungsnachweisConfigurableFrom_nonBillable_isFalse() {

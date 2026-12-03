@@ -48,8 +48,7 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
                 new EmploymentPeriod(LocalDate.of(2026, 5, 6), null)));
         when(userRepository.findById(id)).thenReturn(Optional.of(user));
         when(regularWorkingTimesService.getRegularWorkingTimesByUsername(username.value())).thenReturn(List.of(
-                ZepRegularWorkingTimes.builder().monday(8d).tuesday(0d).wednesday(8d)
-                        .thursday(8d).friday(8d).saturday(0d).sunday(0d).build()));
+                new ZepRegularWorkingTimes(null, 8d, 0d, 8d, 8d, 8d, 0d, 0d)));
 
         assertThat(adapter.expectedWorkingDays(id, YearMonth.of(2026, 5)))
                 .allMatch(date -> !date.isBefore(LocalDate.of(2026, 5, 6)))
@@ -59,7 +58,7 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
     @Test
     void expectedWorkingDays_noActiveEmploymentReturnsEmptySet() {
         UserId id = UserId.of(Instancio.create(UUID.class));
-        User user = user(id, Instancio.create(ZepUsername.class), EmploymentPeriods.empty());
+        User user = user(id, Instancio.create(ZepUsername.class), new EmploymentPeriods(List.of()));
         when(userRepository.findById(id)).thenReturn(Optional.of(user));
 
         assertThat(adapter.expectedWorkingDays(id, YearMonth.of(2026, 5))).isEmpty();
@@ -73,10 +72,8 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
                 new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)));
         when(userRepository.findById(id)).thenReturn(Optional.of(user));
         when(regularWorkingTimesService.getRegularWorkingTimesByUsername(username.value())).thenReturn(List.of(
-                ZepRegularWorkingTimes.builder().startDate(LocalDateTime.of(2020, 1, 1, 0, 0))
-                        .monday(8d).tuesday(8d).wednesday(8d).thursday(8d).friday(8d).build(),
-                ZepRegularWorkingTimes.builder().startDate(LocalDateTime.of(2026, 5, 15, 0, 0))
-                        .monday(0d).tuesday(0d).wednesday(0d).thursday(0d).friday(0d).build()));
+                new ZepRegularWorkingTimes(LocalDateTime.of(2020, 1, 1, 0, 0), 8d, 8d, 8d, 8d, 8d, null, null),
+                new ZepRegularWorkingTimes(LocalDateTime.of(2026, 5, 15, 0, 0), 0d, 0d, 0d, 0d, 0d, null, null)));
 
         assertThat(adapter.expectedWorkingDays(id, YearMonth.of(2026, 5))).isNotEmpty();
     }
@@ -85,9 +82,7 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
     void expectedWorkingDays_whenWorkingWeekdaysChangeMidMonth_thenUsesScheduleValidOnEachDay() {
         UserId id = givenUser(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null),
                 weekdays(LocalDateTime.of(2020, 1, 1, 0, 0), 8d),
-                ZepRegularWorkingTimes.builder().startDate(LocalDateTime.of(2026, 10, 16, 0, 0))
-                        .monday(8d).tuesday(8d).wednesday(8d).thursday(8d).friday(0d)
-                        .saturday(0d).sunday(0d).build());
+                new ZepRegularWorkingTimes(LocalDateTime.of(2026, 10, 16, 0, 0), 8d, 8d, 8d, 8d, 0d, 0d, 0d));
 
         Set<LocalDate> result = adapter.expectedWorkingDays(id, YearMonth.of(2026, 10));
 
@@ -185,9 +180,7 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
     }
 
     private static ZepRegularWorkingTimes weekdays(LocalDateTime start, double hours) {
-        return ZepRegularWorkingTimes.builder().startDate(start)
-                .monday(hours).tuesday(hours).wednesday(hours).thursday(hours).friday(hours)
-                .saturday(0d).sunday(0d).build();
+        return new ZepRegularWorkingTimes(start, hours, hours, hours, hours, hours, 0d, 0d);
     }
 
     private User user(UserId id, ZepUsername username, EmploymentPeriods employmentPeriods) {

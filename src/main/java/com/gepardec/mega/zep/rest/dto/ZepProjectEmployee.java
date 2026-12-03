@@ -20,10 +20,6 @@ public record ZepProjectEmployee(
         this(builder.username, builder.from, builder.to, builder.type);
     }
 
-    public static Builder builder() {
-        return Builder.aZepProjectEmployee();
-    }
-
     public boolean isActive(YearMonth payrollMonth) {
         LocalDate monthStart = payrollMonth.atDay(1);
         LocalDate monthEnd = payrollMonth.atEndOfMonth();
@@ -58,35 +54,5 @@ public record ZepProjectEmployee(
 
         @JsonProperty
         private ZepProjectEmployeeType type;
-
-        public static Builder aZepProjectEmployee() {
-            return new Builder();
-        }
-
-
-        public Builder username(String username) {
-            this.username = username;
-            return this;
-        }
-
-        public Builder from(LocalDateTime from) {
-            this.from = from;
-            return this;
-        }
-
-        public Builder to(LocalDateTime to) {
-            this.to = to;
-            return this;
-        }
-
-        public Builder type(ZepProjectEmployeeType type) {
-            this.type = type;
-            return this;
-        }
-
-        public ZepProjectEmployee build() {
-            return new ZepProjectEmployee(this);
-        }
-
     }
 }

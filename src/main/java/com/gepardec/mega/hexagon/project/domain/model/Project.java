@@ -61,10 +61,6 @@ public record Project(
         return startsBeforeMonthEnds && endsAfterMonthStarts;
     }
 
-    public boolean isLedBy(UserId userId) {
-        return leads.contains(userId);
-    }
-
     public boolean isLeistungsnachweisConfigurableFrom(YearMonth month) {
         return billable && (endDate == null || !endDate.isBefore(month.atDay(1)));
     }

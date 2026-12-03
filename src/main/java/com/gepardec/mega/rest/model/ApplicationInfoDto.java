@@ -20,8 +20,6 @@ public final class ApplicationInfoDto {
     @JsonFormat(pattern = DateTimeConstants.DATE_TIME_PATTERN)
     private final LocalDateTime buildDate;
 
-    private final Integer buildNumber;
-
     private final String commit;
 
     private final String branch;
@@ -35,7 +33,6 @@ public final class ApplicationInfoDto {
     private ApplicationInfoDto(Builder builder) {
         this.version = builder.version;
         this.buildDate = builder.buildDate;
-        this.buildNumber = builder.buildNumber;
         this.commit = builder.commit;
         this.branch = builder.branch;
         this.startedAt = builder.startedAt;
@@ -48,10 +45,6 @@ public final class ApplicationInfoDto {
 
     public LocalDateTime getBuildDate() {
         return buildDate;
-    }
-
-    public Integer getBuildNumber() {
-        return buildNumber;
     }
 
     public String getCommit() {
@@ -83,19 +76,18 @@ public final class ApplicationInfoDto {
             return false;
         }
         ApplicationInfoDto that = (ApplicationInfoDto) o;
-        return Objects.equals(version, that.version) && Objects.equals(buildDate, that.buildDate) && Objects.equals(buildNumber, that.buildNumber) && Objects.equals(commit, that.commit) && Objects.equals(branch, that.branch) && Objects.equals(startedAt, that.startedAt) && Objects.equals(upTime, that.upTime);
+        return Objects.equals(version, that.version) && Objects.equals(buildDate, that.buildDate) && Objects.equals(commit, that.commit) && Objects.equals(branch, that.branch) && Objects.equals(startedAt, that.startedAt) && Objects.equals(upTime, that.upTime);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(version, buildDate, buildNumber, commit, branch, startedAt, upTime);
+        return Objects.hash(version, buildDate, commit, branch, startedAt, upTime);
     }
 
     @JsonPOJOBuilder(withPrefix = "")
     public static final class Builder {
         private String version;
         private LocalDateTime buildDate;
-        private Integer buildNumber;
         private String commit;
         private String branch;
         private LocalDateTime startedAt;
@@ -115,11 +107,6 @@ public final class ApplicationInfoDto {
 
         public Builder buildDate(LocalDateTime buildDate) {
             this.buildDate = buildDate;
-            return this;
-        }
-
-        public Builder buildNumber(Integer buildNumber) {
-            this.buildNumber = buildNumber;
             return this;
         }
 

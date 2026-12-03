@@ -57,20 +57,6 @@ class MonthEndTaskTest {
     }
 
     @Test
-    void create_shouldDeriveCompletionPolicyFromTaskType() {
-        MonthEndTask task = MonthEndTask.create(
-                MonthEndTaskId.generate(),
-                month,
-                MonthEndTaskType.EMPLOYEE_TIME_CHECK,
-                projectId,
-                employeeId,
-                Set.of(employeeId)
-        );
-
-        assertThat(task.completionPolicy()).isEqualTo(MonthEndCompletionPolicy.INDIVIDUAL_ACTOR);
-    }
-
-    @Test
     void create_shouldRejectEmployeeTimeCheckWithMultipleEligibleActors() {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> MonthEndTask.create(
                 MonthEndTaskId.generate(),
@@ -128,7 +114,6 @@ class MonthEndTaskTest {
 
         assertThat(task.subjectEmployeeId()).isEqualTo(employeeId);
         assertThat(task.eligibleActorIds()).containsExactlyInAnyOrder(leadA, leadB);
-        assertThat(task.completionPolicy()).isEqualTo(MonthEndCompletionPolicy.ANY_ELIGIBLE_ACTOR);
     }
 
     @Test

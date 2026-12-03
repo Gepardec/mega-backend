@@ -59,6 +59,6 @@ class WorkTimeProjectTaskZepAdapterTest {
     }
 
     private static ZepProjectTask zepTask(int id, String name, int projectId) {
-        return ZepProjectTask.builder().id(id).name(name).projectId(projectId).build();
+        return new ZepProjectTask(id, name, projectId);
     }
 }

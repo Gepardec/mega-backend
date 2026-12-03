@@ -11,26 +11,9 @@ public record ZepBillingType(Integer id) {
         this(builder.id);
     }
 
-    public static Builder builder() {
-        return Builder.aBillingType();
-    }
-
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Builder {
         @JsonProperty
         private Integer id;
-
-        public Builder id(Integer id) {
-            this.id = id;
-            return this;
-        }
-
-        public ZepBillingType build() {
-            return new ZepBillingType(this);
-        }
-
-        public static Builder aBillingType() {
-            return new Builder();
-        }
     }
 }

@@ -21,22 +21,8 @@ public record EmploymentPeriods(List<EmploymentPeriod> employmentPeriods) {
                 .toList();
     }
 
-    public static EmploymentPeriods empty() {
-        return new EmploymentPeriods(List.of());
-    }
-
     public EmploymentPeriods(EmploymentPeriod employmentPeriod) {
         this(List.of(employmentPeriod));
-    }
-
-    /**
-     * Returns the latest employment period based on the start date.
-     * If no employment periods exist, returns an empty Optional.
-     *
-     * @return Optional containing the latest employment period or empty if none exist
-     */
-    public Optional<EmploymentPeriod> latest() {
-        return employmentPeriods.stream().max(Comparator.comparing(EmploymentPeriod::start));
     }
 
     /**

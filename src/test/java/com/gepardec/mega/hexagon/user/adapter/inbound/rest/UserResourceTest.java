@@ -139,7 +139,7 @@ class UserResourceTest {
                 FullName.of("Test", "Coordinator"),
                 ZepUsername.of("coordinator"),
                 null,
-                EmploymentPeriods.empty(),
+                new EmploymentPeriods(List.of()),
                 Set.of(Role.EMPLOYEE, Role.PROJECT_COORDINATOR),
                 null
         );
@@ -517,7 +517,7 @@ class UserResourceTest {
                 FullName.of("Test", "User"),
                 ZepUsername.of(username),
                 personioId == null ? null : PersonioId.of(personioId),
-                EmploymentPeriods.empty(),
+                new EmploymentPeriods(List.of()),
                 Set.of(Role.EMPLOYEE),
                 releaseDate
         );

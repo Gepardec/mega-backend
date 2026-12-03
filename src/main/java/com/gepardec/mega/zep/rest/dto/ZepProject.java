@@ -15,10 +15,6 @@ public record ZepProject(
         String customerId
 ) {
 
-    public static Builder builder() {
-        return Builder.aZepProject();
-    }
-
     @JsonCreator
     public ZepProject(Builder builder) {
         this(
@@ -50,44 +46,6 @@ public record ZepProject(
         private String customerId;
 
         private Builder() {
-        }
-
-        public static Builder aZepProject() {
-            return new Builder();
-        }
-
-        public Builder id(Integer id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder name(String name) {
-            this.name = name;
-            return this;
-        }
-
-        public Builder startDate(LocalDateTime startDate) {
-            this.startDate = startDate;
-            return this;
-        }
-
-        public Builder endDate(LocalDateTime endDate) {
-            this.endDate = endDate;
-            return this;
-        }
-
-        public Builder billingType(ZepBillingType billingType) {
-            this.billingType = billingType;
-            return this;
-        }
-
-        public Builder customerId(String customerId) {
-            this.customerId = customerId;
-            return this;
-        }
-
-        public ZepProject build() {
-            return new ZepProject(this);
         }
     }
 }

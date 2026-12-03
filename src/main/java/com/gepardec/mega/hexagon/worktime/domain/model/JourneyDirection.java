@@ -18,8 +18,4 @@ public enum JourneyDirection {
         String normalized = direction == null || direction.isBlank() ? TO.direction : direction;
         return Arrays.stream(values()).filter(value -> value.direction.equalsIgnoreCase(normalized)).findFirst();
     }
-
-    public String getDirection() {
-        return direction;
-    }
 }

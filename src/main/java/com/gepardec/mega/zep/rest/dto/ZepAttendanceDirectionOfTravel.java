@@ -16,8 +16,6 @@ public record ZepAttendanceDirectionOfTravel(
         );
     }
 
-    public static Builder builder() {return Builder.aZepAttendanceDirectionOfTravel();}
-
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Builder {
         @JsonProperty("id")
@@ -25,19 +23,5 @@ public record ZepAttendanceDirectionOfTravel(
 
         @JsonProperty("name")
         String name;
-
-        public Builder id(String id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder name(String name) {
-            this.name = name;
-            return this;
-        }
-
-        public ZepAttendanceDirectionOfTravel build() {return new ZepAttendanceDirectionOfTravel(this);}
-
-        public static Builder aZepAttendanceDirectionOfTravel() {return new Builder();}
     }
 }

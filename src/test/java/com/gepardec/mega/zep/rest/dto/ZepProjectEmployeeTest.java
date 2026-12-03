@@ -1,5 +1,6 @@
 package com.gepardec.mega.zep.rest.dto;
 
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -10,6 +11,7 @@ import java.time.YearMonth;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 
 class ZepProjectEmployeeTest {
 
@@ -17,11 +19,7 @@ class ZepProjectEmployeeTest {
     void isActive_whenBothFromAndToAreNull_thenReturnsTrue() {
         // Given
         YearMonth payrollMonth = YearMonth.of(2026, 1);
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(null)
-                .to(null)
-                .build();
+        ZepProjectEmployee employee = employee(null, null);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -37,11 +35,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2025, 12, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 2, 28, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -57,11 +51,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 12, 31, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -77,11 +67,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2025, 1, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 1, 31, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -96,11 +82,7 @@ class ZepProjectEmployeeTest {
         YearMonth payrollMonth = YearMonth.of(2026, 1);
         LocalDateTime from = LocalDateTime.of(2025, 12, 1, 0, 0);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(null)
-                .build();
+        ZepProjectEmployee employee = employee(from, null);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -116,11 +98,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2026, 2, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 12, 31, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -136,11 +114,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2025, 10, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2025, 12, 31, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -156,11 +130,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2025, 12, 15, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 1, 1, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -176,11 +146,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2026, 1, 31, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 2, 28, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -196,11 +162,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2026, 1, 10, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 1, 20, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -216,11 +178,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2024, 1, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2024, 2, 29, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -236,11 +194,7 @@ class ZepProjectEmployeeTest {
         LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
         LocalDateTime to = LocalDateTime.of(2026, 2, 28, 23, 59);
 
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -253,11 +207,7 @@ class ZepProjectEmployeeTest {
     @MethodSource("provideBoundaryTestCases")
     void isActive_boundaryConditions(LocalDateTime from, LocalDateTime to, YearMonth payrollMonth, boolean expected) {
         // Given
-        ZepProjectEmployee employee = ZepProjectEmployee.builder()
-                .username("testuser")
-                .from(from)
-                .to(to)
-                .build();
+        ZepProjectEmployee employee = employee(from, to);
 
         // When
         boolean result = employee.isActive(payrollMonth);
@@ -327,5 +277,12 @@ class ZepProjectEmployeeTest {
                         true
                 )
         );
+    }
+
+    private static ZepProjectEmployee employee(LocalDateTime from, LocalDateTime to) {
+        return Instancio.of(ZepProjectEmployee.class)
+                .set(field(ZepProjectEmployee::from), from)
+                .set(field(ZepProjectEmployee::to), to)
+                .create();
     }
 }

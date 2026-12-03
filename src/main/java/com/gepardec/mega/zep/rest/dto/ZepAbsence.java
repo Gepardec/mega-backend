@@ -1,6 +1,5 @@
 package com.gepardec.mega.zep.rest.dto;
 
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -25,11 +24,6 @@ public record ZepAbsence (
              builder.absenceReason);
     }
 
-    public static Builder builder () {
-        return Builder.aZepAbsence();
-    }
-
-
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Builder {
 
@@ -49,50 +43,5 @@ public record ZepAbsence (
         private boolean approved;
         @JsonProperty("absence_reason_id")
         private String absenceReason;
-
-        public Builder id(Integer id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder employeeId(String employeeId) {
-            this.employeeId = employeeId;
-            return this;
-        }
-
-        public Builder type(String type) {
-            this.type = type;
-            return this;
-        }
-
-        public Builder startDate(LocalDate startDate) {
-            this.startDate = startDate;
-            return this;
-        }
-
-        public Builder endDate(LocalDate endDate) {
-            this.endDate = endDate;
-            return this;
-        }
-
-
-        public Builder approved(boolean approved) {
-            this.approved = approved;
-            return this;
-        }
-
-        public Builder absenceReason(String absenceReason) {
-            this.absenceReason = absenceReason;
-            return this;
-        }
-
-        public static Builder aZepAbsence() {
-            return new Builder();
-        }
-
-        public ZepAbsence build() {
-            return new ZepAbsence(this);
-        }
     }
-
 }

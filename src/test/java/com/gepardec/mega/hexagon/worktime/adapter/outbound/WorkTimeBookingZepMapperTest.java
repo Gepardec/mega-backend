@@ -10,6 +10,8 @@ import com.gepardec.mega.zep.ZepServiceException;
 import com.gepardec.mega.zep.rest.dto.ZepAttendance;
 import com.gepardec.mega.zep.rest.dto.ZepAttendanceDirectionOfTravel;
 import org.assertj.core.api.ThrowableAssert;
+import org.instancio.Instancio;
+import org.instancio.InstancioApi;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
@@ -18,18 +20,21 @@ import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.instancio.Select.field;
 
 class WorkTimeBookingZepMapperTest {
     private final WorkTimeBookingZepMapper mapper = Mappers.getMapper(WorkTimeBookingZepMapper.class);
 
     @Test
     void toDomain_mapsProjectBooking() {
-        var booking = (ProjectBooking) mapper.toDomain(base()
-                .activity("BEARBEITEN")
-                .workLocation("A")
-                .workLocationIsProjectRelevant(true)
-                .projectTaskId(233)
-                .build());
+        var booking = (ProjectBooking) mapper.toDomain(projectAttendance()
+                .set(field(ZepAttendance::date), LocalDate.of(2026, 5, 4))
+                .set(field(ZepAttendance::from), LocalTime.of(8, 0))
+                .set(field(ZepAttendance::to), LocalTime.of(9, 0))
+                .set(field(ZepAttendance::workLocation), "A")
+                .set(field(ZepAttendance::workLocationIsProjectRelevant), true)
+                .set(field(ZepAttendance::projectTaskId), 233)
+                .create());
 
         assertThat(booking.from()).isEqualTo(LocalDate.of(2026, 5, 4).atTime(8, 0));
         assertThat(booking.to()).isEqualTo(LocalDate.of(2026, 5, 4).atTime(9, 0));
@@ -41,7 +46,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_mapsJourneyAndDefaultsOptionalValues() {
-        var booking = mapper.toDomain(base().activity("REISEN").vehicle("Auto").build());
+        var booking = mapper.toDomain(journeyAttendance().set(field(ZepAttendance::workLocation), null).create());
+
         assertThat(booking).isInstanceOf(JourneyBooking.class);
         assertThat(((JourneyBooking) booking).direction()).isEqualTo(JourneyDirection.TO);
         assertThat(((JourneyBooking) booking).vehicle()).isEqualTo(Vehicle.CAR_ACTIVE);
@@ -50,15 +56,20 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_mapsExplicitJourneyDirection() {
-        var booking = (JourneyBooking) mapper.toDomain(base().activity("REISEN").vehicle("Auto")
-                .directionOfTravel(new ZepAttendanceDirectionOfTravel("2", "Back")).build());
+        var booking = (JourneyBooking) mapper.toDomain(journeyAttendance()
+                .set(field(ZepAttendance::directionOfTravel), new ZepAttendanceDirectionOfTravel("2", "Back"))
+                .create());
+
         assertThat(booking.direction()).isEqualTo(JourneyDirection.BACK);
     }
 
     @Test
     void toDomain_mapsBookingEndingAtMidnightToStartOfNextDay() {
-        var booking = mapper.toDomain(base().activity("BEARBEITEN").projectTaskId(233)
-                .from(LocalTime.of(18, 0)).to(LocalTime.MIDNIGHT).build());
+        var booking = mapper.toDomain(projectAttendance()
+                .set(field(ZepAttendance::date), LocalDate.of(2026, 5, 4))
+                .set(field(ZepAttendance::from), LocalTime.of(18, 0))
+                .set(field(ZepAttendance::to), LocalTime.MIDNIGHT)
+                .create());
 
         assertThat(booking.to()).isEqualTo(LocalDate.of(2026, 5, 5).atStartOfDay());
         assertThat(booking.date()).isEqualTo(LocalDate.of(2026, 5, 4));
@@ -67,10 +78,10 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_carriesOverBillableFlagAndNote() {
-        var project = mapper.toDomain(base().activity("BEARBEITEN").projectTaskId(233)
-                .billable(true).note("Intern - JFX").build());
-        var journey = mapper.toDomain(base().activity("REISEN").vehicle("Auto")
-                .billable(true).note("Intern - JFX").build());
+        var project = mapper.toDomain(projectAttendance()
+                .set(field(ZepAttendance::billable), true).set(field(ZepAttendance::note), "Intern - JFX").create());
+        var journey = mapper.toDomain(journeyAttendance()
+                .set(field(ZepAttendance::billable), true).set(field(ZepAttendance::note), "Intern - JFX").create());
 
         assertThat(project.billable()).isTrue();
         assertThat(project.note()).isEqualTo("Intern - JFX");
@@ -80,8 +91,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_treatsMissingBillableFlagAsNotBillable() {
-        var project = mapper.toDomain(base().activity("BEARBEITEN").projectTaskId(233).build());
-        var journey = mapper.toDomain(base().activity("REISEN").vehicle("Auto").build());
+        var project = mapper.toDomain(projectAttendance().set(field(ZepAttendance::billable), null).create());
+        var journey = mapper.toDomain(journeyAttendance().set(field(ZepAttendance::billable), null).create());
 
         assertThat(project.billable()).isFalse();
         assertThat(journey.billable()).isFalse();
@@ -89,8 +100,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_yieldsBookingWithoutNoteWhenNoteIsMissing() {
-        var project = mapper.toDomain(base().activity("BEARBEITEN").projectTaskId(233).build());
-        var journey = mapper.toDomain(base().activity("REISEN").vehicle("Auto").build());
+        var project = mapper.toDomain(projectAttendance().set(field(ZepAttendance::note), null).create());
+        var journey = mapper.toDomain(journeyAttendance().set(field(ZepAttendance::note), null).create());
 
         assertThat(project.note()).isNull();
         assertThat(journey.note()).isNull();
@@ -98,8 +109,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_carriesOverProjectIdAsProjectReference() {
-        var project = mapper.toDomain(base().activity("BEARBEITEN").projectTaskId(233).projectId(42).build());
-        var journey = mapper.toDomain(base().activity("REISEN").vehicle("Auto").projectId(42).build());
+        var project = mapper.toDomain(projectAttendance().set(field(ZepAttendance::projectId), 42).create());
+        var journey = mapper.toDomain(journeyAttendance().set(field(ZepAttendance::projectId), 42).create());
 
         assertThat(project.projectZepId()).isEqualTo(42);
         assertThat(journey.projectZepId()).isEqualTo(42);
@@ -107,8 +118,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_yieldsBookingWithoutProjectReferenceWhenProjectIdIsMissing() {
-        var project = mapper.toDomain(base().activity("BEARBEITEN").projectTaskId(233).build());
-        var journey = mapper.toDomain(base().activity("REISEN").vehicle("Auto").build());
+        var project = mapper.toDomain(projectAttendance().set(field(ZepAttendance::projectId), null).create());
+        var journey = mapper.toDomain(journeyAttendance().set(field(ZepAttendance::projectId), null).create());
 
         assertThat(project.projectZepId()).isNull();
         assertThat(journey.projectZepId()).isNull();
@@ -116,8 +127,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_carriesOverStartAndDestinationUnchanged() {
-        var journey = (JourneyBooking) mapper.toDomain(base().activity("REISEN").vehicle("Auto")
-                .start("Wien Hbf").destination("Linz").build());
+        var journey = (JourneyBooking) mapper.toDomain(journeyAttendance()
+                .set(field(ZepAttendance::start), "Wien Hbf").set(field(ZepAttendance::destination), "Linz").create());
 
         assertThat(journey.start()).isEqualTo("Wien Hbf");
         assertThat(journey.destination()).isEqualTo("Linz");
@@ -125,7 +136,8 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_yieldsJourneyWithoutStartAndDestinationWhenMissing() {
-        var journey = (JourneyBooking) mapper.toDomain(base().activity("REISEN").vehicle("Auto").build());
+        var journey = (JourneyBooking) mapper.toDomain(journeyAttendance()
+                .set(field(ZepAttendance::start), null).set(field(ZepAttendance::destination), null).create());
 
         assertThat(journey.start()).isNull();
         assertThat(journey.destination()).isNull();
@@ -133,17 +145,23 @@ class WorkTimeBookingZepMapperTest {
 
     @Test
     void toDomain_rejectsUnknownRequiredValues() {
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> mapper.toDomain(base().activity("UNKNOWN").build());
-        assertThatThrownBy(throwingCallable)
-                .isInstanceOf(ZepServiceException.class);
+        ThrowableAssert.ThrowingCallable unknownActivity = () -> mapper.toDomain(projectAttendance().set(field(ZepAttendance::activity), "UNKNOWN").create());
+        assertThatThrownBy(unknownActivity).isInstanceOf(ZepServiceException.class);
 
-        ThrowableAssert.ThrowingCallable throwingCallable1 = () -> mapper.toDomain(base().activity("REISEN").vehicle("bike").build());
-        assertThatThrownBy(throwingCallable1)
-                .isInstanceOf(ZepServiceException.class);
+        ThrowableAssert.ThrowingCallable unknownVehicle = () -> mapper.toDomain(journeyAttendance().set(field(ZepAttendance::vehicle), "bike").create());
+        assertThatThrownBy(unknownVehicle).isInstanceOf(ZepServiceException.class);
     }
 
-    private ZepAttendance.Builder base() {
-        return ZepAttendance.builder().date(LocalDate.of(2026, 5, 4))
-                .from(LocalTime.of(8, 0)).to(LocalTime.of(9, 0));
+    private InstancioApi<ZepAttendance> projectAttendance() {
+        return Instancio.of(ZepAttendance.class)
+                .set(field(ZepAttendance::activity), "BEARBEITEN");
+    }
+
+    // a random direction id is rejected by the mapping, so journeys default to "no direction"
+    private InstancioApi<ZepAttendance> journeyAttendance() {
+        return Instancio.of(ZepAttendance.class)
+                .set(field(ZepAttendance::activity), "REISEN")
+                .set(field(ZepAttendance::vehicle), "Auto")
+                .set(field(ZepAttendance::directionOfTravel), null);
     }
 }

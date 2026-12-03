@@ -2,7 +2,6 @@ package com.gepardec.mega.zep.rest.service;
 
 import com.gepardec.mega.zep.rest.client.ZepProjectRestClient;
 import com.gepardec.mega.zep.rest.dto.ZepProject;
-import com.gepardec.mega.zep.rest.dto.ZepProjectDetail;
 import com.gepardec.mega.zep.rest.dto.ZepProjectEmployee;
 import com.gepardec.mega.zep.rest.dto.ZepProjectTask;
 import com.gepardec.mega.zep.rest.dto.ZepResponse;
@@ -17,7 +16,6 @@ import org.slf4j.Logger;
 
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @ApplicationScoped
@@ -41,48 +39,6 @@ public class ProjectService {
                 .collect().asList()
                 .await().indefinitely();
     }
-
-    public List<ZepProject> getProjectsForMonthYear(YearMonth payrollMonth) {
-        String startDate = payrollMonth.atDay(1).toString();
-        String endDate = payrollMonth.atEndOfMonth().toString();
-
-        return Multi.createBy().repeating()
-                .uni(AtomicInteger::new, page ->
-                        zepProjectRestClient.getProjectByStartEnd(startDate, endDate, page.incrementAndGet())
-                                .onFailure().invoke(ex -> logger.warn("Error retrieving projects from ZEP", ex))
-                )
-                .whilst(ZepResponse::hasNext)
-                .map(ZepResponse::data)
-                .onItem().<ZepProject>disjoint()
-                .collect().asList()
-                .await().indefinitely();
-    }
-
-
-    public Optional<ZepProject> getProjectByName(String name, YearMonth payrollMonth) {
-        String startDate = payrollMonth.atDay(1).toString();
-        String endDate = payrollMonth.atEndOfMonth().toString();
-
-        if (name == null) {
-            return Optional.empty();
-        }
-
-        return zepProjectRestClient.getProjectByName(startDate, endDate, name)
-                .onFailure().invoke(e -> logger.warn("Error retrieving project", e))
-                .map(ZepResponse::data)
-                .map(d -> Optional.ofNullable(d.getFirst()))
-                .onItem().ifNull().continueWith(Optional::empty)
-                .await().indefinitely();
-    }
-
-    public Optional<ZepProjectDetail> getProjectById(int projectId) {
-        return zepProjectRestClient.getProjectById(projectId)
-                .onFailure().invoke(e -> logger.warn("Error retrieving project", e))
-                .map(response -> Optional.ofNullable(response.data()))
-                .onItem().ifNull().continueWith(Optional::empty)
-                .await().indefinitely();
-    }
-
 
     public List<ZepProjectTask> getProjectTasks(int projectId, String search) {
         return Multi.createBy().repeating()

@@ -20,9 +20,6 @@ public record ZepReceipt(
         String attachmentFileName
 
 ) {
-    public static Builder builder() {
-        return Builder.aZepReceipt();
-    }
 
     @JsonCreator
     public ZepReceipt(Builder builder) {
@@ -66,55 +63,6 @@ public record ZepReceipt(
 
         private Builder() {
         }
-
-        public static Builder aZepReceipt() {
-            return new Builder();
-        }
-
-        public Builder id(Integer id) {
-            this.id = id;
-            return this;
-        }
-
-        public Builder employeeId(String employeeId) {
-            this.employeeId = employeeId;
-            return this;
-        }
-
-        public Builder receiptDate(LocalDate receiptDate) {
-            this.receiptDate = receiptDate;
-            return this;
-        }
-
-        public Builder bruttoValue(Double bruttoValue) {
-            this.bruttoValue = bruttoValue;
-            return this;
-        }
-
-        public Builder projectId(int projectId) {
-            this.projectId = projectId;
-            return this;
-        }
-
-        public Builder paymentMethodType(String paymentMethodTypeName) {
-            this.paymentMethodType = ZepPaymentMethodType.getByName(paymentMethodTypeName).orElse(null);
-            return this;
-        }
-
-        public Builder receiptTypeName(String receiptTypeName) {
-            this.receiptTypeName = receiptTypeName;
-            return this;
-        }
-
-        public Builder attachmentFileName(String attachmentFileName) {
-            this.attachmentFileName = attachmentFileName;
-            return this;
-        }
-
-        public ZepReceipt build() {
-            return new ZepReceipt(this);
-        }
-
     }
 }
 

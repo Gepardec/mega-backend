@@ -5,9 +5,12 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.zep.rest.dto.ZepPaymentMethodType;
 import com.gepardec.mega.zep.rest.dto.ZepReceipt;
 import com.gepardec.mega.zep.rest.dto.ZepReceiptAttachment;
 import com.gepardec.mega.zep.rest.service.ReceiptService;
+import org.instancio.Instancio;
+import org.instancio.InstancioApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
@@ -45,10 +49,10 @@ class ExpenseReceiptZepAdapterTest {
     @Test
     void fetchReceipts_whenReceiptsOfOtherEmployeesOrMonthsOrUndated_thenDropped() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
-                receipt(1, "ada", LocalDate.of(2026, 10, 5), "privat", null),
-                receipt(2, "bob", LocalDate.of(2026, 10, 5), "privat", null),
-                receipt(3, "ada", LocalDate.of(2026, 9, 30), "privat", null),
-                receipt(4, "ada", null, "privat", null)));
+                receiptOfAdaInMonth().create(),
+                receiptOfAdaInMonth().set(field(ZepReceipt::employeeId), "bob").create(),
+                receiptOfAdaInMonth().set(field(ZepReceipt::receiptDate), LocalDate.of(2026, 9, 30)).create(),
+                receiptOfAdaInMonth().set(field(ZepReceipt::receiptDate), null).create()));
 
         List<Receipt> receipts = adapter.fetchReceipts(ZEP_USERNAME, MONTH);
 
@@ -58,7 +62,10 @@ class ExpenseReceiptZepAdapterTest {
     @Test
     void fetchReceipts_whenNoFilename_thenNoAttachmentWithoutAskingZep() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
-                receipt(1, "ada", LocalDate.of(2026, 10, 5), "privat", "")));
+                receiptOfAdaInMonth()
+                        .set(field(ZepReceipt::paymentMethodType), ZepPaymentMethodType.PRIVATE)
+                        .set(field(ZepReceipt::attachmentFileName), "")
+                        .create()));
 
         List<Receipt> receipts = adapter.fetchReceipts(ZEP_USERNAME, MONTH);
 
@@ -69,8 +76,8 @@ class ExpenseReceiptZepAdapterTest {
     @Test
     void fetchReceipts_whenAttachmentResponseEmpty_thenNoAttachment() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
-                receipt(1, "ada", LocalDate.of(2026, 10, 5), "privat", "beleg.pdf"),
-                receipt(2, "ada", LocalDate.of(2026, 10, 6), "privat", "beleg2.pdf")));
+                receiptOfAdaInMonth().set(field(ZepReceipt::id), 1).set(field(ZepReceipt::attachmentFileName), "beleg.pdf").create(),
+                receiptOfAdaInMonth().set(field(ZepReceipt::id), 2).set(field(ZepReceipt::attachmentFileName), "beleg2.pdf").create()));
         when(receiptService.getAttachmentByReceiptId(1, "beleg.pdf")).thenReturn(Optional.empty());
         when(receiptService.getAttachmentByReceiptId(2, "beleg2.pdf")).thenReturn(Optional.of(new ZepReceiptAttachment("")));
 
@@ -82,7 +89,11 @@ class ExpenseReceiptZepAdapterTest {
     @Test
     void fetchReceipts_whenAttachmentPresent_thenHasAttachment() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
-                receipt(1, "ada", LocalDate.of(2026, 10, 5), "Firma", "beleg.pdf")));
+                receiptOfAdaInMonth()
+                        .set(field(ZepReceipt::id), 1)
+                        .set(field(ZepReceipt::paymentMethodType), ZepPaymentMethodType.COMPANY)
+                        .set(field(ZepReceipt::attachmentFileName), "beleg.pdf")
+                        .create()));
         when(receiptService.getAttachmentByReceiptId(1, "beleg.pdf")).thenReturn(Optional.of(new ZepReceiptAttachment("JVBERi0=")));
 
         List<Receipt> receipts = adapter.fetchReceipts(ZEP_USERNAME, MONTH);
@@ -93,7 +104,7 @@ class ExpenseReceiptZepAdapterTest {
     @Test
     void fetchReceipts_whenPrivatePaymentMethod_thenPrivate() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
-                receipt(1, "ada", LocalDate.of(2026, 10, 5), "privat", null)));
+                receiptOfAdaInMonth().set(field(ZepReceipt::paymentMethodType), ZepPaymentMethodType.PRIVATE).create()));
 
         assertThat(adapter.fetchReceipts(ZEP_USERNAME, MONTH)).extracting(Receipt::paymentMethod)
                 .containsExactly(PaymentMethod.PRIVATE);
@@ -102,8 +113,8 @@ class ExpenseReceiptZepAdapterTest {
     @Test
     void fetchReceipts_whenCompanyOrMissingPaymentMethod_thenCompany() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
-                receipt(1, "ada", LocalDate.of(2026, 10, 5), "Firma", null),
-                receipt(2, "ada", LocalDate.of(2026, 10, 5), null, null)));
+                receiptOfAdaInMonth().set(field(ZepReceipt::paymentMethodType), ZepPaymentMethodType.COMPANY).create(),
+                receiptOfAdaInMonth().set(field(ZepReceipt::paymentMethodType), null).create()));
 
         assertThat(adapter.fetchReceipts(ZEP_USERNAME, MONTH)).extracting(Receipt::paymentMethod)
                 .containsExactly(PaymentMethod.COMPANY, PaymentMethod.COMPANY);
@@ -119,13 +130,10 @@ class ExpenseReceiptZepAdapterTest {
         assertThat(adapter.fetchReceipts(ZEP_USERNAME, MONTH)).containsExactly(new Receipt(PaymentMethod.COMPANY, false));
     }
 
-    private static ZepReceipt receipt(int id, String employee, LocalDate date, String paymentMethod, String filename) {
-        return ZepReceipt.builder()
-                .id(id)
-                .employeeId(employee)
-                .receiptDate(date)
-                .paymentMethodType(paymentMethod)
-                .attachmentFileName(filename)
-                .build();
+    // the adapter only keeps receipts of the requested employee within the requested month
+    private static InstancioApi<ZepReceipt> receiptOfAdaInMonth() {
+        return Instancio.of(ZepReceipt.class)
+                .set(field(ZepReceipt::employeeId), ZEP_USERNAME.value())
+                .set(field(ZepReceipt::receiptDate), MONTH.atDay(5));
     }
 }

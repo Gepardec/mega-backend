@@ -13,34 +13,11 @@ public record ZepEmploymentPeriod(LocalDateTime startDate, LocalDateTime endDate
         this(builder.startDate, builder.endDate);
     }
 
-    public static Builder builder() {
-        return Builder.aZepEmploymentPeriod();
-    }
-
-
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Builder {
         @JsonProperty("start_date")
         private LocalDateTime startDate;
         @JsonProperty("end_date")
         private LocalDateTime endDate;
-
-        public Builder startDate(LocalDateTime startDate) {
-            this.startDate = startDate;
-            return this;
-        }
-
-        public Builder endDate(LocalDateTime endDate) {
-            this.endDate = endDate;
-            return this;
-        }
-
-        public static Builder aZepEmploymentPeriod() {
-            return new Builder();
-        }
-
-        public ZepEmploymentPeriod build() {
-            return new ZepEmploymentPeriod(this);
-        }
     }
 }

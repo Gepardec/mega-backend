@@ -19,8 +19,6 @@ public interface MonthEndTaskRepository {
 
     boolean existsForSubjectEmployee(YearMonth month, ProjectId projectId, UserId subjectEmployeeId);
 
-    Optional<MonthEndTask> findProjectLeadReviewTask(YearMonth month, ProjectId projectId, UserId subjectEmployeeId);
-
     List<MonthEndTask> findTasks(YearMonth month, MonthEndScope scope);
 
     boolean existsTasks(YearMonth month, MonthEndScope scope);

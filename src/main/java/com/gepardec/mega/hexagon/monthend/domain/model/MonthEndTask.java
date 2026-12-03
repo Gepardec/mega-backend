@@ -97,10 +97,6 @@ public record MonthEndTask(
         );
     }
 
-    public MonthEndCompletionPolicy completionPolicy() {
-        return type.completionPolicy();
-    }
-
     public boolean isOpen() {
         return status == MonthEndTaskStatus.OPEN;
     }

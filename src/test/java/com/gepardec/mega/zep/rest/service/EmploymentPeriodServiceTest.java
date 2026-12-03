@@ -52,18 +52,9 @@ class EmploymentPeriodServiceTest {
 
     @Test
     void getEmploymentPeriod_thenReturnCorrectZepEmploymentPeriodObject() {
-        ZepEmploymentPeriod employmentPeriod1 = ZepEmploymentPeriod.builder()
-                .startDate(LocalDateTime.of(2017, 8, 7, 0, 0, 0))
-                .endDate(LocalDateTime.of(2017, 9, 8, 0, 0, 0))
-                .build();
-        ZepEmploymentPeriod employmentPeriod2 = ZepEmploymentPeriod.builder()
-                .startDate(LocalDateTime.of(2019, 1, 11, 0, 0, 0))
-                .endDate(LocalDateTime.of(2019, 12, 31, 0, 0, 0))
-                .build();
-        ZepEmploymentPeriod employmentPeriod3 = ZepEmploymentPeriod.builder()
-                .startDate(LocalDateTime.of(2020, 1, 1, 0, 0, 0))
-                .endDate(null)
-                .build();
+        ZepEmploymentPeriod employmentPeriod1 = new ZepEmploymentPeriod(LocalDateTime.of(2017, 8, 7, 0, 0, 0), LocalDateTime.of(2017, 9, 8, 0, 0, 0));
+        ZepEmploymentPeriod employmentPeriod2 = new ZepEmploymentPeriod(LocalDateTime.of(2019, 1, 11, 0, 0, 0), LocalDateTime.of(2019, 12, 31, 0, 0, 0));
+        ZepEmploymentPeriod employmentPeriod3 = new ZepEmploymentPeriod(LocalDateTime.of(2020, 1, 1, 0, 0, 0), null);
 
         var zepEmploymentPeriods = List.of(employmentPeriod1, employmentPeriod2, employmentPeriod3);
         var zepEmploymentPeriodsActual = employmentPeriodService.getZepEmploymentPeriodsByUsername("001-duser");

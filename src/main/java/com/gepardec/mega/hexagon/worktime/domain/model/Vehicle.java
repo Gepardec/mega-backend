@@ -21,10 +21,6 @@ public enum Vehicle {
         return Arrays.stream(values()).filter(vehicle -> vehicle.id.equals(normalized)).findFirst();
     }
 
-    public String getId() {
-        return id;
-    }
-
     public boolean isActiveTraveler() {
         return activeTraveler;
     }

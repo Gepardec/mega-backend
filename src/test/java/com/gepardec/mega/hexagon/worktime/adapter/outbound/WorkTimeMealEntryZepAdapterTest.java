@@ -3,6 +3,7 @@ package com.gepardec.mega.hexagon.worktime.adapter.outbound;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.zep.rest.dto.ZepMeal;
 import com.gepardec.mega.zep.rest.service.MealService;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,8 +38,8 @@ class WorkTimeMealEntryZepAdapterTest {
     @Test
     void fetchMealEntryDates_shouldMapEachEntryToItsDate() {
         when(mealService.getZepMealsByEmployeeNameForMonth("ada", MONTH)).thenReturn(List.of(
-                meal("2026-10-12T00:00:00Z", true, true, true),
-                meal("2026-10-14T00:00:00Z", true, false, false)
+                meal("2026-10-12T00:00:00Z"),
+                meal("2026-10-14T00:00:00Z")
         ));
 
         Set<LocalDate> dates = adapter.fetchMealEntryDates(ZepUsername.of("ada"), MONTH);
@@ -48,7 +50,12 @@ class WorkTimeMealEntryZepAdapterTest {
     @Test
     void fetchMealEntryDates_whenAllFlagsFalse_shouldStillYieldTheDate() {
         when(mealService.getZepMealsByEmployeeNameForMonth("ada", MONTH)).thenReturn(List.of(
-                meal("2026-10-13T00:00:00Z", false, false, false)
+                Instancio.of(ZepMeal.class)
+                        .set(field(ZepMeal::date), OffsetDateTime.parse("2026-10-13T00:00:00Z"))
+                        .set(field(ZepMeal::breakfast), false)
+                        .set(field(ZepMeal::lunch), false)
+                        .set(field(ZepMeal::dinner), false)
+                        .create()
         ));
 
         Set<LocalDate> dates = adapter.fetchMealEntryDates(ZepUsername.of("ada"), MONTH);
@@ -59,8 +66,8 @@ class WorkTimeMealEntryZepAdapterTest {
     @Test
     void fetchMealEntryDates_whenDateMissing_shouldSkipTheEntry() {
         when(mealService.getZepMealsByEmployeeNameForMonth("ada", MONTH)).thenReturn(List.of(
-                ZepMeal.builder().breakfast(true).build(),
-                meal("2026-10-12T00:00:00Z", true, false, false)
+                meal(null),
+                meal("2026-10-12T00:00:00Z")
         ));
 
         Set<LocalDate> dates = adapter.fetchMealEntryDates(ZepUsername.of("ada"), MONTH);
@@ -68,12 +75,9 @@ class WorkTimeMealEntryZepAdapterTest {
         assertThat(dates).containsExactly(LocalDate.of(2026, 10, 12));
     }
 
-    private ZepMeal meal(String date, boolean breakfast, boolean lunch, boolean dinner) {
-        return ZepMeal.builder()
-                .date(OffsetDateTime.parse(date))
-                .breakfast(breakfast)
-                .lunch(lunch)
-                .dinner(dinner)
-                .build();
+    private ZepMeal meal(String date) {
+        return Instancio.of(ZepMeal.class)
+                .set(field(ZepMeal::date), date == null ? null : OffsetDateTime.parse(date))
+                .create();
     }
 }

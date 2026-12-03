@@ -44,7 +44,6 @@ class AttendanceServiceTest {
     void init() {
         List<String> users = List.of("001-duser", "002-tuser");
         users.forEach(this::createMockForUser);
-        createMockForUserAndProject("003-tuser");
     }
 
     private void createMockForUser(String user) {
@@ -65,84 +64,57 @@ class AttendanceServiceTest {
         );
     }
 
-    private void createMockForUserAndProject(String user) {
-        List<String> responseJson = resourceFileService.getDirContents("/attendances/" + user);
-
-        IntStream.range(0, responseJson.size()).forEach(
-                i -> {
-                    try {
-                        ZepResponse response = objectMapper.readValue(responseJson.get(i), ZepResponse.class);
-                        when(zepAttendanceRestClient
-                                .getAttendanceForUserAndProject(anyString(), anyString(), eq(user), eq(1), eq(i + 1)))
-                                .thenReturn(Uni.createFrom().item(response));
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                }
-        );
-    }
-
     @Test
     void getAttendances() {
         List<ZepAttendance> attendancesReference = List.of(
-                ZepAttendance.builder()
-                        .id(1)
-                        .date(LocalDate.of(2018, 12, 11))
-                        .from(LocalTime.of(8, 0, 0))
-                        .to(LocalTime.of(9, 15, 0))
-                        .employeeId("001-duser")
-                        .projectId(1)
-                        .projectTaskId(1)
-                        .duration(1.25)
-                        .billable(true)
-                        .workLocation(null)
-                        .workLocationIsProjectRelevant(false)
-                        .activity("besprechen")
-                        .vehicle(null)
-                        .directionOfTravel(null)
-                        .note("Kickoff")
-                        .build(),
-                ZepAttendance.builder()
-                        .id(2)
-                        .date(LocalDate.of(2015, 2, 11))
-                        .from(LocalTime.of(9, 0, 0))
-                        .to(LocalTime.of(13, 45, 0))
-                        .employeeId("001-duser")
-                        .projectId(1)
-                        .projectTaskId(2)
-                        .duration(4.75)
-                        .billable(true)
-                        .workLocation(null)
-                        .workLocationIsProjectRelevant(true)
-                        .activity("bearbeiten")
-                        .vehicle(null)
-                        .directionOfTravel(null)
-                        .note("AttendanceServiceTest implementieren")
-                        .build()
+                new ZepAttendance(
+                        1,
+                        LocalDate.of(2018, 12, 11),
+                        LocalTime.of(8, 0, 0),
+                        LocalTime.of(9, 15, 0),
+                        "001-duser",
+                        1,
+                        1,
+                        1.25,
+                        true,
+                        null,
+                        false,
+                        "besprechen",
+                        null,
+                        null,
+                        null,
+                        null,
+                        "Kickoff"
+                ),
+                new ZepAttendance(
+                        2,
+                        LocalDate.of(2015, 2, 11),
+                        LocalTime.of(9, 0, 0),
+                        LocalTime.of(13, 45, 0),
+                        "001-duser",
+                        1,
+                        2,
+                        4.75,
+                        true,
+                        null,
+                        true,
+                        "bearbeiten",
+                        null,
+                        null,
+                        null,
+                        null,
+                        "AttendanceServiceTest implementieren"
+                )
         );
 
-        List<ZepAttendance> attendances = attendanceService.getBillableAttendancesForUserAndMonth("001-duser", YearMonth.of(2018, 12));
+        List<ZepAttendance> attendances = attendanceService.getAttendanceForUserAndMonth("001-duser", YearMonth.of(2018, 12));
         assertThat(List.of(attendances.getFirst(), attendances.get(1))).usingRecursiveComparison().isEqualTo(attendancesReference);
     }
 
     @Test
     void getAttendancesPaginated() {
-        List<ZepAttendance> attendances = attendanceService.getBillableAttendancesForUserAndMonth("001-duser", YearMonth.now());
-        IntStream.range(0, 3).forEach(
-                i -> assertThat(attendances.get(i).id()).isEqualTo(i + 1)
-        );
-    }
+        List<ZepAttendance> attendances = attendanceService.getAttendanceForUserAndMonth("001-duser", YearMonth.now());
 
-    @Test
-    void notBillableAttendances_thenReturnNull() {
-        List<ZepAttendance> attendances = attendanceService.getBillableAttendancesForUserAndMonth("001-duser", YearMonth.now());
-        assertThat(attendances).hasSize(3);
-    }
-
-    @Test
-    void filterAttendanceResponse_thenReturnProjectEntriesWithGivenID() {
-        List<ZepAttendance> result = attendanceService.getAttendanceForUserProjectAndMonth("003-tuser", YearMonth.of(2021, 12), 1);
-
-        assertThat(result).hasSize(2);
+        assertThat(attendances).extracting(ZepAttendance::id).containsExactly(1, 2, 3, 4, 5);
     }
 }

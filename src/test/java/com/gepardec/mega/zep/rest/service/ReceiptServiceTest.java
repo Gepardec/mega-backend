@@ -9,10 +9,10 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatException;
+import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -46,18 +47,14 @@ class ReceiptServiceTest {
         YearMonth payrollMonth = YearMonth.of(2023, 5);
         List<ZepReceipt> receipts = new ArrayList<>();
         receipts.add(
-                ZepReceipt.builder()
-                        .id(1)
-                        .employeeId("emp1")
-                        .receiptDate(LocalDate.of(2023, 5, 15))
-                        .build()
+                Instancio.of(ZepReceipt.class)
+                        .set(field(ZepReceipt::id), 1)
+                        .create()
         );
         receipts.add(
-                ZepReceipt.builder()
-                        .id(2)
-                        .employeeId("emp2")
-                        .receiptDate(LocalDate.of(2023, 5, 20))
-                        .build()
+                Instancio.of(ZepReceipt.class)
+                        .set(field(ZepReceipt::id), 2)
+                        .create()
         );
 
         when(zepReceiptRestClient.getAllReceiptsForMonth(anyString(), anyString(), anyInt()))
@@ -103,9 +100,9 @@ class ReceiptServiceTest {
     void getAttachmentByReceiptId_whenAttachmentExists_thenReturnAttachment() {
         // Arrange
         int receiptId = 1;
-        ZepReceiptAttachment attachment = ZepReceiptAttachment.builder()
-                .fileContent("file-content")
-                .build();
+        ZepReceiptAttachment attachment = Instancio.of(ZepReceiptAttachment.class)
+                .set(field(ZepReceiptAttachment::fileContent), "file-content")
+                .create();
 
         when(zepReceiptRestClient.getAttachmentForReceipt(receiptId))
                 .thenReturn(Uni.createFrom().item(new ZepResponse<>(attachment, null)));

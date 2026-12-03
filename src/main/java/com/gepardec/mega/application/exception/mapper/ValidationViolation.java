@@ -1,4 +1,4 @@
-package com.gepardec.mega.domain.model;
+package com.gepardec.mega.application.exception.mapper;
 
 public final class ValidationViolation {
 

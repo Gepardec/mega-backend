@@ -17,22 +17,5 @@ public record ZepProjectEmployeeType(int id) {
     public static final class Builder {
         @JsonProperty
         private int id;
-
-        public static Builder aZepProjectEmployeeType() {
-            return new Builder();
-        }
-
-        public Builder id(int id) {
-            this.id = id;
-            return this;
-        }
-
-        public ZepProjectEmployeeType build() {
-            return new ZepProjectEmployeeType(this);
-        }
-    }
-
-    public static Builder builder() {
-        return Builder.aZepProjectEmployeeType();
     }
 }

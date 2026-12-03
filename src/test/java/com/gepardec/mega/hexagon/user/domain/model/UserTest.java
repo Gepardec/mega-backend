@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,7 +76,7 @@ class UserTest {
                 FullName.of("MEGA", "System"),
                 null,
                 null,
-                EmploymentPeriods.empty(),
+                new EmploymentPeriods(List.of()),
                 Set.of(Role.SYSTEM)
         );
 
@@ -93,7 +94,7 @@ class UserTest {
                 FullName.of("Regular", "User"),
                 null,
                 null,
-                EmploymentPeriods.empty(),
+                new EmploymentPeriods(List.of()),
                 Set.of(Role.EMPLOYEE)
         );
 

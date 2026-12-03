@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,7 +34,7 @@ class UserRestMapperTest {
                 FullName.of("Ada", "Lovelace"),
                 ZepUsername.of("eworker"),
                 PersonioId.of(42),
-                EmploymentPeriods.empty(),
+                new EmploymentPeriods(List.of()),
                 Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD),
                 LocalDate.of(2026, 4, 30)
         );
@@ -59,7 +60,7 @@ class UserRestMapperTest {
                 FullName.of("Ada", "Lovelace"),
                 ZepUsername.of("worker"),
                 null,
-                EmploymentPeriods.empty(),
+                new EmploymentPeriods(List.of()),
                 Set.of(Role.EMPLOYEE),
                 null
         );
