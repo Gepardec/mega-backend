@@ -3,7 +3,6 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.gepardec.mega.db.entity.common.PaymentMethodType;
 
 import java.time.LocalDate;
 
@@ -15,7 +14,7 @@ public record ZepReceipt (
         Double bruttoValue,
 
         String receiptTypeName,
-        PaymentMethodType paymentMethodType,
+        ZepPaymentMethodType paymentMethodType,
         int projectId,
         String attachmentFileName
 
@@ -56,7 +55,7 @@ public record ZepReceipt (
         private String receiptTypeName;
         @JsonProperty("payment_method")
         @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
-        private PaymentMethodType paymentMethodType;
+        private ZepPaymentMethodType paymentMethodType;
         @JsonProperty("project_id")
         private int projectId;
         @JsonProperty("filename")
@@ -92,7 +91,7 @@ public record ZepReceipt (
         }
 
         public Builder paymentMethodType(String paymentMethodTypeName) {
-            this.paymentMethodType = PaymentMethodType.getByName(paymentMethodTypeName).orElse(null);
+            this.paymentMethodType = ZepPaymentMethodType.getByName(paymentMethodTypeName).orElse(null);
             return this;
         }
 

@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.expense.adapter.outbound;
 
-import com.gepardec.mega.db.entity.common.PaymentMethodType;
+import com.gepardec.mega.zep.rest.dto.ZepPaymentMethodType;
 import com.gepardec.mega.hexagon.expense.application.port.outbound.ExpenseReceiptZepPort;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
@@ -43,8 +43,8 @@ public class ExpenseReceiptZepAdapter implements ExpenseReceiptZepPort {
         return new Receipt(toPaymentMethod(receipt.paymentMethodType()), hasAttachment(receipt));
     }
 
-    private static PaymentMethod toPaymentMethod(PaymentMethodType paymentMethodType) {
-        return paymentMethodType == PaymentMethodType.PRIVATE ? PaymentMethod.PRIVATE : PaymentMethod.COMPANY;
+    private static PaymentMethod toPaymentMethod(ZepPaymentMethodType paymentMethodType) {
+        return paymentMethodType == ZepPaymentMethodType.PRIVATE ? PaymentMethod.PRIVATE : PaymentMethod.COMPANY;
     }
 
     private boolean hasAttachment(ZepReceipt receipt) {

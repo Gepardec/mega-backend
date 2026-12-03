@@ -1,11 +1,11 @@
-package com.gepardec.mega.db.entity.common;
+package com.gepardec.mega.zep.rest.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.Optional;
 import java.util.stream.Stream;
 
-public enum PaymentMethodType {
+public enum ZepPaymentMethodType {
 
     @JsonProperty("Firma")
     COMPANY (0, "Firma"),
@@ -16,7 +16,7 @@ public enum PaymentMethodType {
     final int paymentMethodId;
     final String paymentMethodName;
 
-    PaymentMethodType(int paymentMethodId, String paymentMethodName){
+    ZepPaymentMethodType(int paymentMethodId, String paymentMethodName){
         this.paymentMethodId = paymentMethodId;
         this.paymentMethodName = paymentMethodName;
     }
@@ -29,7 +29,7 @@ public enum PaymentMethodType {
         return paymentMethodName;
     }
 
-    public static Optional<PaymentMethodType> getByName(String paymentMethodName) {
+    public static Optional<ZepPaymentMethodType> getByName(String paymentMethodName) {
         return Stream.of(values()).filter(v -> v.paymentMethodName.equals(paymentMethodName)).findFirst();
     }
 }
