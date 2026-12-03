@@ -82,6 +82,21 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
     }
 
     @Test
+    void expectedWorkingDays_whenWorkingWeekdaysChangeMidMonth_thenUsesScheduleValidOnEachDay() {
+        UserId id = givenUser(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null),
+                weekdays(LocalDateTime.of(2020, 1, 1, 0, 0), 8d),
+                ZepRegularWorkingTimes.builder().startDate(LocalDateTime.of(2026, 10, 16, 0, 0))
+                        .monday(8d).tuesday(8d).wednesday(8d).thursday(8d).friday(0d)
+                        .saturday(0d).sunday(0d).build());
+
+        Set<LocalDate> result = adapter.expectedWorkingDays(id, YearMonth.of(2026, 10));
+
+        assertThat(result).hasSize(18)
+                .filteredOn(date -> DayOfWeek.FRIDAY.equals(date.getDayOfWeek()))
+                .containsExactlyInAnyOrder(LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 9));
+    }
+
+    @Test
     void expectedWorkingHours_whenFractionalRegularHours_thenKeepsFraction() {
         UserId id = givenUser(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null),
                 weekdays(null, 7.5));

@@ -45,12 +45,13 @@ public class WorkTimeExpectedWorkingDaysAdapter implements WorkTimeExpectedWorki
             return Set.of();
         }
 
-        Map<DayOfWeek, Duration> hours = regularWorkingTimes(user).active(month)
-                .map(RegularWorkingTime::workingHours)
-                .orElseGet(Map::of);
+        RegularWorkingTimes regularWorkingTimes = regularWorkingTimes(user);
         return OfficeCalendarUtil.getWorkingDaysForYearMonth(month).stream()
                 .filter(user::isActiveOn)
-                .filter(date -> hours.isEmpty() || !hours.getOrDefault(date.getDayOfWeek(), Duration.ZERO).isZero())
+                .filter(date -> regularWorkingTimes.active(date)
+                        .map(regularWorkingTime -> !regularWorkingTime.workingHours()
+                                .getOrDefault(date.getDayOfWeek(), Duration.ZERO).isZero())
+                        .orElse(true))
                 .collect(Collectors.toUnmodifiableSet());
     }
 
