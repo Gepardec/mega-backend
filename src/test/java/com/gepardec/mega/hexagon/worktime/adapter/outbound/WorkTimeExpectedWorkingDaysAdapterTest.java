@@ -129,6 +129,28 @@ class WorkTimeExpectedWorkingDaysAdapterTest {
     }
 
     @Test
+    void expectedWorkingHours_whenEmploymentEndsMidMonth_thenOnlyDaysUntilEnd() {
+        UserId id = givenUser(new EmploymentPeriod(LocalDate.of(2020, 1, 1), LocalDate.of(2026, 10, 15)),
+                weekdays(null, 8d));
+
+        Map<LocalDate, Duration> result = adapter.expectedWorkingHours(id, YearMonth.of(2026, 10)).orElseThrow();
+
+        assertThat(result).hasSize(11)
+                .containsKey(LocalDate.of(2026, 10, 15))
+                .allSatisfy((date, hours) -> assertThat(date).isBeforeOrEqualTo(LocalDate.of(2026, 10, 15)));
+    }
+
+    @Test
+    void expectedWorkingDays_whenEmploymentEndsMidMonth_thenOnlyDaysUntilEnd() {
+        UserId id = givenUser(new EmploymentPeriod(LocalDate.of(2020, 1, 1), LocalDate.of(2026, 10, 15)),
+                weekdays(null, 8d));
+
+        assertThat(adapter.expectedWorkingDays(id, YearMonth.of(2026, 10)))
+                .hasSize(11)
+                .allMatch(date -> !date.isAfter(LocalDate.of(2026, 10, 15)));
+    }
+
+    @Test
     void expectedWorkingHours_whenNoRegularWorkingTimes_thenEmpty() {
         UserId id = givenUser(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null));
 

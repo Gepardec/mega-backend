@@ -34,7 +34,7 @@ public class ExpenseReceiptZepAdapter implements ExpenseReceiptZepPort {
         Log.infof("Loading ZEP receipts for %s", month);
         return receiptService.getAllReceiptsInRange(month).stream()
                 .filter(receipt -> zepUsername.value().equals(receipt.employeeId()))
-                .filter(receipt -> receipt.receiptDate() == null || YearMonth.from(receipt.receiptDate()).equals(month))
+                .filter(receipt -> receipt.receiptDate() != null && YearMonth.from(receipt.receiptDate()).equals(month))
                 .map(this::toReceipt)
                 .toList();
     }

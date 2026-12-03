@@ -41,8 +41,7 @@ public class WorkTimeExpectedWorkingDaysAdapter implements WorkTimeExpectedWorki
         if (user == null || user.zepUsername() == null) {
             return Set.of();
         }
-        LocalDate employmentStart = employmentStart(user, month).orElse(null);
-        if (employmentStart == null) {
+        if (!user.isActiveIn(month)) {
             return Set.of();
         }
 
@@ -50,7 +49,7 @@ public class WorkTimeExpectedWorkingDaysAdapter implements WorkTimeExpectedWorki
                 .map(RegularWorkingTime::workingHours)
                 .orElseGet(Map::of);
         return OfficeCalendarUtil.getWorkingDaysForYearMonth(month).stream()
-                .filter(date -> !date.isBefore(employmentStart))
+                .filter(user::isActiveOn)
                 .filter(date -> hours.isEmpty() || !hours.getOrDefault(date.getDayOfWeek(), Duration.ZERO).isZero())
                 .collect(Collectors.toUnmodifiableSet());
     }
@@ -65,27 +64,15 @@ public class WorkTimeExpectedWorkingDaysAdapter implements WorkTimeExpectedWorki
         if (regularWorkingTimes.active(month).isEmpty()) {
             return Optional.empty();
         }
-        LocalDate employmentStart = employmentStart(user, month).orElse(null);
-        if (employmentStart == null) {
-            return Optional.of(Map.of());
-        }
-
         Map<LocalDate, Duration> hoursPerDay = new HashMap<>();
         OfficeCalendarUtil.getWorkingDaysForYearMonth(month).stream()
-                .filter(date -> !date.isBefore(employmentStart))
+                .filter(user::isActiveOn)
                 .forEach(date -> regularWorkingTimes.active(date)
                         .map(regularWorkingTime -> regularWorkingTime.workingHours()
                                 .getOrDefault(date.getDayOfWeek(), Duration.ZERO))
                         .filter(duration -> !duration.isZero())
                         .ifPresent(duration -> hoursPerDay.put(date, duration)));
         return Optional.of(Map.copyOf(hoursPerDay));
-    }
-
-    private Optional<LocalDate> employmentStart(User user, YearMonth month) {
-        return user.employmentPeriods().active(month)
-                .map(period -> period.start() == null || period.start().isBefore(month.atDay(1))
-                        ? month.atDay(1)
-                        : period.start());
     }
 
     private RegularWorkingTimes regularWorkingTimes(User user) {

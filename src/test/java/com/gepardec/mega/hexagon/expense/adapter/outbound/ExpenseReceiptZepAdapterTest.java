@@ -43,11 +43,12 @@ class ExpenseReceiptZepAdapterTest {
     }
 
     @Test
-    void fetchReceipts_whenReceiptsOfOtherEmployeesOrMonths_thenDropped() {
+    void fetchReceipts_whenReceiptsOfOtherEmployeesOrMonthsOrUndated_thenDropped() {
         when(receiptService.getAllReceiptsInRange(MONTH)).thenReturn(List.of(
                 receipt(1, "ada", LocalDate.of(2026, 10, 5), "privat", null),
                 receipt(2, "bob", LocalDate.of(2026, 10, 5), "privat", null),
-                receipt(3, "ada", LocalDate.of(2026, 9, 30), "privat", null)));
+                receipt(3, "ada", LocalDate.of(2026, 9, 30), "privat", null),
+                receipt(4, "ada", null, "privat", null)));
 
         List<Receipt> receipts = adapter.fetchReceipts(ZEP_USERNAME, MONTH);
 
