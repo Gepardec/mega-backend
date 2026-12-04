@@ -7,8 +7,6 @@ import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
 
-import java.time.YearMonth;
-
 @Mapper(
         componentModel = MappingConstants.ComponentModel.JAKARTA,
         uses = SharedRefRestMapper.class,
@@ -17,8 +15,4 @@ import java.time.YearMonth;
 public interface WorkTimeRestMapper {
 
     WorkTimeReportDto toDto(WorkTimeReport report);
-
-    default String map(YearMonth month) {
-        return month == null ? null : month.toString();
-    }
 }

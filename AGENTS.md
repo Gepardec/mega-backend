@@ -57,7 +57,6 @@ This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture
 |---|---|
 | `db/` | JPA entities (Hibernate Panache), repositories, entity↔domain mappers |
 | `service/` | Business logic — interfaces in `api/`, implementations in `impl/` |
-| `rest/` | Only `YearMonthParamConverter` (kept for later use); REST resources live in the hexagon |
 | `application/` | Cross-cutting: config, CDI producers, interceptors, health checks, scheduling |
 | `notification/` | Email notifications via Gmail API/SMTP |
 

@@ -9,11 +9,9 @@ import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.core.Response;
 
 import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 
 @RequestScoped
 @Authenticated
@@ -36,19 +34,11 @@ public class ExpenseResource implements ExpenseApi {
 
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
-    public Response getReceiptSummary(String payrollMonth) {
+    public Response getReceiptSummary(YearMonth payrollMonth) {
         ReceiptSummary summary = getReceiptSummaryUseCase.getReceiptSummary(
                 authenticatedActorContext.userId(),
-                parsePayrollMonth(payrollMonth)
+                payrollMonth
         );
         return Response.ok(expenseRestMapper.toDto(summary)).build();
-    }
-
-    private static YearMonth parsePayrollMonth(String payrollMonth) {
-        try {
-            return YearMonth.parse(payrollMonth);
-        } catch (DateTimeParseException | NullPointerException exception) {
-            throw new BadRequestException("invalid payrollMonth format: " + payrollMonth, exception);
-        }
     }
 }

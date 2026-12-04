@@ -1,6 +1,5 @@
-package com.gepardec.mega.application.rest.provider;
+package com.gepardec.mega.hexagon.shared.adapter.inbound.rest;
 
-import com.gepardec.mega.rest.mapper.YearMonthParamConverter;
 import jakarta.ws.rs.ext.ParamConverter;
 import jakarta.ws.rs.ext.ParamConverterProvider;
 import jakarta.ws.rs.ext.Provider;

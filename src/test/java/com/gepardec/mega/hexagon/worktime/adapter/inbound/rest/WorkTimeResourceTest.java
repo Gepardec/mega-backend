@@ -47,6 +47,7 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -119,6 +120,21 @@ class WorkTimeResourceTest {
             assertThat(entry.getEmployeeMonthTotalHours()).isEqualTo(20.0d);
         });
         verify(getWorkTimeReportUseCase).getWorkTime(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
+    }
+
+    @Test
+    void getWorkTimeReport_shouldWritePayrollMonthAsYearMonthString() {
+        allowRoles(Role.EMPLOYEE);
+        when(getWorkTimeReportUseCase.getWorkTime(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))
+                .thenReturn(new WorkTimeReport(MONTH, List.of()));
+
+        given()
+                .accept(ContentType.JSON)
+                .queryParam("capacity", "EMPLOYEE")
+                .get("/worktime/" + MONTH)
+                .then()
+                .statusCode(200)
+                .body("payrollMonth", equalTo(MONTH.toString()));
     }
 
     @Test

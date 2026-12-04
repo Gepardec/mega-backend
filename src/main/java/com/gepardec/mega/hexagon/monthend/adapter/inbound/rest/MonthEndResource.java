@@ -21,8 +21,10 @@ import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetPayrollMon
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
+import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
+import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.hexagon.project.application.port.inbound.GetProjectReferencesUseCase;
 import com.gepardec.mega.hexagon.shared.adapter.inbound.rest.SharedRefRestMapper;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
@@ -66,7 +68,6 @@ public class MonthEndResource implements MonthEndApi {
     private final GetProjectReferencesUseCase getProjectReferencesUseCase;
     private final GetUserReferencesUseCase getUserReferencesUseCase;
     private final AuthenticatedActorContext authenticatedActorContext;
-    private final MonthEndRestTransportHelper transportHelper;
     private final MonthEndRestMapper monthEndRestMapper;
     private final SharedRefRestMapper sharedRefRestMapper;
 
@@ -85,7 +86,6 @@ public class MonthEndResource implements MonthEndApi {
             GetProjectReferencesUseCase getProjectReferencesUseCase,
             GetUserReferencesUseCase getUserReferencesUseCase,
             AuthenticatedActorContext authenticatedActorContext,
-            MonthEndRestTransportHelper transportHelper,
             MonthEndRestMapper monthEndRestMapper,
             SharedRefRestMapper sharedRefRestMapper
     ) {
@@ -102,7 +102,6 @@ public class MonthEndResource implements MonthEndApi {
         this.getProjectReferencesUseCase = getProjectReferencesUseCase;
         this.getUserReferencesUseCase = getUserReferencesUseCase;
         this.authenticatedActorContext = authenticatedActorContext;
-        this.transportHelper = transportHelper;
         this.monthEndRestMapper = monthEndRestMapper;
         this.sharedRefRestMapper = sharedRefRestMapper;
     }
@@ -120,14 +119,13 @@ public class MonthEndResource implements MonthEndApi {
 
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
-    public Response getMonthEndStatusOverview(String month, CapacityDto capacity) {
+    public Response getMonthEndStatusOverview(YearMonth month, CapacityDto capacity) {
         Capacity domainCapacity = sharedRefRestMapper.toDomain(capacity);
         authenticatedActorContext.requireCapacity(domainCapacity);
 
         UserId actorId = authenticatedActorContext.userId();
-        YearMonth parsedMonth = transportHelper.parseMonth(month);
 
-        MonthEndStatusOverview overview = getMonthEndStatusOverviewUseCase.getOverview(actorId, parsedMonth, domainCapacity);
+        MonthEndStatusOverview overview = getMonthEndStatusOverviewUseCase.getOverview(actorId, month, domainCapacity);
 
         return Response.ok(toOverviewResponse(overview, actorId, domainCapacity)).build();
     }
@@ -137,12 +135,12 @@ public class MonthEndResource implements MonthEndApi {
     public Response createMonthEndClarification(CreateClarificationRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
         UserId subjectEmployeeId = request.getSubjectEmployeeId() != null
-                ? transportHelper.toUserId(request.getSubjectEmployeeId())
+                ? UserId.of(request.getSubjectEmployeeId())
                 : null;
 
         MonthEndClarification clarification = createMonthEndClarificationUseCase.create(
-                transportHelper.parseMonth(request.getMonth()),
-                transportHelper.toProjectId(request.getProjectId()),
+                request.getMonth(),
+                ProjectId.of(request.getProjectId()),
                 subjectEmployeeId,
                 actorId,
                 request.getText()
@@ -158,10 +156,9 @@ public class MonthEndResource implements MonthEndApi {
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response generateMonthEndPrematurely(GenerateMonthEndPrematurelyRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
-        YearMonth month = transportHelper.parseMonth(request.getMonth());
 
         prematureMonthEndPreparationUseCase.prepare(
-                month,
+                request.getMonth(),
                 actorId,
                 request.getClarificationText()
         );
@@ -175,7 +172,7 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         MonthEndTask task = completeMonthEndTaskUseCase.complete(
-                transportHelper.toTaskId(taskId),
+                MonthEndTaskId.of(taskId),
                 actorId
         );
 
@@ -184,12 +181,12 @@ public class MonthEndResource implements MonthEndApi {
 
     @Override
     @MegaRolesAllowed(Role.PROJECT_LEAD)
-    public Response completeProjectLeadMonthEndTasks(String month, UUID projectId, CompleteProjectLeadMonthEndTasksRequestDto request) {
+    public Response completeProjectLeadMonthEndTasks(YearMonth month, UUID projectId, CompleteProjectLeadMonthEndTasksRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
 
         List<MonthEndTask> tasks = completeProjectLeadMonthEndTasksUseCase.complete(
-                transportHelper.parseMonth(month),
-                transportHelper.toProjectId(projectId),
+                month,
+                ProjectId.of(projectId),
                 monthEndRestMapper.toDomain(request.getType()),
                 actorId
         );
@@ -199,11 +196,11 @@ public class MonthEndResource implements MonthEndApi {
 
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
-    public Response completeEmployeeMonthEndTasks(String month) {
+    public Response completeEmployeeMonthEndTasks(YearMonth month) {
         UserId actorId = authenticatedActorContext.userId();
 
         List<MonthEndTask> tasks = completeEmployeeMonthEndTasksUseCase.complete(
-                transportHelper.parseMonth(month),
+                month,
                 actorId
         );
 
@@ -216,7 +213,7 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         MonthEndClarification clarification = completeMonthEndClarificationUseCase.complete(
-                transportHelper.toClarificationId(clarificationId),
+                MonthEndClarificationId.of(clarificationId),
                 actorId,
                 request.getResolutionNote()
         );
@@ -231,7 +228,7 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         deleteMonthEndClarificationUseCase.delete(
-                transportHelper.toClarificationId(clarificationId),
+                MonthEndClarificationId.of(clarificationId),
                 actorId
         );
 
@@ -244,7 +241,7 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         MonthEndClarification clarification = updateMonthEndClarificationUseCase.updateText(
-                transportHelper.toClarificationId(clarificationId),
+                MonthEndClarificationId.of(clarificationId),
                 actorId,
                 request.getText()
         );

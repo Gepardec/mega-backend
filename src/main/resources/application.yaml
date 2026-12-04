@@ -83,6 +83,11 @@ quarkus:
 mp:
   openapi:
     filter: com.gepardec.mega.application.filter.MegaCronSecuritySchemaOASFilter
+    # keys must be nested: a dotted key becomes one quoted segment, which SmallRye ignores
+    schema:
+      java:
+        time:
+          YearMonth: '{"name": "YearMonth", "type": "string", "format": "year-month", "example": "2026-09"}'
 
 # disables response sanitizing which caused payload to be removed from response in case of an error.
 # Personio includes a payload in error responses. When the status code is e.g. 404 we need to read the response for accurate error handling.

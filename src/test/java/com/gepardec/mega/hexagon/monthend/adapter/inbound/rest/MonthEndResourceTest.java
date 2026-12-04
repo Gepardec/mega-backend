@@ -65,6 +65,7 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -457,6 +458,49 @@ class MonthEndResourceTest {
     }
 
     @Test
+    void getMonthEndStatusOverview_shouldWriteMonthAsYearMonthString() {
+        allowRoles(Role.EMPLOYEE);
+        when(getMonthEndStatusOverviewUseCase.getOverview(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))
+                .thenReturn(new MonthEndStatusOverview(EMPLOYEE_ID, MONTH, List.of(), List.of()));
+
+        given()
+                .accept(ContentType.JSON)
+                .queryParam("capacity", "EMPLOYEE")
+                .get("/monthend/{month}/status-overview", MONTH.toString())
+                .then()
+                .statusCode(200)
+                .body("month", equalTo("2026-03"));
+    }
+
+    @Test
+    void completeEmployeeMonthEndTasks_shouldRejectMalformedMonth() {
+        allowRoles(Role.EMPLOYEE);
+
+        given()
+                .accept(ContentType.JSON)
+                .post("/monthend/{month}/my-tasks/complete", "not-a-month")
+                .then()
+                .statusCode(400);
+
+        verifyNoInteractions(completeEmployeeMonthEndTasksUseCase);
+    }
+
+    @Test
+    void generateMonthEndPrematurely_shouldRejectMalformedBodyMonth() {
+        allowRoles(Role.EMPLOYEE);
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(Map.of("month", "2026-13", "clarificationText", "Leaving early."))
+                .post("/monthend/generate-prematurely")
+                .then()
+                .statusCode(400);
+
+        verifyNoInteractions(prematureMonthEndPreparationUseCase);
+    }
+
+    @Test
     void getMonthEndStatusOverview_shouldRejectControllingCapacityWithoutProjectLeadRole() {
         allowRoles(Role.EMPLOYEE);
 
@@ -524,7 +568,7 @@ class MonthEndResourceTest {
     void generateMonthEndPrematurely_shouldReturnNoContent() {
         allowRoles(Role.EMPLOYEE);
         GenerateMonthEndPrematurelyRequestDto request = new GenerateMonthEndPrematurelyRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .clarificationText("Leaving early.");
 
         given()
@@ -575,7 +619,7 @@ class MonthEndResourceTest {
     void createMonthEndClarification_shouldReturnCreatedClarificationForEmployee() {
         allowRoles(Role.EMPLOYEE);
         CreateClarificationRequestDto request = new CreateClarificationRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .projectId(PROJECT_ID.value())
                 .subjectEmployeeId(EMPLOYEE_ID.value())
                 .text("Need support.");
@@ -618,7 +662,7 @@ class MonthEndResourceTest {
     void createMonthEndClarification_shouldReturnForbidden_whenUseCaseRejectsNonLeadOmittedSubject() {
         allowRoles(Role.EMPLOYEE);
         CreateClarificationRequestDto request = new CreateClarificationRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .projectId(PROJECT_ID.value())
                 .text("Project-level attempt.");
         when(createMonthEndClarificationUseCase.create(
@@ -643,7 +687,7 @@ class MonthEndResourceTest {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         CreateClarificationRequestDto request = new CreateClarificationRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .projectId(PROJECT_ID.value())
                 .subjectEmployeeId(EMPLOYEE_ID.value())
                 .text("Please fix the evidence.");
@@ -684,7 +728,7 @@ class MonthEndResourceTest {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         CreateClarificationRequestDto request = new CreateClarificationRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .projectId(PROJECT_ID.value())
                 .text("Project-level follow-up.");
         MonthEndClarification clarification = leadProjectLevelClarification("Project-level follow-up.");
@@ -722,7 +766,7 @@ class MonthEndResourceTest {
     void createMonthEndClarification_shouldPassProvidedSubjectEmployeeThroughUnchanged() {
         allowRoles(Role.EMPLOYEE);
         CreateClarificationRequestDto request = new CreateClarificationRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .projectId(PROJECT_ID.value())
                 .subjectEmployeeId(PROJECT_LEAD_ID.value())
                 .text("Foreign subject.");
@@ -755,7 +799,7 @@ class MonthEndResourceTest {
     void createMonthEndClarification_shouldReturnForbidden_whenUseCaseRejectsActor() {
         allowRoles(Role.EMPLOYEE);
         CreateClarificationRequestDto request = new CreateClarificationRequestDto()
-                .month(MONTH.toString())
+                .month(MONTH)
                 .projectId(PROJECT_ID.value())
                 .subjectEmployeeId(PROJECT_LEAD_ID.value())
                 .text("Not allowed.");
