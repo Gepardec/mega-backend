@@ -27,6 +27,11 @@ public record TravelAllowanceTasks(Map<Integer, Set<Integer>> ownTaskIdsByProjec
         ownTaskIdsByProject = Map.copyOf(copy);
     }
 
+    /** The ZEP tasks of the given projects that may be travel-allowance tasks; {@link #from} applies the exact rule. */
+    public static ProjectTaskQuery candidatesIn(Set<Integer> projectZepIds) {
+        return ProjectTaskQuery.tasksOfMatching(projectZepIds, TASK_NAME);
+    }
+
     public static TravelAllowanceTasks none() {
         return new TravelAllowanceTasks(Map.of());
     }

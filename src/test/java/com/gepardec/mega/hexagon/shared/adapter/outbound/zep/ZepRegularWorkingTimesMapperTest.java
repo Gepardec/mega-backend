@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
-import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTime;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepRegularWorkingTimes;
+import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTime;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 

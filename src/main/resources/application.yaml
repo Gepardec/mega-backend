@@ -25,15 +25,6 @@ quarkus:
       format:
         global: ignore
 
-  cache:
-    caffeine:
-      "zep-liveness":
-        maximum-size: 1
-        expire-after-write: 1M
-      "personio-liveness":
-        maximum-size: 1
-        expire-after-write: 1M
-
   mailer:
     auth-methods: "DIGEST-MD5 CRAM-SHA256 CRAM-SHA1 CRAM-MD5 PLAIN LOGIN"
     from: "service@gepardec.com (MEGA Mailer)"
@@ -61,12 +52,8 @@ quarkus:
   rest-client:
     personio-api-v1:
       url: "https://api.personio.de/v1"
-    personio-health:
-      url: "https://api.personio.de"
     zep:
       url: "${mega.zep.origin}/next/api/v1/"
-    zep-health:
-      url: "${mega.zep.origin}‚"
 
   oidc:
     # for the default client (mega) we verify the access token locally

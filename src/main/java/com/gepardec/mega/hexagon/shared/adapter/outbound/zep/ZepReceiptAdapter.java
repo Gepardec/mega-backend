@@ -4,11 +4,11 @@ import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPor
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepReceiptRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepPaymentMethodType;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceipt;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceiptAttachment;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepPaymentMethodType;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceipt;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -38,7 +38,7 @@ public class ZepReceiptAdapter implements ZepReceiptPort {
         Log.infof("Loading ZEP receipts for %s", month);
         String startDate = month.atDay(1).toString();
         String endDate = month.atEndOfMonth().toString();
-        return ZepPaging.fetchAll(page -> zepReceiptRestClient.getAllReceiptsForMonth(startDate, endDate, page), "receipts")
+        return ZepPaging.fetchAll(page -> zepReceiptRestClient.getAllReceiptsForMonth(startDate, endDate, page))
                 .await().indefinitely()
                 .stream()
                 .filter(receipt -> zepUsername.value().equals(receipt.employeeId()))
@@ -66,7 +66,6 @@ public class ZepReceiptAdapter implements ZepReceiptPort {
 
     private Optional<ZepReceiptAttachment> fetchAttachment(int receiptId) {
         return zepReceiptRestClient.getAttachmentForReceipt(receiptId)
-                .onFailure().invoke(ex -> Log.warn("Error retrieving attachments for receipt", ex))
                 .map(response -> Optional.ofNullable(response).map(ZepResponse::data))
                 .await().indefinitely();
     }

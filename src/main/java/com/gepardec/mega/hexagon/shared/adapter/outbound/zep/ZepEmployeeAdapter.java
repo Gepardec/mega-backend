@@ -1,16 +1,16 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployee;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployeeReleaseDateUpdate;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmploymentPeriod;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.soap.ZepHourlyRateSoapClient;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.outbound.ZepEmployeePort;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.HourlyRate;
 import com.gepardec.mega.hexagon.user.domain.model.ZepEmployeeSyncData;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployee;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmploymentPeriod;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.soap.ZepHourlyRateSoapClient;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployeeReleaseDateUpdate;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -34,7 +34,7 @@ public class ZepEmployeeAdapter implements ZepEmployeePort {
 
     @Override
     public List<ZepEmployeeSyncData> fetchAll() {
-        return ZepPaging.fetchAll(zepEmployeeRestClient::getAllEmployeesOfPage, "employees")
+        return ZepPaging.fetchAll(zepEmployeeRestClient::getAllEmployeesOfPage)
                 .await().indefinitely()
                 .stream()
                 .map(this::toSyncData)
@@ -75,8 +75,7 @@ public class ZepEmployeeAdapter implements ZepEmployeePort {
 
     private List<ZepEmploymentPeriod> fetchEmploymentPeriods(String username) {
         return ZepPaging.fetchAll(
-                        page -> zepEmployeeRestClient.getEmploymentPeriodByUserName(username, page),
-                        "employment periods")
+                        page -> zepEmployeeRestClient.getEmploymentPeriodByUserName(username, page))
                 .await().indefinitely();
     }
 }

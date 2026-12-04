@@ -3,12 +3,21 @@ package com.gepardec.mega.hexagon.worktime.domain.model;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TravelAllowanceTasksTest {
 
     private static final int PROJECT = 10;
+
+    @Test
+    void candidatesIn_searchesTheGivenProjectsForTheTaskName() {
+        ProjectTaskQuery query = TravelAllowanceTasks.candidatesIn(Set.of(PROJECT, 7));
+
+        assertThat(query.projectZepIds()).containsExactlyInAnyOrder(PROJECT, 7);
+        assertThat(query.nameSearch()).hasValue("Reisepauschale");
+    }
 
     @Test
     void from_whenExactName_thenProjectDeclaresOwnTask() {

@@ -2,7 +2,6 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepRegularWorkingTimes;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTime;
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
@@ -19,8 +18,9 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.lastPage;
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.pageWithNext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
@@ -84,13 +84,5 @@ class ZepRegularWorkingTimesAdapterTest {
         return Instancio.of(ZepRegularWorkingTimes.class)
                 .set(field(ZepRegularWorkingTimes::startDate), LocalDateTime.of(year, month, day, 0, 0))
                 .create();
-    }
-
-    private static Uni<ZepResponse<List<ZepRegularWorkingTimes>>> pageWithNext(ZepRegularWorkingTimes... times) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(times), new ZepResponse.Links(null, "next")));
-    }
-
-    private static Uni<ZepResponse<List<ZepRegularWorkingTimes>>> lastPage(ZepRegularWorkingTimes... times) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(times), new ZepResponse.Links(null, null)));
     }
 }

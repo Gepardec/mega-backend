@@ -2,16 +2,16 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.personio;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gepardec.mega.hexagon.shared.domain.model.Email;
-import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
-import com.gepardec.mega.hexagon.user.domain.model.PersonioProfile;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioEmployeesClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceBalanceResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceConstants;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.Attribute;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.BaseResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.EmployeesResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.PersonioEmployeeDto;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioEmployeesClient;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceBalanceResponse;
+import com.gepardec.mega.hexagon.shared.domain.model.Email;
+import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
+import com.gepardec.mega.hexagon.user.domain.model.PersonioProfile;
 import jakarta.ws.rs.WebApplicationException;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,6 +70,18 @@ class PersonioEmployeeAdapterTest {
         response.setSuccess(true);
         response.setData(List.of());
         when(personioEmployeesClient.getByEmail(EMAIL.value())).thenReturn(response);
+
+        // When
+        Optional<PersonioProfile> result = adapter.findProfileByEmail(EMAIL);
+
+        // Then
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void findProfileByEmail_whenPersonioRespondsNotFound_thenEmpty() {
+        // Given
+        when(personioEmployeesClient.getByEmail(EMAIL.value())).thenThrow(new WebApplicationException(404));
 
         // When
         Optional<PersonioProfile> result = adapter.findProfileByEmail(EMAIL);

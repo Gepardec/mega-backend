@@ -2,13 +2,12 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAbsence;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAbsence;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import io.smallrye.mutiny.Uni;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +20,8 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.lastPage;
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.pageWithNext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
@@ -182,14 +183,6 @@ class ZepAbsenceAdapterTest {
 
         assertThatThrownBy(() -> adapter.fetchAbsencesForEmployee(ZepUsername.of("ada"), YearMonth.of(2026, 3)))
                 .isSameAs(failure);
-    }
-
-    private static Uni<ZepResponse<List<ZepAbsence>>> pageWithNext(ZepAbsence... absences) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(absences), new ZepResponse.Links(null, "next")));
-    }
-
-    private static Uni<ZepResponse<List<ZepAbsence>>> lastPage(ZepAbsence... absences) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(absences), new ZepResponse.Links(null, null)));
     }
 
     private ZepAbsence zepAbsence(LocalDate startDate, LocalDate endDate, String reason) {

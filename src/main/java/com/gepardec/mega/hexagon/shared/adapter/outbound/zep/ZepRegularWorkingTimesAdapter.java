@@ -28,8 +28,7 @@ public class ZepRegularWorkingTimesAdapter implements ZepRegularWorkingTimesPort
         Objects.requireNonNull(zepUsername, "zepUsername must not be null");
 
         return new RegularWorkingTimes(mapper.toDomain(ZepPaging.fetchAll(
-                        page -> zepEmployeeRestClient.getRegularWorkingTimesByUsername(zepUsername.value(), page),
-                        "regular working times")
+                        page -> zepEmployeeRestClient.getRegularWorkingTimesByUsername(zepUsername.value(), page))
                 .await().indefinitely()));
     }
 }

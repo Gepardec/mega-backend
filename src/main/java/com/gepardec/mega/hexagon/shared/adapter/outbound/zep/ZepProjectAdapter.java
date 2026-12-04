@@ -28,7 +28,7 @@ public class ZepProjectAdapter implements ZepProjectPort {
 
     @Override
     public List<ZepProjectProfile> fetchAll() {
-        return ZepPaging.fetchAll(page -> zepProjectRestClient.getProjectByStartEnd(null, null, page), "projects")
+        return ZepPaging.fetchAll(page -> zepProjectRestClient.getProjectByStartEnd(null, null, page))
                 .await().indefinitely()
                 .stream()
                 .map(mapper::toProfile)
@@ -59,7 +59,7 @@ public class ZepProjectAdapter implements ZepProjectPort {
     }
 
     private Uni<List<ZepProjectEmployee>> fetchProjectEmployees(int zepId) {
-        return ZepPaging.fetchAll(page -> zepProjectRestClient.getProjectEmployees(zepId, page), "project employees");
+        return ZepPaging.fetchAll(page -> zepProjectRestClient.getProjectEmployees(zepId, page));
     }
 
     private Set<ZepUsername> toUsernames(List<ZepProjectEmployee> projectEmployees) {

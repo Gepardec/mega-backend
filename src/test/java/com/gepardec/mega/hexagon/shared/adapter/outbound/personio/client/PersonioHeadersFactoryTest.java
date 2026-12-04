@@ -1,10 +1,9 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client;
 
 import com.gepardec.mega.application.configuration.PersonioConfig;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.PersonioApiToken;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.AuthResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.AuthResponseData;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioAuthClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.PersonioApiToken;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectSpy;

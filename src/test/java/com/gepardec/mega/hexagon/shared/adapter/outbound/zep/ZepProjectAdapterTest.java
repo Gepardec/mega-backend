@@ -5,9 +5,7 @@ import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepProjectRe
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepProject;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepProjectEmployee;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepProjectEmployeeType;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import io.smallrye.mutiny.Uni;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +19,8 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.lastPage;
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.pageWithNext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.instancio.Select.field;
@@ -225,15 +225,5 @@ class ZepProjectAdapterTest {
                 .set(field(ZepProjectEmployee::from), from)
                 .set(field(ZepProjectEmployee::to), to)
                 .create();
-    }
-
-    @SafeVarargs
-    private static <T> Uni<ZepResponse<List<T>>> pageWithNext(T... items) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(items), new ZepResponse.Links(null, "next")));
-    }
-
-    @SafeVarargs
-    private static <T> Uni<ZepResponse<List<T>>> lastPage(T... items) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(items), new ZepResponse.Links(null, null)));
     }
 }

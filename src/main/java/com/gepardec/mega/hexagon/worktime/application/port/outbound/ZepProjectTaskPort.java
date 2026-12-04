@@ -1,11 +1,12 @@
 package com.gepardec.mega.hexagon.worktime.application.port.outbound;
 
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTask;
+import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTaskQuery;
 
 import java.util.List;
-import java.util.Set;
 
 public interface ZepProjectTaskPort {
 
-    List<ProjectTask> fetchTasks(Set<Integer> projectZepIds);
+    /** Returns the tasks the query selects; see {@link ProjectTaskQuery} for what a name search guarantees. */
+    List<ProjectTask> fetchTasks(ProjectTaskQuery query);
 }

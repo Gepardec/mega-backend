@@ -2,7 +2,6 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client;
 
 
 import com.gepardec.mega.application.configuration.ZepConfig;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.AuthHeaders;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;

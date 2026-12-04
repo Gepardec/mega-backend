@@ -1,10 +1,8 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
-import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepMeal;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
-import io.smallrye.mutiny.Uni;
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,9 +13,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
-import java.util.List;
 import java.util.Set;
 
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.lastPage;
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.pageWithNext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
@@ -98,14 +97,6 @@ class ZepMealEntryAdapterTest {
         Set<LocalDate> dates = adapter.fetchMealEntryDates(ZepUsername.of("ada"), MONTH);
 
         assertThat(dates).containsExactlyInAnyOrder(LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 14));
-    }
-
-    private static Uni<ZepResponse<List<ZepMeal>>> pageWithNext(ZepMeal... meals) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(meals), new ZepResponse.Links(null, "next")));
-    }
-
-    private static Uni<ZepResponse<List<ZepMeal>>> lastPage(ZepMeal... meals) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(meals), new ZepResponse.Links(null, null)));
     }
 
     private ZepMeal meal(String date) {

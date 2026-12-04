@@ -31,7 +31,7 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 - **Topics** — `user`, `project`, `worktime`, `monthend`, `expense` and `notification` each contain `domain`, `application` and `adapter` packages. Topics organise the code; they are not bounded contexts.
 - **One application** — a topic may use another topic's domain model, repositories and outbound ports directly. Don't add ports, adapters or projection types that only copy another topic's data.
 - **`shared`** — cross-topic domain types and utilities, cross-topic inbound adapters, and all third-party adapters.
-- **Third-party systems** — a port to ZEP, Personio or a mail server stays in the topic whose domain types it returns or accepts. Its implementation lives in `shared/adapter/outbound/{zep,personio,mail}`, the only place allowed to use the legacy `com.gepardec.mega.zep`/`personio` code, Jakarta Mail or the Quarkus mailer.
+- **Third-party systems** — a port to ZEP, Personio or a mail server stays in the topic whose domain types it returns or accepts. Its implementation lives in `shared/adapter/outbound/{zep,personio,mail}`, together with the REST/SOAP clients and DTOs it needs. That is the only place allowed to use the generated ZEP SOAP types (`de.provantis.zep`), Jakarta Mail, the Quarkus mailer or the Google clients.
 - **Use cases** — only inbound adapters call use cases. Application services reuse repositories, outbound ports and domain logic instead of calling another use case.
 
 ### Architectural rules (enforced by `HexagonalArchitectureTest.java`)
@@ -44,7 +44,7 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 7. **JPA entities** — live in the outbound adapter and end with `Entity`; Panache repositories live in the outbound adapter
 8. **Persistence privacy** — `*Entity` and `*PanacheRepository` classes are used only from their own package; other code goes through the repository port
 9. **MapStruct mappers** — live in an `adapter` package
-10. **Third-party integrations** — only `shared/adapter/outbound` may depend on `com.gepardec.mega.zep`, `com.gepardec.mega.personio`, `jakarta.mail` or `io.quarkus.mailer`
+10. **Third-party integrations** — only `shared/adapter/outbound` may depend on `de.provantis.zep`, `jakarta.mail`, `io.quarkus.mailer` or the Google clients (`com.google.api..`, `com.google.auth..`)
 11. **Test placement** — a test class sits in the same package as the class it tests
 
 ## Architecture (Legacy)
@@ -59,8 +59,6 @@ This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture
 | `service/` | Business logic — interfaces in `api/`, implementations in `impl/` |
 | `rest/` | REST resources — interfaces in `api/`, implementations in `impl/`, DTOs in `model/` |
 | `application/` | Cross-cutting: config, CDI producers, interceptors, health checks, scheduling |
-| `zep/` | ZEP timesheet system integration (SOAP/REST, includes WSDL-generated classes) |
-| `personio/` | Personio HR system integration |
 | `notification/` | Email notifications via Gmail API/SMTP |
 
 ### Key architectural rules (conventions — no longer enforced by a test)
@@ -84,9 +82,6 @@ This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture
 - **Personio** — HR system via REST (OAuth2)
 - **Google Workspace** — Gmail API for mail receive/send, OAuth2 credentials via CDI producer
 - **Keycloak/OIDC** — authentication (`application/configuration/` holds all OAuth config)
-
-### Caching
-Caffeine cache configured for the ZEP and Personio liveness checks (see `application.yaml`).
 
 ## Mapping
 

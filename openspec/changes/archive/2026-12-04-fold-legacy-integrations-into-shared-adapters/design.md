@@ -62,13 +62,14 @@ Subpackages keep about 45 DTOs and clients from swamping the adapter folder. The
 `ZepPaging` gets a single static method:
 
 ```
-static <T> Uni<List<T>> fetchAll(IntFunction<Uni<ZepResponse<List<T>>>> pageRequest, String what)
+static <T> Uni<List<T>> fetchAll(IntFunction<Uni<ZepResponse<List<T>>>> pageRequest)
 ```
 
-It contains the repeating/whilst/disjoint pipeline, starts at page 1, and logs failures with `Log.warnf(ex, "Error retrieving %s from ZEP", what)`. Adapters `await().indefinitely()` where they are synchronous today and return the `Uni` where they are asynchronous today (attendance and members). Per-call recovery stays at the call site inside the lambda, for example the project-task 404 → empty page.
+It contains the repeating/whilst/disjoint pipeline and starts at page 1. A failing page fails the result and is not logged here: every failure already reaches a boundary that logs it with the stack trace (`ApplicationExceptionMapper` for REST, the schedulers' own catch blocks), and the REST client's exception message already names the client method that failed. The legacy warn-then-rethrow only produced a WARN before the same ERROR, and a resource label parameter would just repeat that context. The receipt-attachment request drops its warn-then-rethrow for the same reason. Adapters `await().indefinitely()` where they are synchronous today and return the `Uni` where they are asynchronous today (attendance and members). Per-call recovery stays at the call site inside the lambda, for example the project-task 404 → empty page.
 
 Alternatives considered:
 - A CDI bean, rejected because it holds no state and a static helper is easier to unit-test.
+- Logging failures in the helper with a resource label, as the legacy services did. Rejected because it logs every failure twice (see above).
 - Paging through `Multi` per resource without a helper, rejected because that just reproduces the duplication.
 
 ### 3. Folding the services into the adapters
@@ -89,11 +90,12 @@ Delete `application/health/*` (`LivenessCheck`, `LivenessApi`, `HealthCheckUtil`
 
 ### 7. Logging
 
-Moved classes use `io.quarkus.logging.Log` instead of the injected SLF4J `Logger` (8 files), following AGENTS.md logging. Messages and levels stay the same. The Personio token refresh logs nothing sensitive.
+Moved classes use `io.quarkus.logging.Log` instead of the injected SLF4J `Logger` (8 files), following AGENTS.md logging. Messages and levels stay the same, except the per-resource "Error retrieving … from ZEP" warnings, which are dropped (decision 2). The Personio token refresh logs nothing sensitive.
 
 ### 8. ArchUnit and AGENTS.md
 
 - `thirdPartyIntegrationsOnlyInSharedOutboundAdapter`: replace `com.gepardec.mega.zep..` and `com.gepardec.mega.personio..` with `de.provantis.zep..` (the generated SOAP types). The moved client and DTO packages sit in `shared.adapter.outbound`, so the existing adapter isolation and dependency direction rules already keep `domain`, `application` and inbound adapters away from them.
+- `outboundPortsMustBeInterfaces` only looked at `..domain..port..outbound..` (the repository ports). The ZEP, Personio and mail ports live in `..application..port..outbound..` and were not checked. The rule now covers both packages, so a supporting type such as a query object has to go into the domain model instead of next to the port (for example `ProjectTaskQuery`, which `ZepProjectTaskPort` takes).
 - AGENTS.md:
   - Third-party systems paragraph and rule 10: name the libraries (generated ZEP SOAP types, Jakarta Mail, Quarkus mailer, Google clients), not legacy packages.
   - Remove the `zep/` and `personio/` rows from the legacy table.
@@ -101,7 +103,7 @@ Moved classes use `io.quarkus.logging.Log` instead of the injected SLF4J `Logger
 
 ## Risks / Trade-offs
 
-- **Paging behaviour drifts while folding**, for example a page off-by-one or a lost filter. → `ZepPagingTest` covers single page, several pages, empty result and failure logging. Each adapter test is extended to cover the filter or fallback from the Context table that it absorbed. The legacy service tests are ported, not dropped.
+- **Paging behaviour drifts while folding**, for example a page off-by-one or a lost filter. → `ZepPagingTest` covers single page, several pages, empty result and a failing page. Each adapter test is extended to cover the filter or fallback from the Context table that it absorbed. The legacy service tests are ported, not dropped.
 - **REST client config keys change by accident.** → Clients keep `configKey = "zep"` / `"personio-api-v1"` and their `@ClientQueryParam`/headers. Only the Java package changes, and `application.yaml` stays unchanged except for the removed health and cache entries.
 - **The generated SOAP stubs depend on the old package.** → The CXF binding generates into `de.provantis.zep` and does not refer to `com.gepardec.mega.zep`. Only `ZepSoapProvider` and the client import it.
 - **Losing health signals before a replacement exists.** → Agreed with the user. Nothing displays the signals today, and no Kubernetes probe uses them.

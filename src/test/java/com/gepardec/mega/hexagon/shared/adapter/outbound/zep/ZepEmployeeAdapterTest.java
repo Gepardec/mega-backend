@@ -1,14 +1,13 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
-import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployee;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployeeReleaseDateUpdate;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmploymentPeriod;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.soap.ZepHourlyRateSoapClient;
-import com.gepardec.mega.hexagon.user.domain.model.HourlyRate;
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
+import com.gepardec.mega.hexagon.user.domain.model.HourlyRate;
 import com.gepardec.mega.hexagon.user.domain.model.ZepEmployeeSyncData;
 import io.smallrye.mutiny.Uni;
 import jakarta.ws.rs.WebApplicationException;
@@ -25,6 +24,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.lastPage;
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.pageWithNext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
@@ -145,15 +146,5 @@ class ZepEmployeeAdapterTest {
         return Instancio.of(ZepEmployee.class)
                 .set(field(ZepEmployee::username), username)
                 .create();
-    }
-
-    @SafeVarargs
-    private static <T> Uni<ZepResponse<List<T>>> pageWithNext(T... items) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(items), new ZepResponse.Links(null, "next")));
-    }
-
-    @SafeVarargs
-    private static <T> Uni<ZepResponse<List<T>>> lastPage(T... items) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(items), new ZepResponse.Links(null, null)));
     }
 }

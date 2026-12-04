@@ -24,6 +24,7 @@ import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTask;
 import com.gepardec.mega.hexagon.worktime.domain.model.Task;
+import com.gepardec.mega.hexagon.worktime.domain.model.TravelAllowanceTasks;
 import com.gepardec.mega.hexagon.worktime.domain.model.Vehicle;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRule;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRuleSetting;
@@ -57,7 +58,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -278,7 +278,7 @@ class GetEmployeeWarningsServiceTest {
         service.getWarnings(USER_ID, october);
 
         verify(projectRepository, never()).findByZepId(anyInt());
-        verify(projectTaskPort).fetchTasks(Set.of(42));
+        verify(projectTaskPort).fetchTasks(TravelAllowanceTasks.candidatesIn(Set.of(42)));
     }
 
     @Test
@@ -296,7 +296,7 @@ class GetEmployeeWarningsServiceTest {
 
         service.getWarnings(USER_ID, october);
 
-        verify(projectTaskPort).fetchTasks(Set.of(42, 7, 9));
+        verify(projectTaskPort).fetchTasks(TravelAllowanceTasks.candidatesIn(Set.of(42, 7, 9)));
     }
 
     @Test
@@ -313,7 +313,7 @@ class GetEmployeeWarningsServiceTest {
 
         service.getWarnings(USER_ID, october);
 
-        verify(projectTaskPort, never()).fetchTasks(anySet());
+        verify(projectTaskPort, never()).fetchTasks(any());
     }
 
     @Test
@@ -344,7 +344,7 @@ class GetEmployeeWarningsServiceTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
         when(mealEntryPort.fetchMealEntryDates(USERNAME, october)).thenReturn(Set.of());
-        when(projectTaskPort.fetchTasks(Set.of(42, 3))).thenReturn(List.of(new ProjectTask(42, 2000, "Reisepauschale")));
+        when(projectTaskPort.fetchTasks(TravelAllowanceTasks.candidatesIn(Set.of(42, 3)))).thenReturn(List.of(new ProjectTask(42, 2000, "Reisepauschale")));
 
         assertThat(serviceAt("2026-10-10T00:00:00Z").getWarnings(USER_ID, october))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.TRAVEL_ALLOWANCE_WRONG_PROJECT, null));

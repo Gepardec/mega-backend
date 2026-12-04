@@ -1,13 +1,13 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendance;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendanceDirectionOfTravel;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.Task;
 import com.gepardec.mega.hexagon.worktime.domain.model.Vehicle;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkingLocation;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendance;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendanceDirectionOfTravel;
 import org.assertj.core.api.ThrowableAssert;
 import org.instancio.Instancio;
 import org.instancio.InstancioApi;

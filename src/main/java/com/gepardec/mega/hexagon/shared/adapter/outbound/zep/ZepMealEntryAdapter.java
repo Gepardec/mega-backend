@@ -33,8 +33,7 @@ public class ZepMealEntryAdapter implements ZepMealEntryPort {
 
         Log.debug("Loading meal entries from ZEP");
         return ZepPaging.fetchAll(
-                        page -> zepEmployeeRestClient.getMealsByUsername(zepUsername.value(), page),
-                        "meal entries")
+                        page -> zepEmployeeRestClient.getMealsByUsername(zepUsername.value(), page))
                 .await().indefinitely()
                 .stream()
                 .map(ZepMeal::date)

@@ -1,8 +1,8 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.personio;
 
-import com.gepardec.mega.hexagon.user.domain.model.PersonioProfile;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.Attribute;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.PersonioEmployeeDto;
+import com.gepardec.mega.hexagon.user.domain.model.PersonioProfile;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;

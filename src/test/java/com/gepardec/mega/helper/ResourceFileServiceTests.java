@@ -1,6 +1,5 @@
 package com.gepardec.mega.helper;
 
-import com.gepardec.mega.helper.ResourceFileService;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;

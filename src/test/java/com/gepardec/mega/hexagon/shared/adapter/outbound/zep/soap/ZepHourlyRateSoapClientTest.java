@@ -52,7 +52,7 @@ class ZepHourlyRateSoapClientTest {
             assertThat(rate.getUserId()).isEqualTo("102-funger");
             assertThat(rate.getSatz()).isEqualTo(12.34D);
             assertThat(rate.getStartdatum()).isEqualTo("2025-01-01");
-            assertThat(rate.getSatztype()).isEqualTo(1);
+            assertThat(rate.getSatztype()).isOne();
         });
     }
 

@@ -48,7 +48,6 @@ import static org.hamcrest.Matchers.not;
 import static org.instancio.Select.field;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -101,7 +100,7 @@ class WarningRuleSettingsFlowTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(date));
         when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
         when(mealEntryPort.fetchMealEntryDates(any(), any())).thenReturn(Set.of());
-        when(projectTaskPort.fetchTasks(anySet())).thenReturn(List.of());
+        when(projectTaskPort.fetchTasks(any())).thenReturn(List.of());
     }
 
     @Test

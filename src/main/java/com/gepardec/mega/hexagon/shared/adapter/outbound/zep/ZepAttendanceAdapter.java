@@ -34,8 +34,7 @@ public class ZepAttendanceAdapter implements ZepAttendancePort {
         String startDate = month.atDay(1).toString();
         String endDate = month.atEndOfMonth().toString();
         return ZepPaging.fetchAll(
-                        page -> zepAttendanceRestClient.getAttendance(startDate, endDate, zepUsername.value(), page),
-                        "attendances")
+                        page -> zepAttendanceRestClient.getAttendance(startDate, endDate, zepUsername.value(), page))
                 .map(this::toBookings);
     }
 

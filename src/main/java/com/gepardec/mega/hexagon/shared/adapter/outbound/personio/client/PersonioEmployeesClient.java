@@ -1,9 +1,8 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client;
 
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.EmployeesResponse;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioHeadersFactory;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.BaseResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceBalanceResponse;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.BaseResponse;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.EmployeesResponse;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;

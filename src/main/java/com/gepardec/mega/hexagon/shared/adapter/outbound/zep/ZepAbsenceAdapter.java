@@ -33,19 +33,11 @@ public class ZepAbsenceAdapter implements ZepAbsencePort {
         Objects.requireNonNull(month, "month must not be null");
 
         return new Absences(ZepPaging.fetchAll(
-                        page -> zepEmployeeRestClient.getAbsencesByUsername(zepUsername.value(), page),
-                        "absences")
+                        page -> zepEmployeeRestClient.getAbsencesByUsername(zepUsername.value(), page))
                 .await().indefinitely()
                 .stream()
-                .filter(zepAbsence -> overlaps(zepAbsence, month))
                 .flatMap(zepAbsence -> toAbsences(zepAbsence, month))
                 .toList());
-    }
-
-    private static boolean overlaps(ZepAbsence zepAbsence, YearMonth month) {
-        return zepAbsence.startDate() != null && zepAbsence.endDate() != null
-                && !zepAbsence.startDate().isAfter(month.atEndOfMonth())
-                && !zepAbsence.endDate().isBefore(month.atDay(1));
     }
 
     private Stream<Absence> toAbsences(ZepAbsence zepAbsence, YearMonth month) {

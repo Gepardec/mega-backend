@@ -185,7 +185,9 @@ class HexagonalArchitectureTest {
     @Test
     void outboundPortsMustBeInterfaces() {
         classes()
-                .that().resideInAPackage("..hexagon..domain..port..outbound..")
+                .that().resideInAnyPackage(
+                        "..hexagon..domain..port..outbound..",
+                        "..hexagon..application..port..outbound..")
                 .should().beInterfaces()
                 .because("outbound ports define contracts that adapters implement")
                 .check(allClasses);
@@ -293,8 +295,7 @@ class HexagonalArchitectureTest {
                 .that().resideInAPackage("..hexagon..")
                 .and().resideOutsideOfPackage("..hexagon.shared.adapter.outbound..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "com.gepardec.mega.zep..",
-                        "com.gepardec.mega.personio..",
+                        "de.provantis.zep..",
                         "jakarta.mail..",
                         "io.quarkus.mailer..",
                         "com.google.api.services.gmail..",

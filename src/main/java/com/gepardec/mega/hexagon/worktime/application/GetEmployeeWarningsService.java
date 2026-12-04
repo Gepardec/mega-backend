@@ -136,7 +136,7 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
         if (bookedProjectZepIds.isEmpty()) {
             return TravelAllowanceTasks.none();
         }
-        return TravelAllowanceTasks.from(projectTaskPort.fetchTasks(bookedProjectZepIds));
+        return TravelAllowanceTasks.from(projectTaskPort.fetchTasks(TravelAllowanceTasks.candidatesIn(bookedProjectZepIds)));
     }
 
     private static Set<Integer> bookedProjectZepIds(WorkTimeBookings bookings) {

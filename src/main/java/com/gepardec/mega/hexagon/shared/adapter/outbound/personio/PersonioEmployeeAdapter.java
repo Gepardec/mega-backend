@@ -1,18 +1,20 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.personio;
 
-import com.gepardec.mega.hexagon.shared.domain.model.Email;
-import com.gepardec.mega.hexagon.user.application.port.outbound.PersonioEmployeePort;
-import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
-import com.gepardec.mega.hexagon.user.domain.model.PersonioProfile;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioEmployeesClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceBalanceResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceConstants;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.BaseResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.EmployeesResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.PersonioEmployeeDto;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioEmployeesClient;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.dto.AbsenceBalanceResponse;
+import com.gepardec.mega.hexagon.shared.domain.model.Email;
+import com.gepardec.mega.hexagon.user.application.port.outbound.PersonioEmployeePort;
+import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
+import com.gepardec.mega.hexagon.user.domain.model.PersonioProfile;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.math.BigDecimal;
@@ -78,6 +80,13 @@ public class PersonioEmployeeAdapter implements PersonioEmployeePort {
 
             PersonioEmployeeDto dto = response.getData().getFirst().getAttributes();
             return Optional.ofNullable(dto);
+        } catch (WebApplicationException e) {
+            if (e.getResponse().getStatus() == Response.Status.NOT_FOUND.getStatusCode()) {
+                Log.debug("No Personio employee found for email");
+                return Optional.empty();
+            }
+            Log.warn("Personio employee request failed", e);
+            return Optional.empty();
         } catch (RuntimeException e) {
             Log.warn("Personio employee request failed", e);
             return Optional.empty();

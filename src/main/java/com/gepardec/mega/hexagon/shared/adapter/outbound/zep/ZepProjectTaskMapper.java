@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
-import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTask;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepProjectTask;
+import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTask;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;

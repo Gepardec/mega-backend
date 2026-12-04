@@ -4,12 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
-import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepPaymentMethodType;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepReceiptRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepPaymentMethodType;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceipt;
-import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceiptAttachment;
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import io.smallrye.mutiny.Uni;
 import org.instancio.Instancio;
 import org.instancio.InstancioApi;
@@ -23,6 +22,8 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.lastPage;
+import static com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponseFixtures.single;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
@@ -81,8 +82,8 @@ class ZepReceiptAdapterTest {
         when(zepReceiptRestClient.getAllReceiptsForMonth(MONTH_START, MONTH_END, 1)).thenReturn(lastPage(
                 receiptOfAdaInMonth().set(field(ZepReceipt::id), 1).set(field(ZepReceipt::attachmentFileName), "beleg.pdf").create(),
                 receiptOfAdaInMonth().set(field(ZepReceipt::id), 2).set(field(ZepReceipt::attachmentFileName), "beleg2.pdf").create()));
-        when(zepReceiptRestClient.getAttachmentForReceipt(1)).thenReturn(attachmentResponse(null));
-        when(zepReceiptRestClient.getAttachmentForReceipt(2)).thenReturn(attachmentResponse(new ZepReceiptAttachment("")));
+        when(zepReceiptRestClient.getAttachmentForReceipt(1)).thenReturn(single(null));
+        when(zepReceiptRestClient.getAttachmentForReceipt(2)).thenReturn(single(new ZepReceiptAttachment("")));
 
         List<Receipt> receipts = adapter.fetchReceipts(ZEP_USERNAME, MONTH);
 
@@ -97,7 +98,7 @@ class ZepReceiptAdapterTest {
                         .set(field(ZepReceipt::paymentMethodType), ZepPaymentMethodType.COMPANY)
                         .set(field(ZepReceipt::attachmentFileName), "beleg.pdf")
                         .create()));
-        when(zepReceiptRestClient.getAttachmentForReceipt(1)).thenReturn(attachmentResponse(new ZepReceiptAttachment("JVBERi0=")));
+        when(zepReceiptRestClient.getAttachmentForReceipt(1)).thenReturn(single(new ZepReceiptAttachment("JVBERi0=")));
 
         List<Receipt> receipts = adapter.fetchReceipts(ZEP_USERNAME, MONTH);
 
@@ -158,14 +159,6 @@ class ZepReceiptAdapterTest {
         when(zepReceiptRestClient.getAllReceiptsForMonth(MONTH_START, MONTH_END, 1)).thenReturn(Uni.createFrom().failure(failure));
 
         assertThatThrownBy(() -> adapter.fetchReceipts(ZEP_USERNAME, MONTH)).isSameAs(failure);
-    }
-
-    private static Uni<ZepResponse<List<ZepReceipt>>> lastPage(ZepReceipt... receipts) {
-        return Uni.createFrom().item(new ZepResponse<>(List.of(receipts), new ZepResponse.Links(null, null)));
-    }
-
-    private static Uni<ZepResponse<ZepReceiptAttachment>> attachmentResponse(ZepReceiptAttachment attachment) {
-        return Uni.createFrom().item(new ZepResponse<>(attachment, null));
     }
 
     // the adapter only keeps receipts of the requested employee within the requested month,
