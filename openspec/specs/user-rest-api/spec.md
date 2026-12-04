@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the HTTP endpoints exposed by the User bounded context. Covers listing active employees, bulk-updating employee release dates, bulk-updating employee hourly rates via CSV upload, and downloading a CSV template pre-populated with active employees, all restricted to the `OFFICE_MANAGEMENT` role; also covers the authenticated employee self-profile endpoint.
+Defines the HTTP endpoints exposed by the user topic. Covers listing active employees, bulk-updating employee release dates, bulk-updating employee hourly rates via CSV upload, and downloading a CSV template pre-populated with active employees, all restricted to the `OFFICE_MANAGEMENT` role; also covers the authenticated employee self-profile endpoint.
 
 ## Requirements
 

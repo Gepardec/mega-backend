@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the time-booking warnings capability of the `worktime` BC: the preserved warning-type vocabulary, the warning as a typed/dated/quantified fact without localized text, the pure calculators that derive warnings from detailed bookings, absences and expected working days, and the assembly of all calculator outputs into one flat result.
+Defines the time-booking warnings capability of the `worktime` topic: the preserved warning-type vocabulary, the warning as a typed/dated/quantified fact without localized text, the pure calculators that derive warnings from detailed bookings, absences and expected working days, and the assembly of all calculator outputs into one flat result.
 
 ## Requirements
 

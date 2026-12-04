@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the REST conventions that apply to every bounded context's API: the OpenAPI contract as the single source of truth for the API surface, actor resolution from authentication, the meaning of the common error statuses, and how unknown values are returned.
+Defines the REST conventions that apply to every topic's API: the OpenAPI contract as the single source of truth for the API surface, actor resolution from authentication, the meaning of the common error statuses, and how unknown values are returned.
 
 ## Requirements
 

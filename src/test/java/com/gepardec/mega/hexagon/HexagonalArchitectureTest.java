@@ -288,6 +288,30 @@ class HexagonalArchitectureTest {
     }
 
     @Test
+    void thirdPartyIntegrationsOnlyInSharedOutboundAdapter() {
+        noClasses()
+                .that().resideInAPackage("..hexagon..")
+                .and().resideOutsideOfPackage("..hexagon.shared.adapter.outbound..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "com.gepardec.mega.zep..",
+                        "com.gepardec.mega.personio..",
+                        "jakarta.mail..",
+                        "io.quarkus.mailer..")
+                .because("ZEP, Personio and mail servers are reached only from the shared outbound adapter")
+                .check(allClasses);
+    }
+
+    @Test
+    void applicationServicesMustNotCallUseCases() {
+        noClasses()
+                .that().resideInAPackage("..hexagon..application..")
+                .and().resideOutsideOfPackage("..application.port..")
+                .should().accessClassesThat(simpleNameEndingWith("UseCase").and(JavaClass.Predicates.INTERFACES))
+                .because("only inbound adapters drive use cases; services reuse repositories, outbound ports and domain logic")
+                .check(allClasses);
+    }
+
+    @Test
     void classesMustResideInSamePackageAsTestedClass() {
         JavaClasses testClasses = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_ARCHIVES)

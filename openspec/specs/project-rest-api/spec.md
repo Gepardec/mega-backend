@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the HTTP endpoints exposed by the Project bounded context. Covers the project lead reading the projects they lead and toggling per-project `LEISTUNGSNACHWEIS` month-end task generation, restricted to the `PROJECT_LEAD` role and additionally authorized per target project.
+Defines the HTTP endpoints exposed by the project topic. Covers the project lead reading the projects they lead and toggling per-project `LEISTUNGSNACHWEIS` month-end task generation, restricted to the `PROJECT_LEAD` role and additionally authorized per target project.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the expense bounded context is exposed over REST: which endpoints expose which expense capability, actor resolution from authentication, role-based access and error responses. The response shapes are defined by the canonical OpenAPI contract.
+Defines how the expense topic is exposed over REST: which endpoints expose which expense capability, actor resolution from authentication, role-based access and error responses. The response shapes are defined by the canonical OpenAPI contract.
 
 ## Requirements
 

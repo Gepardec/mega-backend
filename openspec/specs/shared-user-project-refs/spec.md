@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines shared-kernel reference types used across hexagon modules when only stable identity and display data is needed for users or projects, and establishes the month-aware activeness expectations for cross-module snapshot ports.
+Defines the shared reference types used across hexagon topics when only stable identity and display data is needed for users or projects, and establishes the month-aware activeness expectations for month-scoped reads of users and projects.
 
 ## Requirements
 

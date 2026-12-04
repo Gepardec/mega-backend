@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines the use case and scheduler that automatically complete open month-end tasks for employees who were absent for an entire calendar month, and specifies the outbound port through which the `monthend` BC retrieves qualifying absence data from the `worktime` BC.
+Defines the use case and scheduler that automatically complete open month-end tasks for employees who were absent for an entire calendar month, and which ZEP absences, read through the worktime absence port, qualify an employee as fully absent.
 
 ## Requirements
 
 ### Requirement: Open monthend tasks are auto-completed for employees absent an entire month
-The system SHALL provide `CompleteTasksForAbsentEmployeeUseCase` in the `monthend` BC. When called for a given `UserId` and `YearMonth`, the use case SHALL:
+The system SHALL provide `CompleteTasksForAbsentEmployeeUseCase` in `monthend`. When called for a given `UserId` and `YearMonth`, the use case SHALL:
 1. Determine the employee's qualifying absent days from ZEP (see "Only qualifying absences count towards a fully absent month")
 2. Check whether every working day of the month (per `OfficeCalendarUtil.isWorkingDay`) is covered by a qualifying absence
 3. If not fully absent: return `Optional.empty()` without modifying any state

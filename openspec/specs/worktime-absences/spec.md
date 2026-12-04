@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines which absences the worktime bounded context reads for an employee and month, how unknown employees are handled, and how ZEP absence codes map to absence types.
+Defines which absences worktime reads for an employee and month, how unknown employees are handled, and how ZEP absence codes map to absence types.
 
 ## Requirements
 
 ### Requirement: Absence types cover all ZEP absence categories
-The worktime BC SHALL distinguish these absence types, each mapped from its ZEP absence code: `VACATION` (UB), `PAID_SICK_LEAVE` (KR), `HOME_OFFICE` (HO), `EXTERNAL_TRAINING` (EW), `MATERNITY_LEAVE` (KA), `NURSING` (PU), `COMPENSATORY_TIME_OFF` (FA), `CONFERENCE` (KO), `MATERNITY_PROTECTION` (MU), `FATHER_MONTH` (PA), `PAID_SPECIAL_LEAVE` (SU), `NON_PAID_VACATION` (UU). There is no fallback type: absences with an unrecognised ZEP code are skipped.
+Worktime SHALL distinguish these absence types, each mapped from its ZEP absence code: `VACATION` (UB), `PAID_SICK_LEAVE` (KR), `HOME_OFFICE` (HO), `EXTERNAL_TRAINING` (EW), `MATERNITY_LEAVE` (KA), `NURSING` (PU), `COMPENSATORY_TIME_OFF` (FA), `CONFERENCE` (KO), `MATERNITY_PROTECTION` (MU), `FATHER_MONTH` (PA), `PAID_SPECIAL_LEAVE` (SU), `NON_PAID_VACATION` (UU). There is no fallback type: absences with an unrecognised ZEP code are skipped.
 
 #### Scenario: ZEP absence code is mapped to an absence type
 - **WHEN** a ZEP absence record with a known code is read
@@ -18,7 +18,7 @@ The worktime BC SHALL distinguish these absence types, each mapped from its ZEP 
 - **THEN** no absence is produced for that record
 
 ### Requirement: Employee absences are read from ZEP per month
-The worktime BC SHALL read the absences of a given employee and month as recorded in ZEP, one entry per absence day. Each entry SHALL carry the date, the absence type and whether the absence is approved in ZEP. Unapproved absences SHALL still be read, marked as not approved, so that each consumer decides whether approval matters. The employee SHALL be identified in ZEP by their ZEP username.
+Worktime SHALL read the absences of a given employee and month as recorded in ZEP, one entry per absence day. Each entry SHALL carry the date, the absence type and whether the absence is approved in ZEP. Unapproved absences SHALL still be read, marked as not approved, so that each consumer decides whether approval matters. The employee SHALL be identified in ZEP by their ZEP username.
 
 #### Scenario: Absences are read for an employee
 - **WHEN** the absences are read for an employee with ZEP absences in that month

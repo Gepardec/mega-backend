@@ -127,17 +127,6 @@ When writing a release date to ZEP, the system SHALL send only the release date 
 - **WHEN** a release date update is sent to ZEP
 - **THEN** the request body contains only the release date field
 
-### Requirement: User BC queries month-end task completion via an outbound port
-The user BC SHALL access month-end task completion state through a dedicated outbound port that returns the set of employee IDs for whom all tasks in a given month are complete. The port contract SHALL use only shared domain types and SHALL NOT couple the user BC to monthend internals.
-
-#### Scenario: Port returns employees with all tasks done
-- **WHEN** the port is queried for a given month
-- **THEN** only employees whose every task for that month is complete are returned
-
-#### Scenario: Port excludes employees with open tasks
-- **WHEN** an employee has at least one open task in the queried month
-- **THEN** that employee is not included in the result
-
 ### Requirement: User external classification is derived from ZEP username prefix
 The system SHALL classify a `User` as external if their `ZepUsername` starts with the letter "e". This classification SHALL be a pure derivation from the stored `ZepUsername` value — no additional field is persisted. The `ZepUsername` value object SHALL expose an `isExternal()` predicate. The `User` aggregate SHALL expose an `isExternal()` convenience predicate that delegates to its `ZepUsername`.
 

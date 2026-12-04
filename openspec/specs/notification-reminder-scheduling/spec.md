@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the notification BC schedules and dispatches reminder emails to users by role, including the domain policy that determines which reminders fire on a given date and the Quartz-based scheduler adapter that triggers the use case daily.
+Defines how notification schedules and dispatches reminder emails to users by role, including the domain policy that determines which reminders fire on a given date and the Quartz-based scheduler adapter that triggers the use case daily.
 
 ## Requirements
 
@@ -61,7 +61,7 @@ The system SHALL declare `ReminderType` as implementing the `MailNotificationId`
 - **THEN** it passes the `ReminderType` enum value directly as the `MailNotificationId` argument — not a string representation
 
 ### Requirement: OfficeCalendarUtil is available in the hexagon shared domain
-The system SHALL relocate `OfficeCalendarUtil` to `hexagon/shared/domain/util/` so it is accessible to any hexagon BC without depending on the legacy package. The utility SHALL remain a pure static utility with no external dependencies.
+The system SHALL relocate `OfficeCalendarUtil` to `hexagon/shared/domain/util/` so it is accessible to any hexagon topic without depending on the legacy package. The utility SHALL remain a pure static utility with no external dependencies.
 
 #### Scenario: ReminderSchedulePolicy uses the shared OfficeCalendarUtil
 - **WHEN** `ReminderSchedulePolicy` performs working-day calculations

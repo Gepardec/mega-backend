@@ -27,13 +27,25 @@ The active development goal is to implement a **new backend** in the `com.gepard
 
 When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`clean-ddd-hexagonal`** skill first for design guidance, pattern references, and layer conventions.
 
+### Hexagon structure
+- **Topics** — `user`, `project`, `worktime`, `monthend`, `expense` and `notification` each contain `domain`, `application` and `adapter` packages. Topics organise the code; they are not bounded contexts.
+- **One application** — a topic may use another topic's domain model, repositories and outbound ports directly. Don't add ports, adapters or projection types that only copy another topic's data.
+- **`shared`** — cross-topic domain types and utilities, cross-topic inbound adapters, and all third-party adapters.
+- **Third-party systems** — a port to ZEP, Personio or a mail server stays in the topic whose domain types it returns or accepts. Its implementation lives in `shared/adapter/outbound/{zep,personio,mail}`, the only place allowed to use the legacy `com.gepardec.mega.zep`/`personio` code, Jakarta Mail or the Quarkus mailer.
+- **Use cases** — only inbound adapters call use cases. Application services reuse repositories, outbound ports and domain logic instead of calling another use case.
+
 ### Architectural rules (enforced by `HexagonalArchitectureTest.java`)
 1. **Dependency direction** — `domain` must not depend on `application` or `adapter`; `application` must not depend on `adapter`
 2. **Adapter isolation** — inbound and outbound adapters must not depend on each other
 3. **Domain models** — must be records, enums or interfaces, with no JPA annotations
 4. **Ports** — inbound port interfaces end with `UseCase` (non-interfaces there must be records); outbound ports must be interfaces
-5. **Application services** — end with `Service` and are `@ApplicationScoped`
-6. **JPA entities** — live in the outbound adapter and end with `Entity`
+5. **Application services** — end with `Service`, are `@ApplicationScoped` and `@Transactional`, and do not call `*UseCase` interfaces
+6. **Transactions** — `@Transactional` is allowed only in the `application` layer, never on adapter or domain classes or methods
+7. **JPA entities** — live in the outbound adapter and end with `Entity`; Panache repositories live in the outbound adapter
+8. **Persistence privacy** — `*Entity` and `*PanacheRepository` classes are used only from their own package; other code goes through the repository port
+9. **MapStruct mappers** — live in an `adapter` package
+10. **Third-party integrations** — only `shared/adapter/outbound` may depend on `com.gepardec.mega.zep`, `com.gepardec.mega.personio`, `jakarta.mail` or `io.quarkus.mailer`
+11. **Test placement** — a test class sits in the same package as the class it tests
 
 ## Architecture (Legacy)
 
@@ -81,8 +93,9 @@ Caffeine cache configured for the ZEP and Personio liveness checks (see `applica
 Always use **MapStruct** for object mapping (entity↔domain, domain↔DTO, etc.). Never write manual mapping code.
 - Declare mappers as `@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA)` so they are Jakarta CDI beans
 - Mappers are **infrastructure adapters** — place them co-located with the adapter they serve:
-  - Domain ↔ JPA entity: inside `infrastructure/persistence/` (next to the repository implementation)
-  - Domain ↔ REST DTO: inside `infrastructure/http/` or `presentation/` (next to the REST resource/controller)
+  - Domain ↔ JPA entity: inside the topic's `adapter/outbound/` (next to the repository adapter)
+  - Domain ↔ third-party DTO: inside `shared/adapter/outbound/{zep,personio,mail}/` (next to the third-party adapter)
+  - Domain ↔ REST DTO: inside the topic's `adapter/inbound/rest/` (next to the REST resource)
 - Prefer `@Mapping` annotations over custom `default` methods; only add `default` methods when the transformation cannot be expressed declaratively
 
 ## Logging

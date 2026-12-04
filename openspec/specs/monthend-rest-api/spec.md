@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the monthend bounded context is exposed over REST: which endpoints expose which monthend capability (status overview, payroll month, task completion and bulk completion, clarifications, self-service preparation and internal generation), the roles each requires, how the actor and capacity are resolved, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
+Defines how the monthend topic is exposed over REST: which endpoints expose which monthend capability (status overview, payroll month, task completion and bulk completion, clarifications, self-service preparation and internal generation), the roles each requires, how the actor and capacity are resolved, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
 
 ## Requirements
 

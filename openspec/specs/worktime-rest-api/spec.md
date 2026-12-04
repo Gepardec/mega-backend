@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the worktime bounded context is exposed over REST: which endpoints expose which worktime capability (work time report per capacity, warnings, and the absence, office-day and hours summaries), the roles each requires, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
+Defines how the worktime topic is exposed over REST: which endpoints expose which worktime capability (work time report per capacity, warnings, and the absence, office-day and hours summaries), the roles each requires, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
 
 ## Requirements
 
