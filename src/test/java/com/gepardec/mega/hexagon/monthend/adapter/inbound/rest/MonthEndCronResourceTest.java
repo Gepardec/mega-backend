@@ -1,6 +1,7 @@
 package com.gepardec.mega.hexagon.monthend.adapter.inbound.rest;
 
 import com.gepardec.mega.hexagon.generated.model.MonthEndTaskGenerationDto;
+import com.gepardec.mega.hexagon.monthend.application.port.inbound.CreateClarificationFromZepMailUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskGenerationResult;
 import io.quarkus.test.InjectMock;
@@ -24,6 +25,9 @@ class MonthEndCronResourceTest {
 
     @InjectMock
     GenerateMonthEndTasksUseCase generateMonthEndTasksUseCase;
+
+    @InjectMock
+    CreateClarificationFromZepMailUseCase createClarificationFromZepMailUseCase;
 
     @Test
     @TestSecurity(user = "cron", roles = "mega-cron:sync")
@@ -55,5 +59,39 @@ class MonthEndCronResourceTest {
                 .statusCode(403);
 
         verifyNoInteractions(generateMonthEndTasksUseCase);
+    }
+
+    @Test
+    @TestSecurity(user = "cron", roles = "mega-cron:mail")
+    void generateMonthEndTasks_shouldRejectMailCronRole() {
+        given()
+                .accept(ContentType.JSON)
+                .post("/monthend/{month}/generate", MONTH.toString())
+                .then()
+                .statusCode(403);
+
+        verifyNoInteractions(generateMonthEndTasksUseCase);
+    }
+
+    @Test
+    @TestSecurity(user = "cron", roles = "mega-cron:mail")
+    void importZepMails_shouldRunImportForMailCronRole() {
+        given()
+                .post("/monthend/zep-mails/import")
+                .then()
+                .statusCode(204);
+
+        verify(createClarificationFromZepMailUseCase).create();
+    }
+
+    @Test
+    @TestSecurity(user = "cron", roles = "mega-cron:sync")
+    void importZepMails_shouldRejectSyncCronRole() {
+        given()
+                .post("/monthend/zep-mails/import")
+                .then()
+                .statusCode(403);
+
+        verifyNoInteractions(createClarificationFromZepMailUseCase);
     }
 }

@@ -41,6 +41,8 @@ paths:
     $ref: './paths/monthend.yaml#/~1monthend~1clarifications~1{clarificationId}'
   /monthend/clarifications/{clarificationId}/resolve:
     $ref: './paths/monthend.yaml#/~1monthend~1clarifications~1{clarificationId}~1resolve'
+  /monthend/zep-mails/import:
+    $ref: './paths/monthend.yaml#/~1monthend~1zep-mails~1import'
   /monthend/{month}/generate:
     $ref: './paths/monthend.yaml#/~1monthend~1{month}~1generate'
   /users/active:

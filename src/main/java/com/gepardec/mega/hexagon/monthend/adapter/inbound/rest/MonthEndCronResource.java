@@ -1,6 +1,7 @@
 package com.gepardec.mega.hexagon.monthend.adapter.inbound.rest;
 
 import com.gepardec.mega.hexagon.generated.api.CronApi;
+import com.gepardec.mega.hexagon.monthend.application.port.inbound.CreateClarificationFromZepMailUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskGenerationResult;
 import io.quarkus.oidc.Tenant;
@@ -21,16 +22,19 @@ import jakarta.ws.rs.core.Response;
 public class MonthEndCronResource implements CronApi {
 
     private final GenerateMonthEndTasksUseCase generateMonthEndTasksUseCase;
+    private final CreateClarificationFromZepMailUseCase createClarificationFromZepMailUseCase;
     private final MonthEndRestTransportHelper transportHelper;
     private final MonthEndRestMapper monthEndRestMapper;
 
     @Inject
     public MonthEndCronResource(
             GenerateMonthEndTasksUseCase generateMonthEndTasksUseCase,
+            CreateClarificationFromZepMailUseCase createClarificationFromZepMailUseCase,
             MonthEndRestTransportHelper transportHelper,
             MonthEndRestMapper monthEndRestMapper
     ) {
         this.generateMonthEndTasksUseCase = generateMonthEndTasksUseCase;
+        this.createClarificationFromZepMailUseCase = createClarificationFromZepMailUseCase;
         this.transportHelper = transportHelper;
         this.monthEndRestMapper = monthEndRestMapper;
     }
@@ -42,5 +46,13 @@ public class MonthEndCronResource implements CronApi {
         );
 
         return Response.ok(monthEndRestMapper.toDto(result)).build();
+    }
+
+    @Override
+    @RolesAllowed("mega-cron:mail")
+    public Response importZepMails() {
+        createClarificationFromZepMailUseCase.create();
+
+        return Response.noContent().build();
     }
 }

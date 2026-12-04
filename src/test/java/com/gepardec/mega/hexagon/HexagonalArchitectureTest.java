@@ -296,8 +296,11 @@ class HexagonalArchitectureTest {
                         "com.gepardec.mega.zep..",
                         "com.gepardec.mega.personio..",
                         "jakarta.mail..",
-                        "io.quarkus.mailer..")
-                .because("ZEP, Personio and mail servers are reached only from the shared outbound adapter")
+                        "io.quarkus.mailer..",
+                        "com.google.api.services.gmail..",
+                        "com.google.api.client..",
+                        "com.google.auth..")
+                .because("ZEP, Personio, Gmail and mail servers are reached only from the shared outbound adapter")
                 .check(allClasses);
     }
 

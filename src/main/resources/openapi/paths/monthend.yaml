@@ -249,6 +249,21 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+/monthend/zep-mails/import:
+  post:
+    tags:
+      - Cron
+    operationId: importZepMails
+    summary: Import unread ZEP mails and create clarifications from them
+    security:
+      - mega-cron: [ ]
+    responses:
+      '204':
+        description: ZEP mails imported
+      '403':
+        $ref: '../responses/common.yaml#/Forbidden'
+      '500':
+        $ref: '../responses/common.yaml#/InternalServerError'
 '/monthend/{month}/projects/{projectId}/tasks/complete':
   post:
     tags:
