@@ -49,24 +49,17 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 
 ## Architecture (Legacy)
 
-This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture** with DDD-inspired domain isolation. The main package is `com.gepardec.mega`.
-
-### Layer structure (strict dependency direction: rest → service → db)
+This is a **Quarkus 3** microservice (JDK 21). Almost everything lives in the hexagon. Outside it, `com.gepardec.mega` keeps only the error-handling leftovers, which `feature/826` removes:
 
 | Package | Role |
 |---|---|
-| `db/` | JPA entities (Hibernate Panache), repositories, entity↔domain mappers |
-| `service/` | Business logic — interfaces in `api/`, implementations in `impl/` |
-| `application/` | Cross-cutting: config, CDI producers, interceptors, health checks, scheduling |
-| `notification/` | Email notifications via Gmail API/SMTP |
-
-### Key architectural rules (conventions — no longer enforced by a test)
-1. **Entity naming** — all JPA entities in `db/` must have the `Entity` suffix
+| `application/exception/mapper/` | Legacy exception mappers and `ValidationViolation` |
+| `application/producer/` | `LoggerProducer` |
 
 ### Persistence
 - Hibernate ORM with **Quarkus Panache** — repositories extend `PanacheRepository<T>`
 - PostgreSQL in production/dev; H2 (PostgreSQL mode) in tests
-- Schema managed via **Liquibase** (YAML changelogs in `src/main/resources/db/`)
+- Schema managed via **Liquibase** (YAML changelogs in `src/main/resources/db/`), migrated at start by the Quarkus extension (`quarkus.liquibase.migrate-at-start`)
 - Services are `@ApplicationScoped` + `@Transactional`
 
 ### Testing

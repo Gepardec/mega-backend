@@ -316,6 +316,21 @@ class UserResourceTest {
     }
 
     @Test
+    void updateReleaseDates_shouldIgnoreUndeclaredFieldsInRequestBody() {
+        allowRoles(Role.OFFICE_MANAGEMENT);
+        when(updateReleaseDatesUseCase.update(any()))
+                .thenReturn(new UpdateReleaseDatesResult(List.of()));
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body("{\"entries\": [], \"undeclaredField\": \"ignored\"}")
+                .put("/users/release-dates")
+                .then()
+                .statusCode(200);
+    }
+
+    @Test
     void updateReleaseDates_shouldReturnForbiddenForNonOfficeManagementRole() {
         allowRoles(Role.EMPLOYEE);
         UpdateReleaseDatesRequestDto request = new UpdateReleaseDatesRequestDto().entries(List.of());

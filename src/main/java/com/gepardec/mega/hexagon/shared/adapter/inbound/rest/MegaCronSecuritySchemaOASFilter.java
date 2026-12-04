@@ -1,4 +1,4 @@
-package com.gepardec.mega.application.filter;
+package com.gepardec.mega.hexagon.shared.adapter.inbound.rest;
 
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.eclipse.microprofile.openapi.OASFactory;

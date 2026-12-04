@@ -19,6 +19,7 @@ quarkus:
 
   liquibase:
     change-log: "db/changelog-master.xml"
+    migrate-at-start: true
 
   hibernate-orm:
     mapping:
@@ -82,7 +83,7 @@ quarkus:
 
 mp:
   openapi:
-    filter: com.gepardec.mega.application.filter.MegaCronSecuritySchemaOASFilter
+    filter: com.gepardec.mega.hexagon.shared.adapter.inbound.rest.MegaCronSecuritySchemaOASFilter
     # keys must be nested: a dotted key becomes one quoted segment, which SmallRye ignores
     schema:
       java:
@@ -223,8 +224,6 @@ mega:
       password: mega
       jdbc:
         url: 'jdbc:h2:mem:mega;MODE=PostgreSQL;INIT=create schema if not exists mega\;SET SCHEMA mega'
-    liquibase:
-      migrate-at-start: true
     hibernate-orm:
       schema-management:
         strategy: drop-and-create

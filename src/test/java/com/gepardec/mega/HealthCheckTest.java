@@ -1,4 +1,4 @@
-package com.gepardec.mega.rest.probes;
+package com.gepardec.mega;
 
 import io.quarkus.test.junit.QuarkusTest;
 import org.apache.http.HttpStatus;
