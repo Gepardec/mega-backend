@@ -1,12 +1,12 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import com.gepardec.mega.hexagon.worktime.domain.services.HoursSummaryCalculator;
@@ -22,7 +22,7 @@ import java.time.YearMonth;
 public class GetEmployeeHoursSummaryService implements GetEmployeeHoursSummaryUseCase {
 
     private final UserRepository userRepository;
-    private final WorkTimeBookingZepPort bookingPort;
+    private final ZepAttendancePort bookingPort;
     private final ZepAbsencePort absencePort;
     private final ZepRegularWorkingTimesPort regularWorkingTimesPort;
     private final ExpectedWorkingTime expectedWorkingTime;
@@ -31,7 +31,7 @@ public class GetEmployeeHoursSummaryService implements GetEmployeeHoursSummaryUs
     @Inject
     public GetEmployeeHoursSummaryService(
             UserRepository userRepository,
-            WorkTimeBookingZepPort bookingPort,
+            ZepAttendancePort bookingPort,
             ZepAbsencePort absencePort,
             ZepRegularWorkingTimesPort regularWorkingTimesPort,
             ExpectedWorkingTime expectedWorkingTime,
@@ -50,7 +50,7 @@ public class GetEmployeeHoursSummaryService implements GetEmployeeHoursSummaryUs
         User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         return HoursSummaryCalculator.calculate(
-                bookingPort.fetchBookingsForEmployee(employee.zepUsername(), month),
+                bookingPort.fetchBookings(employee.zepUsername(), month).values(),
                 absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
                 expectedWorkingTime.expectedWorkingHours(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month).orElse(null),
                 PayrollMonthEvaluationDay.of(month, clock).orElse(null)

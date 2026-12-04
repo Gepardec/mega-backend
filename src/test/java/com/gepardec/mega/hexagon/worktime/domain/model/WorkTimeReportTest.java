@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookingFixtures.billable;
+import static com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookingFixtures.journeyBooking;
+import static com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookingFixtures.nonBillable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.instancio.Select.field;
@@ -34,11 +37,9 @@ class WorkTimeReportTest {
 
             WorkTimeReport report = WorkTimeReport.assemble(
                     MONTH,
-                    Map.of(ada, List.of(
-                            new WorkTimeAttendance("ada", 11, 2.5d, 0.0d),
-                            new WorkTimeAttendance("ada", 11, 0.0d, 1.5d),
-                            new WorkTimeAttendance("ada", 22, 3.0d, 0.5d)
-                    )),
+                    Map.of(ada, bookings(billable(11, 2.5d),
+                            nonBillable(11, 1.5d),
+                            billable(22, 3.0d), nonBillable(22, 0.5d))),
                     Map.of(11, alpha, 22, beta)
             );
 
@@ -56,14 +57,40 @@ class WorkTimeReportTest {
 
             WorkTimeReport report = WorkTimeReport.assemble(
                     MONTH,
-                    Map.of(ada, List.of(
-                            new WorkTimeAttendance("ada", 11, 2.0d, 0.0d),
-                            new WorkTimeAttendance("ada", 99, 4.0d, 1.0d)
-                    )),
+                    Map.of(ada, bookings(billable(11, 2.0d),
+                            billable(99, 4.0d), nonBillable(99, 1.0d))),
                     Map.of(11, alpha)
             );
 
             assertThat(report.entries()).containsExactly(new WorkTimeEntry(ada, alpha, 2.0d, 0.0d, 7.0d));
+        }
+
+        @Test
+        void assemble_shouldLeaveOutBookingsWithoutProject() {
+            UserRef ada = Instancio.create(UserRef.class);
+            ProjectRef alpha = project(11);
+
+            WorkTimeReport report = WorkTimeReport.assemble(
+                    MONTH,
+                    Map.of(ada, bookings(billable(11, 2.0d), billable(null, 5.0d))),
+                    Map.of(11, alpha)
+            );
+
+            assertThat(report.entries()).containsExactly(new WorkTimeEntry(ada, alpha, 2.0d, 0.0d, 2.0d));
+        }
+
+        @Test
+        void assemble_shouldCountJourneyBookings() {
+            UserRef ada = Instancio.create(UserRef.class);
+            ProjectRef alpha = project(11);
+
+            WorkTimeReport report = WorkTimeReport.assemble(
+                    MONTH,
+                    Map.of(ada, bookings(billable(11, 2.0d), journeyBooking(11, 1.0d, true))),
+                    Map.of(11, alpha)
+            );
+
+            assertThat(report.entries()).containsExactly(new WorkTimeEntry(ada, alpha, 3.0d, 0.0d, 3.0d));
         }
 
         @Test
@@ -75,8 +102,8 @@ class WorkTimeReportTest {
             WorkTimeReport report = WorkTimeReport.assemble(
                     MONTH,
                     Map.of(
-                            ada, List.of(new WorkTimeAttendance("ada", 11, 5.0d, 0.0d)),
-                            grace, List.of(new WorkTimeAttendance("grace", 11, 0.0d, 3.5d))
+                            ada, bookings(billable(11, 5.0d)),
+                            grace, bookings(nonBillable(11, 3.5d))
                     ),
                     Map.of(11, alpha)
             );
@@ -97,8 +124,8 @@ class WorkTimeReportTest {
             WorkTimeReport report = WorkTimeReport.assemble(
                     MONTH,
                     Map.of(
-                            grace, List.of(attendance(22), attendance(11)),
-                            ada, List.of(attendance(22), attendance(11))
+                            grace, bookings(billable(22, 1.0d), billable(11, 1.0d)),
+                            ada, bookings(billable(22, 1.0d), billable(11, 1.0d))
                     ),
                     Map.of(11, alpha, 22, beta)
             );
@@ -122,8 +149,8 @@ class WorkTimeReportTest {
             WorkTimeReport report = WorkTimeReport.assemble(
                     MONTH,
                     Map.of(
-                            second, List.of(attendance(22), attendance(11)),
-                            first, List.of(attendance(22), attendance(11))
+                            second, bookings(billable(22, 1.0d), billable(11, 1.0d)),
+                            first, bookings(billable(22, 1.0d), billable(11, 1.0d))
                     ),
                     Map.of(11, projectOne, 22, projectTwo)
             );
@@ -143,19 +170,19 @@ class WorkTimeReportTest {
             UserRef grace = user("Grace", "Hopper", 2);
             ProjectRef alpha = project("Alpha", 11, 1);
 
-            Map<UserRef, List<WorkTimeAttendance>> adaFirst = new LinkedHashMap<>();
-            adaFirst.put(ada, List.of(attendance(11)));
-            adaFirst.put(grace, List.of(attendance(11)));
-            Map<UserRef, List<WorkTimeAttendance>> graceFirst = new LinkedHashMap<>();
-            graceFirst.put(grace, List.of(attendance(11)));
-            graceFirst.put(ada, List.of(attendance(11)));
+            Map<UserRef, WorkTimeBookings> adaFirst = new LinkedHashMap<>();
+            adaFirst.put(ada, bookings(billable(11, 1.0d)));
+            adaFirst.put(grace, bookings(billable(11, 1.0d)));
+            Map<UserRef, WorkTimeBookings> graceFirst = new LinkedHashMap<>();
+            graceFirst.put(grace, bookings(billable(11, 1.0d)));
+            graceFirst.put(ada, bookings(billable(11, 1.0d)));
 
             assertThat(WorkTimeReport.assemble(MONTH, adaFirst, Map.of(11, alpha)))
                     .isEqualTo(WorkTimeReport.assemble(MONTH, graceFirst, Map.of(11, alpha)));
         }
 
         @Test
-        void assemble_shouldReturnNoEntries_whenNoAttendancesExist() {
+        void assemble_shouldReturnNoEntries_whenNoBookingsExist() {
             WorkTimeReport report = WorkTimeReport.assemble(MONTH, Map.of(), Map.of());
 
             assertThat(report).isEqualTo(WorkTimeReport.empty(MONTH));
@@ -170,8 +197,8 @@ class WorkTimeReportTest {
         assertThat(report.entries()).isEmpty();
     }
 
-    private static WorkTimeAttendance attendance(int projectZepId) {
-        return new WorkTimeAttendance("user", projectZepId, 1.0d, 0.0d);
+    private static WorkTimeBookings bookings(WorkTimeBooking... bookings) {
+        return new WorkTimeBookings(List.of(bookings));
     }
 
     private static UserRef user(String firstname, String lastname, int idSeed) {

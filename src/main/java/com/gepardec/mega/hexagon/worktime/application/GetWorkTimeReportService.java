@@ -1,5 +1,6 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
@@ -10,10 +11,11 @@ import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetWorkTimeReportUseCase;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeValidationException;
-import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeAttendance;
+import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
+import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookings;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeReport;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
@@ -27,6 +29,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -40,17 +43,20 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
 
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
-    private final WorkTimeZepPort workTimeZepPort;
+    private final ZepProjectPort zepProjectPort;
+    private final ZepAttendancePort zepAttendancePort;
 
     @Inject
     public GetWorkTimeReportService(
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            WorkTimeZepPort workTimeZepPort
+            ZepProjectPort zepProjectPort,
+            ZepAttendancePort zepAttendancePort
     ) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
-        this.workTimeZepPort = workTimeZepPort;
+        this.zepProjectPort = zepProjectPort;
+        this.zepAttendancePort = zepAttendancePort;
     }
 
     @Override
@@ -68,7 +74,7 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
                 .filter(user -> user.isActiveIn(month))
                 .map(User::toRef)
                 .orElseThrow(() -> new WorkTimeUserNotFoundException("user not found: " + actorId.value()));
-        String zepUsername = requireZepUsername(employee);
+        ZepUsername zepUsername = requireZepUsername(employee);
 
         return new WorkTimeScope(
                 Map.of(zepUsername, employee),
@@ -91,42 +97,41 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
         Map<Integer, ProjectRef> projectsByZepId = leadProjects.stream()
                 .collect(Collectors.toMap(ProjectRef::zepId, Function.identity()));
 
-        Set<String> employeeZepUsernames = fetchEmployeeZepIds(projectsByZepId.keySet(), month)
+        Set<ZepUsername> employeeZepUsernames = fetchMemberUsernames(projectsByZepId.keySet(), month)
                 .await().indefinitely();
         if (employeeZepUsernames.isEmpty()) {
             return Optional.empty();
         }
 
-        Map<String, UserRef> usersByZepUsername = userRepository.findByZepUsernames(employeeZepUsernames.stream()
-                        .map(ZepUsername::of)
-                        .collect(Collectors.toSet()))
+        Map<ZepUsername, UserRef> usersByZepUsername = userRepository.findByZepUsernames(employeeZepUsernames)
                 .stream()
                 .filter(user -> user.isActiveIn(month))
                 .map(User::toRef)
                 .filter(user -> user.zepUsername() != null)
-                .collect(Collectors.toMap(user -> user.zepUsername().value(), Function.identity()));
+                .collect(Collectors.toMap(UserRef::zepUsername, Function.identity()));
 
         // Bookings on non-lead projects are expected here.
         return Optional.of(new WorkTimeScope(usersByZepUsername, zepId -> Optional.ofNullable(projectsByZepId.get(zepId)), true));
     }
 
     private WorkTimeReport buildReport(WorkTimeScope scope, YearMonth month) {
-        Map<String, List<WorkTimeAttendance>> attendancesByZepUsername =
-                fetchAttendancesByEmployee(scope.employeesByZepUsername().keySet(), month)
+        Map<ZepUsername, WorkTimeBookings> bookingsByZepUsername =
+                fetchBookingsByEmployee(scope.employeesByZepUsername().keySet(), month)
                         .await().indefinitely();
 
-        Map<UserRef, List<WorkTimeAttendance>> attendancesByEmployee = attendancesByZepUsername.entrySet().stream()
+        Map<UserRef, WorkTimeBookings> bookingsByEmployee = bookingsByZepUsername.entrySet().stream()
                 .collect(Collectors.toMap(entry -> scope.employeesByZepUsername().get(entry.getKey()), Map.Entry::getValue));
 
-        return WorkTimeReport.assemble(month, attendancesByEmployee, resolveProjects(attendancesByEmployee, scope));
+        return WorkTimeReport.assemble(month, bookingsByEmployee, resolveProjects(bookingsByEmployee, scope));
     }
 
-    private Map<Integer, ProjectRef> resolveProjects(Map<UserRef, List<WorkTimeAttendance>> attendancesByEmployee, WorkTimeScope scope) {
+    private Map<Integer, ProjectRef> resolveProjects(Map<UserRef, WorkTimeBookings> bookingsByEmployee, WorkTimeScope scope) {
         Map<Integer, ProjectRef> resolved = new HashMap<>();
         Set<Integer> unresolved = new TreeSet<>();
-        attendancesByEmployee.values().stream()
-                .flatMap(List::stream)
-                .map(WorkTimeAttendance::projectZepId)
+        bookingsByEmployee.values().stream()
+                .flatMap(bookings -> bookings.values().stream())
+                .map(WorkTimeBooking::projectZepId)
+                .filter(Objects::nonNull)
                 .distinct()
                 .forEach(zepId -> scope.projects().resolve(zepId)
                         .ifPresentOrElse(project -> resolved.put(zepId, project), () -> unresolved.add(zepId)));
@@ -145,28 +150,28 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
         }
     }
 
-    private Uni<Set<String>> fetchEmployeeZepIds(Collection<Integer> projectZepIds, YearMonth month) {
+    private Uni<Set<ZepUsername>> fetchMemberUsernames(Collection<Integer> projectZepIds, YearMonth month) {
         return Multi.createFrom().iterable(projectZepIds)
-                .onItem().transformToUniAndMerge(projectZepId -> workTimeZepPort.fetchProjectMembershipForMonth(projectZepId, month))
+                .onItem().transformToUniAndMerge(projectZepId -> zepProjectPort.fetchMemberUsernamesAsync(projectZepId, month))
                 .collect().asList()
                 .map(projectMemberships -> projectMemberships.stream()
-                        .flatMap(List::stream)
+                        .flatMap(Set::stream)
                         .collect(Collectors.toSet()));
     }
 
-    private Uni<Map<String, List<WorkTimeAttendance>>> fetchAttendancesByEmployee(Collection<String> employeeZepIds, YearMonth month) {
-        return Multi.createFrom().iterable(employeeZepIds)
-                .onItem().transformToUniAndMerge(employeeZepId -> workTimeZepPort.fetchAttendancesForEmployee(employeeZepId, month)
-                        .map(attendances -> Map.entry(employeeZepId, attendances)))
+    private Uni<Map<ZepUsername, WorkTimeBookings>> fetchBookingsByEmployee(Collection<ZepUsername> zepUsernames, YearMonth month) {
+        return Multi.createFrom().iterable(zepUsernames)
+                .onItem().transformToUniAndMerge(zepUsername -> zepAttendancePort.fetchBookingsAsync(zepUsername, month)
+                        .map(bookings -> Map.entry(zepUsername, bookings)))
                 .collect().asList()
                 .map(entries -> entries.stream()
                         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
     }
 
-    private String requireZepUsername(UserRef user) {
+    private ZepUsername requireZepUsername(UserRef user) {
         if (user.zepUsername() == null || user.zepUsername().value().isBlank()) {
             throw new WorkTimeValidationException("zep username missing for user: " + user.id().value());
         }
-        return user.zepUsername().value();
+        return user.zepUsername();
     }
 }

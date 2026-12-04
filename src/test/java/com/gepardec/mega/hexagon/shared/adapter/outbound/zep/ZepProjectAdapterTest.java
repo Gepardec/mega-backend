@@ -1,9 +1,11 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.zep.rest.dto.ZepProject;
 import com.gepardec.mega.zep.rest.dto.ZepProjectEmployee;
 import com.gepardec.mega.zep.rest.dto.ZepProjectEmployeeType;
 import com.gepardec.mega.zep.rest.service.ProjectService;
+import io.smallrye.mutiny.Uni;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +16,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -116,5 +119,54 @@ class ZepProjectAdapterTest {
         List<String> leads = adapter.fetchLeadUsernames(99);
 
         assertThat(leads).isEmpty();
+    }
+
+    @Test
+    void fetchMemberUsernames_returnsDistinctUsernames() {
+        YearMonth month = YearMonth.of(2026, 3);
+        when(projectService.getProjectEmployeesForId(11, month)).thenReturn(List.of(
+                memberNamed("ada"), memberNamed("grace"), memberNamed("ada")
+        ));
+
+        assertThat(adapter.fetchMemberUsernames(11, month))
+                .containsExactly(ZepUsername.of("ada"), ZepUsername.of("grace"));
+    }
+
+    @Test
+    void fetchMemberUsernames_dropsNullAndBlankUsernames() {
+        YearMonth month = YearMonth.of(2026, 3);
+        when(projectService.getProjectEmployeesForId(11, month)).thenReturn(List.of(
+                memberNamed("ada"), memberNamed(null), memberNamed(" ")
+        ));
+
+        assertThat(adapter.fetchMemberUsernames(11, month)).containsExactly(ZepUsername.of("ada"));
+    }
+
+    @Test
+    void fetchMemberUsernamesAsync_returnsDistinctUsernames() {
+        YearMonth month = YearMonth.of(2026, 3);
+        when(projectService.getProjectEmployeesForIdAsync(11, month)).thenReturn(Uni.createFrom().item(List.of(
+                memberNamed("ada"), memberNamed("grace"), memberNamed("ada")
+        )));
+
+        assertThat(adapter.fetchMemberUsernamesAsync(11, month).await().indefinitely())
+                .containsExactly(ZepUsername.of("ada"), ZepUsername.of("grace"));
+    }
+
+    @Test
+    void fetchMemberUsernamesAsync_dropsNullAndBlankUsernames() {
+        YearMonth month = YearMonth.of(2026, 3);
+        when(projectService.getProjectEmployeesForIdAsync(11, month)).thenReturn(Uni.createFrom().item(List.of(
+                memberNamed("ada"), memberNamed(null), memberNamed(" ")
+        )));
+
+        assertThat(adapter.fetchMemberUsernamesAsync(11, month).await().indefinitely())
+                .containsExactly(ZepUsername.of("ada"));
+    }
+
+    private static ZepProjectEmployee memberNamed(String username) {
+        return Instancio.of(ZepProjectEmployee.class)
+                .set(field(ZepProjectEmployee::username), username)
+                .create();
     }
 }

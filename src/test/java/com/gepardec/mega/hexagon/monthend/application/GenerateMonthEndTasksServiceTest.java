@@ -1,6 +1,5 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskGenerationResult;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
@@ -8,6 +7,7 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskStatus;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
@@ -46,7 +46,7 @@ class GenerateMonthEndTasksServiceTest {
     private MonthEndTaskRepository monthEndTaskRepository;
     private ProjectRepository projectRepository;
     private UserRepository userRepository;
-    private MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
+    private ZepProjectPort zepProjectPort;
     private GenerateMonthEndTasksService service;
 
     @BeforeEach
@@ -54,12 +54,12 @@ class GenerateMonthEndTasksServiceTest {
         monthEndTaskRepository = mock(MonthEndTaskRepository.class);
         projectRepository = mock(ProjectRepository.class);
         userRepository = mock(UserRepository.class);
-        monthEndProjectAssignmentPort = mock(MonthEndProjectAssignmentPort.class);
+        zepProjectPort = mock(ZepProjectPort.class);
         service = new GenerateMonthEndTasksService(
                 monthEndTaskRepository,
                 projectRepository,
                 userRepository,
-                monthEndProjectAssignmentPort,
+                zepProjectPort,
                 new MonthEndTaskPlanningService()
         );
     }
@@ -73,7 +73,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(77, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(77, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -130,7 +130,7 @@ class GenerateMonthEndTasksServiceTest {
 
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(88, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(88, month)).thenReturn(Set.of(ZepUsername.of("employee")));
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of(
                 MonthEndTask.create(MonthEndTaskId.generate(), month, MonthEndTaskType.EMPLOYEE_TIME_CHECK,
                         project.id(), employee.id(), Set.of(employee.id())),
@@ -157,7 +157,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(99, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(99, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -183,8 +183,8 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employeeA, employeeB, lead, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(100, month))
-                .thenReturn(Set.of("employee-a", "employee-b"));
+        when(zepProjectPort.fetchMemberUsernames(100, month))
+                .thenReturn(Set.of(ZepUsername.of("employee-a"), ZepUsername.of("employee-b")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -229,7 +229,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(101, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(101, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -272,8 +272,8 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(alreadyGenerated);
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, newcomer, lead, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(91, month))
-                .thenReturn(Set.of("employee", "newcomer"));
+        when(zepProjectPort.fetchMemberUsernames(91, month))
+                .thenReturn(Set.of(ZepUsername.of("employee"), ZepUsername.of("newcomer")));
 
         service.generate(month);
 
@@ -298,7 +298,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(104, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(104, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -316,7 +316,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(102, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(102, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -346,7 +346,7 @@ class GenerateMonthEndTasksServiceTest {
         ));
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(103, month)).thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(103, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -365,7 +365,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(104, month)).thenReturn(Set.of());
+        when(zepProjectPort.fetchMemberUsernames(104, month)).thenReturn(Set.of());
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -381,7 +381,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of());
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(105, month)).thenReturn(Set.of("former-employee"));
+        when(zepProjectPort.fetchMemberUsernames(105, month)).thenReturn(Set.of(ZepUsername.of("former-employee")));
 
         MonthEndTaskGenerationResult result = service.generate(month);
 
@@ -405,7 +405,7 @@ class GenerateMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findByMonth(month)).thenReturn(List.of(existingAbrechnung));
         when(projectRepository.findActiveIn(month)).thenReturn(List.of(project));
         when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(106, month)).thenReturn(Set.of());
+        when(zepProjectPort.fetchMemberUsernames(106, month)).thenReturn(Set.of());
 
         MonthEndTaskGenerationResult result = service.generate(month);
 

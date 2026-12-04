@@ -2,19 +2,20 @@ package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
+import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookings;
 import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,7 +57,7 @@ class GetEmployeeHoursSummaryServiceTest {
     UserRepository userRepository;
 
     @Mock
-    WorkTimeBookingZepPort bookingPort;
+    ZepAttendancePort bookingPort;
 
     @Mock
     ZepAbsencePort absencePort;
@@ -115,7 +116,7 @@ class GetEmployeeHoursSummaryServiceTest {
     void getHoursSummary_whenNoRegularWorkingTimes_thenOvertimeUnknown() {
         YearMonth october = YearMonth.of(2026, 10);
         givenActiveEmployee(october);
-        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME, october)).thenReturn(List.of());
+        when(bookingPort.fetchBookings(ZEP_USERNAME, october)).thenReturn(new WorkTimeBookings(List.of()));
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, october)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Optional.empty());
@@ -137,7 +138,7 @@ class GetEmployeeHoursSummaryServiceTest {
 
     private void givenMonth(YearMonth month, List<WorkTimeBooking> bookings, Map<LocalDate, Duration> expectedHours) {
         givenActiveEmployee(month);
-        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME, month)).thenReturn(bookings);
+        when(bookingPort.fetchBookings(ZEP_USERNAME, month)).thenReturn(new WorkTimeBookings(bookings));
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, month)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(month))).thenReturn(Optional.of(expectedHours));

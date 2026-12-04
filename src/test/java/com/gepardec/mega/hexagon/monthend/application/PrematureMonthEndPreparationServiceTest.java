@@ -1,6 +1,5 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
@@ -8,6 +7,7 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
@@ -56,7 +56,7 @@ class PrematureMonthEndPreparationServiceTest {
     private MonthEndClarificationRepository monthEndClarificationRepository;
     private ProjectRepository projectRepository;
     private UserRepository userRepository;
-    private MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
+    private ZepProjectPort zepProjectPort;
     private PrematureMonthEndPreparationService service;
 
     @BeforeEach
@@ -65,14 +65,14 @@ class PrematureMonthEndPreparationServiceTest {
         monthEndClarificationRepository = mock(MonthEndClarificationRepository.class);
         projectRepository = mock(ProjectRepository.class);
         userRepository = mock(UserRepository.class);
-        monthEndProjectAssignmentPort = mock(MonthEndProjectAssignmentPort.class);
+        zepProjectPort = mock(ZepProjectPort.class);
         Clock clock = Clock.fixed(Instant.parse("2026-03-30T12:00:00Z"), ZoneOffset.UTC);
         service = new PrematureMonthEndPreparationService(
                 monthEndTaskRepository,
                 new MonthEndTaskPlanningService(),
                 projectRepository,
                 userRepository,
-                monthEndProjectAssignmentPort,
+                zepProjectPort,
                 monthEndClarificationRepository,
                 clock
         );
@@ -91,10 +91,10 @@ class PrematureMonthEndPreparationServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, leadA, leadB));
         when(projectRepository.findActiveIn(month))
                 .thenReturn(List.of(billableProject, nonBillableProject, alreadyPreparedProject, unassignedProject));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(101, month)).thenReturn(Set.of("employee"));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(102, month)).thenReturn(Set.of("employee"));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(103, month)).thenReturn(Set.of("employee"));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(104, month)).thenReturn(Set.of("someone-else"));
+        when(zepProjectPort.fetchMemberUsernames(101, month)).thenReturn(Set.of(ZepUsername.of("employee")));
+        when(zepProjectPort.fetchMemberUsernames(102, month)).thenReturn(Set.of(ZepUsername.of("employee")));
+        when(zepProjectPort.fetchMemberUsernames(103, month)).thenReturn(Set.of(ZepUsername.of("employee")));
+        when(zepProjectPort.fetchMemberUsernames(104, month)).thenReturn(Set.of(ZepUsername.of("someone-else")));
         when(monthEndTaskRepository.existsForSubjectEmployee(month, billableProject.id(), employeeId)).thenReturn(false);
         when(monthEndTaskRepository.existsForSubjectEmployee(month, nonBillableProject.id(), employeeId)).thenReturn(false);
         when(monthEndTaskRepository.existsForSubjectEmployee(month, alreadyPreparedProject.id(), employeeId)).thenReturn(true);
@@ -144,7 +144,7 @@ class PrematureMonthEndPreparationServiceTest {
 
         verifyNoInteractions(
                 projectRepository,
-                monthEndProjectAssignmentPort,
+                zepProjectPort,
                 monthEndTaskRepository,
                 monthEndClarificationRepository
         );

@@ -3,15 +3,15 @@ package com.gepardec.mega.hexagon.worktime.application;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WarningRuleSettingsPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepMealEntryPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepProjectTaskPort;
-import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.TravelAllowanceTasks;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRule;
 import com.gepardec.mega.hexagon.worktime.domain.model.WarningRuleSettings;
@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
     private final UserRepository userRepository;
-    private final WorkTimeBookingZepPort bookingPort;
+    private final ZepAttendancePort bookingPort;
     private final ZepAbsencePort absencePort;
     private final ZepRegularWorkingTimesPort regularWorkingTimesPort;
     private final ExpectedWorkingTime expectedWorkingTime;
@@ -51,7 +51,7 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
     private final Clock clock;
 
     @Inject
-    public GetEmployeeWarningsService(UserRepository userRepository, WorkTimeBookingZepPort bookingPort,
+    public GetEmployeeWarningsService(UserRepository userRepository, ZepAttendancePort bookingPort,
                                       ZepAbsencePort absencePort, ZepRegularWorkingTimesPort regularWorkingTimesPort,
                                       ExpectedWorkingTime expectedWorkingTime,
                                       ProjectRepository projectRepository, ZepMealEntryPort mealEntryPort,
@@ -61,7 +61,7 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
                 projectTaskPort, ruleSettingsPort, new WorkTimeWarningEvaluator(), clock);
     }
 
-    GetEmployeeWarningsService(UserRepository userRepository, WorkTimeBookingZepPort bookingPort,
+    GetEmployeeWarningsService(UserRepository userRepository, ZepAttendancePort bookingPort,
                                ZepAbsencePort absencePort, ZepRegularWorkingTimesPort regularWorkingTimesPort,
                                ExpectedWorkingTime expectedWorkingTime,
                                ProjectRepository projectRepository, ZepMealEntryPort mealEntryPort,
@@ -84,9 +84,7 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
     public List<WorkTimeWarning> getWarnings(UserId employeeId, YearMonth month) {
         User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
-        WorkTimeBookings bookings = new WorkTimeBookings(
-                bookingPort.fetchBookingsForEmployee(employee.zepUsername(), month)
-        );
+        WorkTimeBookings bookings = bookingPort.fetchBookings(employee.zepUsername(), month);
         LocalDate today = LocalDate.now(clock);
         if (bookings.isEmpty()) {
             return WorkTimeWarnings.noEntries().values();

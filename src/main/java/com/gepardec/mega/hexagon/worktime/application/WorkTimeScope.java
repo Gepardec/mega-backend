@@ -2,6 +2,7 @@ package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 
 import java.util.Map;
 import java.util.Optional;
@@ -15,7 +16,7 @@ import java.util.Optional;
  *                                   project missing from MEGA (employee)
  */
 record WorkTimeScope(
-        Map<String, UserRef> employeesByZepUsername,
+        Map<ZepUsername, UserRef> employeesByZepUsername,
         ProjectResolver projects,
         boolean unresolvedProjectsExpected
 ) {

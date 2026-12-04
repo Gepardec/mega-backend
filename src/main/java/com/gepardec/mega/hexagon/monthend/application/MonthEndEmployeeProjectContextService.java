@@ -1,10 +1,10 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeNotAssignedToProjectException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -21,17 +21,17 @@ public class MonthEndEmployeeProjectContextService {
 
     private final MonthEndProjectContextService projectContextService;
     private final UserRepository userRepository;
-    private final MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
+    private final ZepProjectPort zepProjectPort;
 
     @Inject
     public MonthEndEmployeeProjectContextService(
             MonthEndProjectContextService projectContextService,
             UserRepository userRepository,
-            MonthEndProjectAssignmentPort monthEndProjectAssignmentPort
+            ZepProjectPort zepProjectPort
     ) {
         this.projectContextService = projectContextService;
         this.userRepository = userRepository;
-        this.monthEndProjectAssignmentPort = monthEndProjectAssignmentPort;
+        this.zepProjectPort = zepProjectPort;
     }
 
     public MonthEndEmployeeProjectContext resolve(YearMonth month, ProjectId projectId, UserId subjectEmployeeId) {
@@ -54,8 +54,8 @@ public class MonthEndEmployeeProjectContextService {
                         "month-end employee context not found for employee %s in %s".formatted(subjectEmployeeId.value(), month)
                 ));
 
-        if (!monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month)
-                .contains(subjectEmployee.zepUsername().value())) {
+        if (!zepProjectPort.fetchMemberUsernames(project.zepId(), month)
+                .contains(subjectEmployee.zepUsername())) {
             throw new MonthEndEmployeeNotAssignedToProjectException(
                     "employee %s is not assigned to project %s in %s"
                             .formatted(subjectEmployeeId.value(), project.id().value(), month)

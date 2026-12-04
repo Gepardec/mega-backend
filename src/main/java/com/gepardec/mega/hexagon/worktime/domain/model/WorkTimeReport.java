@@ -29,10 +29,10 @@ public record WorkTimeReport(YearMonth payrollMonth, List<WorkTimeEntry> entries
      */
     public static WorkTimeReport assemble(
             YearMonth payrollMonth,
-            Map<UserRef, List<WorkTimeAttendance>> attendancesByEmployee,
+            Map<UserRef, WorkTimeBookings> bookingsByEmployee,
             Map<Integer, ProjectRef> projectsByZepId
     ) {
-        List<WorkTimeEntry> entries = attendancesByEmployee.entrySet().stream()
+        List<WorkTimeEntry> entries = bookingsByEmployee.entrySet().stream()
                 .flatMap(entry -> entriesForEmployee(entry.getKey(), entry.getValue(), projectsByZepId).stream())
                 .sorted(ENTRY_ORDER)
                 .toList();
@@ -41,15 +41,18 @@ public record WorkTimeReport(YearMonth payrollMonth, List<WorkTimeEntry> entries
 
     private static List<WorkTimeEntry> entriesForEmployee(
             UserRef employee,
-            List<WorkTimeAttendance> attendances,
+            WorkTimeBookings bookings,
             Map<Integer, ProjectRef> projectsByZepId
     ) {
-        double employeeMonthTotalHours = attendances.stream()
-                .mapToDouble(WorkTimeAttendance::totalHours)
+        List<WorkTimeBooking> projectBookings = bookings.values().stream()
+                .filter(booking -> booking.projectZepId() != null)
+                .toList();
+        double employeeMonthTotalHours = projectBookings.stream()
+                .mapToDouble(WorkTimeBooking::durationInHours)
                 .sum();
 
-        return attendances.stream()
-                .collect(Collectors.groupingBy(WorkTimeAttendance::projectZepId))
+        return projectBookings.stream()
+                .collect(Collectors.groupingBy(WorkTimeBooking::projectZepId))
                 .entrySet().stream()
                 .flatMap(entry -> Optional.ofNullable(projectsByZepId.get(entry.getKey()))
                         .map(project -> WorkTimeEntry.of(employee, project, entry.getValue(), employeeMonthTotalHours))

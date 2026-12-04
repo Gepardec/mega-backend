@@ -80,6 +80,7 @@ Do port and adapter renames with IntelliJ "Rename" (`mcp__idea__rename_refactori
 ## Risks / Trade-offs
 
 - **Report values change where ZEP's `duration` ≠ end − start.** → Before switching (tasks 2.1/2.2), compare both sums for a few real employees and months on the ZEP test instance. If differences appear beyond the 24:00 case, record them in this design and decide before merging.
+  *Comparison on the ZEP test instance (2026-12-04):* seven employees, 2026-01 to 2026-12, 336 bookings in total (2 to 115 per employee). ZEP `duration` and end − start were equal for every employee (diff 0 in each case). No 24:00 booking occurred in the sample, so that case is covered by the adapter and entry unit tests only. Test-instance data is small, so this is supporting evidence, not proof for production data.
 - **Performance.** Bookings carry more fields than attendances, but they come from the same ZEP response, so there are no extra calls. → None needed.
 - **`ZepProjectPort` gains two methods,** making it a slightly broader port. → Accepted: all its methods are ZEP project queries.
 - **Many renames in one change.** → Do the renames and the merges in separate commits (tasks group 1 vs groups 2–3), so the logic changes stay reviewable.

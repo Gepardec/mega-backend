@@ -1,7 +1,6 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
@@ -10,6 +9,7 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -39,7 +39,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
     private final MonthEndTaskPlanningService monthEndTaskPlanningService;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
-    private final MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
+    private final ZepProjectPort zepProjectPort;
     private final MonthEndClarificationRepository monthEndClarificationRepository;
     private final Clock clock;
 
@@ -49,7 +49,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
             MonthEndTaskPlanningService monthEndTaskPlanningService,
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            MonthEndProjectAssignmentPort monthEndProjectAssignmentPort,
+            ZepProjectPort zepProjectPort,
             MonthEndClarificationRepository monthEndClarificationRepository,
             Clock clock
     ) {
@@ -57,7 +57,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
         this.monthEndTaskPlanningService = monthEndTaskPlanningService;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
-        this.monthEndProjectAssignmentPort = monthEndProjectAssignmentPort;
+        this.zepProjectPort = zepProjectPort;
         this.monthEndClarificationRepository = monthEndClarificationRepository;
         this.clock = clock;
     }
@@ -126,8 +126,8 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
     }
 
     private boolean isAssignedTo(Project project, YearMonth month, UserRef actor) {
-        return monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month)
-                .contains(actor.zepUsername().value());
+        return zepProjectPort.fetchMemberUsernames(project.zepId(), month)
+                .contains(actor.zepUsername());
     }
 
     private String requireNonBlank(String value) {

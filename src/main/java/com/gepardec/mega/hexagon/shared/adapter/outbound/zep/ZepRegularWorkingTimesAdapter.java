@@ -1,8 +1,8 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
+import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.zep.rest.service.RegularWorkingTimesService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;

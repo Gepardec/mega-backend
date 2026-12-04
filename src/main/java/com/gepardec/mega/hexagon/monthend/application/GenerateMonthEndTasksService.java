@@ -1,17 +1,18 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskGenerationResult;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskKey;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningService;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import io.quarkus.logging.Log;
@@ -38,7 +39,7 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
     private final MonthEndTaskRepository monthEndTaskRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
-    private final MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
+    private final ZepProjectPort zepProjectPort;
     private final MonthEndTaskPlanningService monthEndTaskPlanningService;
 
     @Inject
@@ -46,13 +47,13 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
             MonthEndTaskRepository monthEndTaskRepository,
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            MonthEndProjectAssignmentPort monthEndProjectAssignmentPort,
+            ZepProjectPort zepProjectPort,
             MonthEndTaskPlanningService monthEndTaskPlanningService
     ) {
         this.monthEndTaskRepository = monthEndTaskRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
-        this.monthEndProjectAssignmentPort = monthEndProjectAssignmentPort;
+        this.zepProjectPort = zepProjectPort;
         this.monthEndTaskPlanningService = monthEndTaskPlanningService;
     }
 
@@ -66,10 +67,10 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
                 .collect(Collectors.toCollection(HashSet::new));
 
         List<User> activeUsers = userRepository.findActiveIn(month);
-        Map<String, UserRef> activeUsersByUsername = activeUsers.stream()
+        Map<ZepUsername, UserRef> activeUsersByUsername = activeUsers.stream()
                 .map(User::toRef)
                 .collect(Collectors.toMap(
-                        user -> user.zepUsername().value(),
+                        UserRef::zepUsername,
                         Function.identity(),
                         (left, right) -> left,
                         LinkedHashMap::new
@@ -95,7 +96,7 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
                     .filter(activeUserIds::contains)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
 
-            Set<String> assignedUsernames = monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month);
+            Set<ZepUsername> assignedUsernames = zepProjectPort.fetchMemberUsernames(project.zepId(), month);
             Set<UserRef> assignedUsers = assignedUsernames.stream()
                     .map(activeUsersByUsername::get)
                     .filter(Objects::nonNull)

@@ -22,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.instancio.Select.field;
 
-class WorkTimeBookingZepMapperTest {
-    private final WorkTimeBookingZepMapper mapper = Mappers.getMapper(WorkTimeBookingZepMapper.class);
+class ZepAttendanceMapperTest {
+    private final ZepAttendanceMapper mapper = Mappers.getMapper(ZepAttendanceMapper.class);
 
     @Test
     void toDomain_mapsProjectBooking() {

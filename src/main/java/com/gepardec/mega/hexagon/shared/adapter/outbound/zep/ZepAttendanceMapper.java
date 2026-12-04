@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA, unmappedTargetPolicy = ReportingPolicy.ERROR)
-public interface WorkTimeBookingZepMapper {
+public interface ZepAttendanceMapper {
     default WorkTimeBooking toDomain(ZepAttendance attendance) {
         try {
             Task task = toTask(attendance.activity());

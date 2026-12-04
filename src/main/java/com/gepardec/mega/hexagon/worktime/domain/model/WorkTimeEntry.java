@@ -16,15 +16,22 @@ public record WorkTimeEntry(
     public static WorkTimeEntry of(
             UserRef employee,
             ProjectRef project,
-            List<WorkTimeAttendance> projectAttendances,
+            List<WorkTimeBooking> projectBookings,
             double employeeMonthTotalHours
     ) {
         return new WorkTimeEntry(
                 employee,
                 project,
-                projectAttendances.stream().mapToDouble(WorkTimeAttendance::billableHours).sum(),
-                projectAttendances.stream().mapToDouble(WorkTimeAttendance::nonBillableHours).sum(),
+                hours(projectBookings, true),
+                hours(projectBookings, false),
                 employeeMonthTotalHours
         );
+    }
+
+    private static double hours(List<WorkTimeBooking> bookings, boolean billable) {
+        return bookings.stream()
+                .filter(booking -> booking.billable() == billable)
+                .mapToDouble(WorkTimeBooking::durationInHours)
+                .sum();
     }
 }

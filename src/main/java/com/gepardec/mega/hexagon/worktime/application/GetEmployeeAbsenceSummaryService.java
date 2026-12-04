@@ -2,12 +2,12 @@ package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.user.application.port.outbound.PersonioEmployeePort;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeAbsenceSummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.hexagon.worktime.domain.services.AbsenceSummaryCalculator;
 import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
@@ -27,7 +27,7 @@ public class GetEmployeeAbsenceSummaryService implements GetEmployeeAbsenceSumma
     private final ZepAbsencePort absencePort;
     private final ZepRegularWorkingTimesPort regularWorkingTimesPort;
     private final ExpectedWorkingTime expectedWorkingTime;
-    private final WorkTimeBookingZepPort bookingPort;
+    private final ZepAttendancePort bookingPort;
     private final PersonioEmployeePort personioEmployeePort;
 
     @Inject
@@ -36,7 +36,7 @@ public class GetEmployeeAbsenceSummaryService implements GetEmployeeAbsenceSumma
             ZepAbsencePort absencePort,
             ZepRegularWorkingTimesPort regularWorkingTimesPort,
             ExpectedWorkingTime expectedWorkingTime,
-            WorkTimeBookingZepPort bookingPort,
+            ZepAttendancePort bookingPort,
             PersonioEmployeePort personioEmployeePort
     ) {
         this.userRepository = userRepository;
@@ -54,7 +54,7 @@ public class GetEmployeeAbsenceSummaryService implements GetEmployeeAbsenceSumma
         return AbsenceSummaryCalculator.calculate(
                 absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
                 expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month),
-                bookingPort.fetchBookingsForEmployee(employee.zepUsername(), month),
+                bookingPort.fetchBookings(employee.zepUsername(), month).values(),
                 availableVacationDays(employee).orElse(null)
         );
     }

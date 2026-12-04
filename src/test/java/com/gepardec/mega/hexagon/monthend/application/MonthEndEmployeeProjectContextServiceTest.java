@@ -1,11 +1,11 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.application.port.outbound.MonthEndProjectAssignmentPort;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeNotAssignedToProjectException;
 import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndProjectContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
@@ -51,18 +51,18 @@ class MonthEndEmployeeProjectContextServiceTest {
 
     private ProjectRepository projectRepository;
     private UserRepository userRepository;
-    private MonthEndProjectAssignmentPort monthEndProjectAssignmentPort;
+    private ZepProjectPort zepProjectPort;
     private MonthEndEmployeeProjectContextService service;
 
     @BeforeEach
     void setUp() {
         projectRepository = mock(ProjectRepository.class);
         userRepository = mock(UserRepository.class);
-        monthEndProjectAssignmentPort = mock(MonthEndProjectAssignmentPort.class);
+        zepProjectPort = mock(ZepProjectPort.class);
         service = new MonthEndEmployeeProjectContextService(
                 new MonthEndProjectContextService(projectRepository, userRepository),
                 userRepository,
-                monthEndProjectAssignmentPort
+                zepProjectPort
         );
     }
 
@@ -74,8 +74,8 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(userRepository.findByIds(Set.of(activeLeadId, inactiveLeadId)))
                 .thenReturn(List.of(activeUser(activeLeadId, "lead-active"), inactiveUser(inactiveLeadId, "lead-inactive")));
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(employee));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month))
-                .thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(project.zepId(), month))
+                .thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndEmployeeProjectContext result = service.resolve(month, projectId, employeeId);
 
@@ -110,8 +110,8 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(projectRepository.findById(projectId)).thenReturn(Optional.of(project));
         when(userRepository.findByIds(Set.of(activeLeadId))).thenReturn(List.of(activeUser(activeLeadId, "lead-active")));
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(activeUser(employeeId, "employee")));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month))
-                .thenReturn(Set.of("someone-else"));
+        when(zepProjectPort.fetchMemberUsernames(project.zepId(), month))
+                .thenReturn(Set.of(ZepUsername.of("someone-else")));
 
         assertThatThrownBy(() -> service.resolve(month, projectId, employeeId))
                 .isInstanceOf(MonthEndEmployeeNotAssignedToProjectException.class)
@@ -124,8 +124,8 @@ class MonthEndEmployeeProjectContextServiceTest {
         User employee = activeUser(employeeId, "employee");
         MonthEndProjectContext projectContext = new MonthEndProjectContext(month, project, Set.of(activeLeadId));
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(employee));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month))
-                .thenReturn(Set.of("employee"));
+        when(zepProjectPort.fetchMemberUsernames(project.zepId(), month))
+                .thenReturn(Set.of(ZepUsername.of("employee")));
 
         MonthEndEmployeeProjectContext result = service.resolve(projectContext, employeeId);
 
@@ -170,7 +170,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         Project project = activeProject(Set.of(activeLeadId));
         MonthEndProjectContext projectContext = new MonthEndProjectContext(month, project, Set.of(activeLeadId));
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(activeUser(employeeId, "employee")));
-        when(monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month)).thenReturn(Set.of("someone-else"));
+        when(zepProjectPort.fetchMemberUsernames(project.zepId(), month)).thenReturn(Set.of(ZepUsername.of("someone-else")));
 
         assertThatThrownBy(() -> service.resolve(projectContext, employeeId))
                 .isInstanceOf(MonthEndEmployeeNotAssignedToProjectException.class);
