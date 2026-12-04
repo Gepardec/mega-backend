@@ -1,16 +1,25 @@
-package com.gepardec.mega.application.configuration;
+package com.gepardec.mega.hexagon.shared.application.configuration;
 
+import io.quarkus.runtime.Startup;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
+/**
+ * Describes the running build and records when this instance started.
+ */
+@Startup
 @ApplicationScoped
-public class ApplicationConfig {
+public class BuildInfo {
+
+    @Inject
+    Clock clock;
 
     @Inject
     @ConfigProperty(name = "mega.info.build.version")
@@ -18,7 +27,7 @@ public class ApplicationConfig {
 
     @Inject
     @ConfigProperty(name = "mega.info.build.date")
-    LocalDateTime buildDate;
+    Instant buildDate;
 
     @Inject
     @ConfigProperty(name = "mega.info.git.commit")
@@ -28,27 +37,19 @@ public class ApplicationConfig {
     @ConfigProperty(name = "mega.info.git.branch")
     String branch;
 
-    @Inject
-    @ConfigProperty(name = "quarkus.locales")
-    List<Locale> locales;
-
-    @Inject
-    @ConfigProperty(name = "quarkus.default-locale")
-    Locale defaultLocale;
-
-    private LocalDateTime startAt;
+    private OffsetDateTime startedAt;
 
     @PostConstruct
-    public void init() {
-        startAt = LocalDateTime.now();
+    void init() {
+        startedAt = OffsetDateTime.now(clock);
     }
 
     public String getVersion() {
         return version;
     }
 
-    public LocalDateTime getBuildDate() {
-        return buildDate;
+    public OffsetDateTime getBuildDate() {
+        return buildDate.atOffset(ZoneOffset.UTC);
     }
 
     public String getCommit() {
@@ -59,15 +60,7 @@ public class ApplicationConfig {
         return branch;
     }
 
-    public LocalDateTime getStartAt() {
-        return startAt;
-    }
-
-    public List<Locale> getLocales() {
-        return locales;
-    }
-
-    public Locale getDefaultLocale() {
-        return defaultLocale;
+    public OffsetDateTime getStartedAt() {
+        return startedAt;
     }
 }

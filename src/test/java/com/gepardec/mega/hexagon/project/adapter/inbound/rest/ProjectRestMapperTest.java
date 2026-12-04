@@ -1,9 +1,9 @@
 package com.gepardec.mega.hexagon.project.adapter.inbound.rest;
 
-import com.gepardec.mega.application.configuration.ZepConfig;
 import com.gepardec.mega.hexagon.generated.model.ProjectSettingsDto;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.shared.adapter.inbound.rest.SharedRefRestMapper;
+import com.gepardec.mega.hexagon.shared.application.configuration.ZepConfig;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;

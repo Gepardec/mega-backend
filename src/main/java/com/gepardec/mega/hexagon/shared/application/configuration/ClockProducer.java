@@ -1,4 +1,4 @@
-package com.gepardec.mega.application.producer;
+package com.gepardec.mega.hexagon.shared.application.configuration;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;

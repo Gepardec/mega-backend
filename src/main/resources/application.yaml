@@ -95,7 +95,7 @@ mega:
   info:
     build:
       version: "${revision:local}"
-      date: "${timestamp:2007-12-03T10:15:30}"
+      date: "${timestamp:2007-12-03T10:15:30Z}"
 
     git:
       branch: "${BRANCH:local}"

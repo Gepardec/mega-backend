@@ -1,9 +1,9 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client;
 
-import com.gepardec.mega.application.configuration.PersonioConfig;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.AuthResponse;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.PersonioApiToken;
 import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.auth.PersonioClientToken;
+import com.gepardec.mega.hexagon.shared.application.configuration.PersonioConfig;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotAuthorizedException;

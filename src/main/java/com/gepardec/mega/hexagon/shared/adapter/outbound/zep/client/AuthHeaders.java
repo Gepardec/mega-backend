@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client;
 
-import com.gepardec.mega.application.configuration.ZepConfig;
+import com.gepardec.mega.hexagon.shared.application.configuration.ZepConfig;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MultivaluedHashMap;

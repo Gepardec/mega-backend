@@ -57,13 +57,12 @@ This is a **Quarkus 3** microservice (JDK 21) following a **layered architecture
 |---|---|
 | `db/` | JPA entities (Hibernate Panache), repositories, entity↔domain mappers |
 | `service/` | Business logic — interfaces in `api/`, implementations in `impl/` |
-| `rest/` | REST resources — interfaces in `api/`, implementations in `impl/`, DTOs in `model/` |
+| `rest/` | Only `YearMonthParamConverter` (kept for later use); REST resources live in the hexagon |
 | `application/` | Cross-cutting: config, CDI producers, interceptors, health checks, scheduling |
 | `notification/` | Email notifications via Gmail API/SMTP |
 
 ### Key architectural rules (conventions — no longer enforced by a test)
-1. **No REST→Repository** — REST classes must use the service layer, not repositories directly
-2. **Entity naming** — all JPA entities in `db/` must have the `Entity` suffix
+1. **Entity naming** — all JPA entities in `db/` must have the `Entity` suffix
 
 ### Persistence
 - Hibernate ORM with **Quarkus Panache** — repositories extend `PanacheRepository<T>`

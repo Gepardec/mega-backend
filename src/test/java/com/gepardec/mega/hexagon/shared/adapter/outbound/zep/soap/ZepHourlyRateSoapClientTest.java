@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep.soap;
 
-import com.gepardec.mega.application.configuration.ZepConfig;
+import com.gepardec.mega.hexagon.shared.application.configuration.ZepConfig;
 import de.provantis.zep.MitarbeiterType;
 import de.provantis.zep.UpdateMitarbeiterRequestType;
 import de.provantis.zep.ZepSoapPortType;

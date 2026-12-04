@@ -1,4 +1,4 @@
-package com.gepardec.mega.application.configuration;
+package com.gepardec.mega.hexagon.shared.application.configuration;
 
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import org.junit.jupiter.api.BeforeEach;

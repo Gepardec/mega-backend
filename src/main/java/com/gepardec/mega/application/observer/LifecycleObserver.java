@@ -1,6 +1,5 @@
 package com.gepardec.mega.application.observer;
 
-import com.gepardec.mega.application.configuration.ApplicationConfig;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.Dependent;
 import jakarta.enterprise.event.Observes;
@@ -20,11 +19,6 @@ import java.sql.Connection;
  */
 @Dependent
 public class LifecycleObserver {
-
-    void initApplicationConfig(final @Observes StartupEvent event,
-                               final ApplicationConfig applicationConfig) {
-        applicationConfig.init();
-    }
 
     void initDatabase(final @Observes StartupEvent event,
                       final DataSource dataSource,

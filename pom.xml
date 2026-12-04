@@ -36,7 +36,7 @@
 
         <revision>4.8.0</revision>
         <timestamp>${maven.build.timestamp}</timestamp>
-        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss</maven.build.timestamp.format>
+        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
 
         <!-- 3rd-party version properties -->
         <google-api-client-bom.version>2.9.1</google-api-client-bom.version>

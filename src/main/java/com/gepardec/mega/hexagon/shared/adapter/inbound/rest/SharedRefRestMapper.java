@@ -1,9 +1,9 @@
 package com.gepardec.mega.hexagon.shared.adapter.inbound.rest;
 
-import com.gepardec.mega.application.configuration.ZepConfig;
 import com.gepardec.mega.hexagon.generated.model.CapacityDto;
 import com.gepardec.mega.hexagon.generated.model.ProjectRefDto;
 import com.gepardec.mega.hexagon.generated.model.UserRefDto;
+import com.gepardec.mega.hexagon.shared.application.configuration.ZepConfig;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;

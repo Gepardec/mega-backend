@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep.soap;
 
-import com.gepardec.mega.application.configuration.ZepConfig;
+import com.gepardec.mega.hexagon.shared.application.configuration.ZepConfig;
 import com.sun.xml.ws.developer.JAXWSProperties;
 import de.provantis.zep.RequestHeaderType;
 import de.provantis.zep.ZepSoap;
