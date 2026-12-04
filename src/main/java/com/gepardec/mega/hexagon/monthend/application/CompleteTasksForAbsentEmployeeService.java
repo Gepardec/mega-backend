@@ -13,7 +13,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -33,7 +33,7 @@ public class CompleteTasksForAbsentEmployeeService implements CompleteTasksForAb
             "Aufgrund von Abwesenheiten wurde der Monat automatisch bestätigt.";
 
     private final UserRepository userRepository;
-    private final WorkTimeAbsenceZepPort workTimeAbsenceZepPort;
+    private final ZepAbsencePort zepAbsencePort;
     private final MonthEndTaskRepository monthEndTaskRepository;
     private final MonthEndClarificationRepository monthEndClarificationRepository;
     private final Clock clock;
@@ -41,13 +41,13 @@ public class CompleteTasksForAbsentEmployeeService implements CompleteTasksForAb
     @Inject
     public CompleteTasksForAbsentEmployeeService(
             UserRepository userRepository,
-            WorkTimeAbsenceZepPort workTimeAbsenceZepPort,
+            ZepAbsencePort zepAbsencePort,
             MonthEndTaskRepository monthEndTaskRepository,
             MonthEndClarificationRepository monthEndClarificationRepository,
             Clock clock
     ) {
         this.userRepository = userRepository;
-        this.workTimeAbsenceZepPort = workTimeAbsenceZepPort;
+        this.zepAbsencePort = zepAbsencePort;
         this.monthEndTaskRepository = monthEndTaskRepository;
         this.monthEndClarificationRepository = monthEndClarificationRepository;
         this.clock = clock;
@@ -65,7 +65,7 @@ public class CompleteTasksForAbsentEmployeeService implements CompleteTasksForAb
             return Optional.empty();
         }
 
-        Absences absences = workTimeAbsenceZepPort.fetchAbsencesForEmployee(zepUsername.get(), month);
+        Absences absences = zepAbsencePort.fetchAbsencesForEmployee(zepUsername.get(), month);
         if (!FullMonthAbsencePolicy.isAbsentEveryWorkingDay(absences, month)) {
             return Optional.empty();
         }

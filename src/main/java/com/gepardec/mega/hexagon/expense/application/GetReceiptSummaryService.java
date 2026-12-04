@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.expense.application;
 
 import com.gepardec.mega.hexagon.expense.application.port.inbound.GetReceiptSummaryUseCase;
-import com.gepardec.mega.hexagon.expense.application.port.outbound.ExpenseReceiptZepPort;
+import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPort;
 import com.gepardec.mega.hexagon.expense.domain.error.ExpenseEmployeeNotFoundException;
 import com.gepardec.mega.hexagon.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.hexagon.expense.domain.model.ReceiptSummary;
@@ -22,13 +22,13 @@ import java.util.Objects;
 public class GetReceiptSummaryService implements GetReceiptSummaryUseCase {
 
     private final UserRepository userRepository;
-    private final ExpenseReceiptZepPort receiptPort;
+    private final ZepReceiptPort receiptPort;
     private final PersonioEmployeePort personioEmployeePort;
 
     @Inject
     public GetReceiptSummaryService(
             UserRepository userRepository,
-            ExpenseReceiptZepPort receiptPort,
+            ZepReceiptPort receiptPort,
             PersonioEmployeePort personioEmployeePort
     ) {
         this.userRepository = userRepository;

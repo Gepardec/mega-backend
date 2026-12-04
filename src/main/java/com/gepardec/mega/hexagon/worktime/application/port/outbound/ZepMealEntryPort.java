@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Set;
 
-public interface WorkTimeMealEntryZepPort {
+public interface ZepMealEntryPort {
 
     Set<LocalDate> fetchMealEntryDates(ZepUsername zepUsername, YearMonth month);
 }

@@ -18,7 +18,7 @@ import com.gepardec.mega.hexagon.shared.domain.util.OfficeCalendarUtil;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
@@ -67,7 +67,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private WorkTimeAbsenceZepPort workTimeAbsenceZepPort;
+    private ZepAbsencePort zepAbsencePort;
 
     @Mock
     private MonthEndTaskRepository monthEndTaskRepository;
@@ -81,7 +81,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     void setUp() {
         service = new CompleteTasksForAbsentEmployeeService(
                 userRepository,
-                workTimeAbsenceZepPort,
+                zepAbsencePort,
                 monthEndTaskRepository,
                 monthEndClarificationRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC)
@@ -180,7 +180,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
         Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
 
         assertThat(result).isEmpty();
-        verifyNoInteractions(workTimeAbsenceZepPort, monthEndTaskRepository, monthEndClarificationRepository);
+        verifyNoInteractions(zepAbsencePort, monthEndTaskRepository, monthEndClarificationRepository);
     }
 
     @Test
@@ -192,7 +192,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
         Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
 
         assertThat(result).isEmpty();
-        verifyNoInteractions(workTimeAbsenceZepPort, monthEndTaskRepository, monthEndClarificationRepository);
+        verifyNoInteractions(zepAbsencePort, monthEndTaskRepository, monthEndClarificationRepository);
     }
 
     private void givenEmployeeWithAbsences(List<Absence> absences) {
@@ -201,7 +201,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 .set(field(User::zepUsername), ZEP_USERNAME)
                 .create();
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(employee));
-        when(workTimeAbsenceZepPort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(new Absences(absences));
+        when(zepAbsencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(new Absences(absences));
     }
 
     private List<Absence> vacationOnEveryWorkingDay() {

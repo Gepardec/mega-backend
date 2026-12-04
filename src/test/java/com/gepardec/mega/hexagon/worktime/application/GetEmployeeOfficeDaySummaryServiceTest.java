@@ -7,8 +7,8 @@ import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
@@ -50,10 +50,10 @@ class GetEmployeeOfficeDaySummaryServiceTest {
     UserRepository userRepository;
 
     @Mock
-    WorkTimeAbsenceZepPort absencePort;
+    ZepAbsencePort absencePort;
 
     @Mock
-    WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+    ZepRegularWorkingTimesPort regularWorkingTimesPort;
 
     @Mock
     ExpectedWorkingTime expectedWorkingTime;

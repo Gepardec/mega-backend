@@ -5,7 +5,7 @@ import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTask;
 import java.util.List;
 import java.util.Set;
 
-public interface WorkTimeProjectTaskZepPort {
+public interface ZepProjectTaskPort {
 
     List<ProjectTask> fetchTasks(Set<Integer> projectZepIds);
 }

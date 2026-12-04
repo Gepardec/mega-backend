@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeMealEntryZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepMealEntryPort;
 import com.gepardec.mega.zep.rest.dto.ZepMeal;
 import com.gepardec.mega.zep.rest.service.MealService;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,12 +15,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
-public class WorkTimeMealEntryZepAdapter implements WorkTimeMealEntryZepPort {
+public class ZepMealEntryAdapter implements ZepMealEntryPort {
 
     private final MealService mealService;
 
     @Inject
-    public WorkTimeMealEntryZepAdapter(MealService mealService) {
+    public ZepMealEntryAdapter(MealService mealService) {
         this.mealService = mealService;
     }
 

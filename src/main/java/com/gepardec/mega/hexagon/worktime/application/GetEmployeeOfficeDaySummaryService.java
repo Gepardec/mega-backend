@@ -4,8 +4,8 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
 import com.gepardec.mega.hexagon.worktime.domain.services.ExpectedWorkingTime;
 import com.gepardec.mega.hexagon.worktime.domain.services.OfficeDaySummaryCalculator;
@@ -20,15 +20,15 @@ import java.time.YearMonth;
 public class GetEmployeeOfficeDaySummaryService implements GetEmployeeOfficeDaySummaryUseCase {
 
     private final UserRepository userRepository;
-    private final WorkTimeAbsenceZepPort absencePort;
-    private final WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+    private final ZepAbsencePort absencePort;
+    private final ZepRegularWorkingTimesPort regularWorkingTimesPort;
     private final ExpectedWorkingTime expectedWorkingTime;
 
     @Inject
     public GetEmployeeOfficeDaySummaryService(
             UserRepository userRepository,
-            WorkTimeAbsenceZepPort absencePort,
-            WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort,
+            ZepAbsencePort absencePort,
+            ZepRegularWorkingTimesPort regularWorkingTimesPort,
             ExpectedWorkingTime expectedWorkingTime
     ) {
         this.userRepository = userRepository;

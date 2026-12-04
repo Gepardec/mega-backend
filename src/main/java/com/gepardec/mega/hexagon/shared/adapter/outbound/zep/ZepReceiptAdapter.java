@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
-import com.gepardec.mega.hexagon.expense.application.port.outbound.ExpenseReceiptZepPort;
+import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPort;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
@@ -17,12 +17,12 @@ import java.util.List;
 import java.util.Objects;
 
 @ApplicationScoped
-public class ExpenseReceiptZepAdapter implements ExpenseReceiptZepPort {
+public class ZepReceiptAdapter implements ZepReceiptPort {
 
     private final ReceiptService receiptService;
 
     @Inject
-    public ExpenseReceiptZepAdapter(ReceiptService receiptService) {
+    public ZepReceiptAdapter(ReceiptService receiptService) {
         this.receiptService = receiptService;
     }
 

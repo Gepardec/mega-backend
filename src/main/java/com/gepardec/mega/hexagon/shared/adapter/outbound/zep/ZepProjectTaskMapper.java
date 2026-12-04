@@ -8,7 +8,7 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA, unmappedTargetPolicy = ReportingPolicy.ERROR)
-public interface WorkTimeProjectTaskZepMapper {
+public interface ZepProjectTaskMapper {
 
     @Mapping(target = "projectZepId", source = "projectId")
     @Mapping(target = "zepTaskId", source = "id")

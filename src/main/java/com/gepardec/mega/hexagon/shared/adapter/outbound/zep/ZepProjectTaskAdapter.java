@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectTaskZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepProjectTaskPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.ProjectTask;
 import com.gepardec.mega.zep.rest.service.ProjectService;
 import io.quarkus.logging.Log;
@@ -12,16 +12,16 @@ import java.util.Objects;
 import java.util.Set;
 
 @ApplicationScoped
-public class WorkTimeProjectTaskZepAdapter implements WorkTimeProjectTaskZepPort {
+public class ZepProjectTaskAdapter implements ZepProjectTaskPort {
 
     /** Narrows ZEP's answer to candidates; the exact name rule is applied in the domain. */
     private static final String SEARCH = "reisepauschale";
 
     private final ProjectService projectService;
-    private final WorkTimeProjectTaskZepMapper mapper;
+    private final ZepProjectTaskMapper mapper;
 
     @Inject
-    public WorkTimeProjectTaskZepAdapter(ProjectService projectService, WorkTimeProjectTaskZepMapper mapper) {
+    public ZepProjectTaskAdapter(ProjectService projectService, ZepProjectTaskMapper mapper) {
         this.projectService = projectService;
         this.mapper = mapper;
     }

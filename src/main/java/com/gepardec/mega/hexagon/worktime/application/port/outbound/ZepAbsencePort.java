@@ -5,7 +5,7 @@ import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 
 import java.time.YearMonth;
 
-public interface WorkTimeAbsenceZepPort {
+public interface ZepAbsencePort {
 
     Absences fetchAbsencesForEmployee(ZepUsername zepUsername, YearMonth month);
 }

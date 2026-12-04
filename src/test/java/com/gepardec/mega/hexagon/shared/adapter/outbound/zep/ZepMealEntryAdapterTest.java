@@ -21,18 +21,18 @@ import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class WorkTimeMealEntryZepAdapterTest {
+class ZepMealEntryAdapterTest {
 
     private static final YearMonth MONTH = YearMonth.of(2026, 10);
 
     @Mock
     private MealService mealService;
 
-    private WorkTimeMealEntryZepAdapter adapter;
+    private ZepMealEntryAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new WorkTimeMealEntryZepAdapter(mealService);
+        adapter = new ZepMealEntryAdapter(mealService);
     }
 
     @Test

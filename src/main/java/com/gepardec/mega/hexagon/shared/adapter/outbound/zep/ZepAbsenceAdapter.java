@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
@@ -17,12 +17,12 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 @ApplicationScoped
-public class WorkTimeAbsenceZepAdapter implements WorkTimeAbsenceZepPort {
+public class ZepAbsenceAdapter implements ZepAbsencePort {
 
     private final AbsenceService absenceService;
 
     @Inject
-    public WorkTimeAbsenceZepAdapter(AbsenceService absenceService) {
+    public ZepAbsenceAdapter(AbsenceService absenceService) {
         this.absenceService = absenceService;
     }
 

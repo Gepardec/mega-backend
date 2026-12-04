@@ -17,16 +17,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class WorkTimeProjectTaskZepAdapterTest {
+class ZepProjectTaskAdapterTest {
 
     @Mock
     private ProjectService projectService;
 
-    private WorkTimeProjectTaskZepAdapter adapter;
+    private ZepProjectTaskAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new WorkTimeProjectTaskZepAdapter(projectService, new WorkTimeProjectTaskZepMapperImpl());
+        adapter = new ZepProjectTaskAdapter(projectService, new ZepProjectTaskMapperImpl());
     }
 
     @Test

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA, unmappedTargetPolicy = ReportingPolicy.ERROR)
-public interface WorkTimeRegularWorkingTimesZepMapper {
+public interface ZepRegularWorkingTimesMapper {
 
     List<RegularWorkingTime> toDomain(List<ZepRegularWorkingTimes> values);
 

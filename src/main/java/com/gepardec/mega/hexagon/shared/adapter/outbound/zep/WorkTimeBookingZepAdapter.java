@@ -1,5 +1,6 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 import com.gepardec.mega.zep.rest.service.AttendanceService;
@@ -21,8 +22,8 @@ public class WorkTimeBookingZepAdapter implements WorkTimeBookingZepPort {
     }
 
     @Override
-    public List<WorkTimeBooking> fetchBookingsForEmployee(String zepUsername, YearMonth month) {
-        return attendanceService.getAttendanceForUserAndMonth(zepUsername, month).stream()
+    public List<WorkTimeBooking> fetchBookingsForEmployee(ZepUsername zepUsername, YearMonth month) {
+        return attendanceService.getAttendanceForUserAndMonth(zepUsername.value(), month).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

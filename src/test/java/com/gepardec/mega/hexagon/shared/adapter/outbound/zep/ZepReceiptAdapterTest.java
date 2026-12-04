@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ExpenseReceiptZepAdapterTest {
+class ZepReceiptAdapterTest {
 
     private static final YearMonth MONTH = YearMonth.of(2026, 10);
     private static final ZepUsername ZEP_USERNAME = ZepUsername.of("ada");
@@ -39,11 +39,11 @@ class ExpenseReceiptZepAdapterTest {
     @Mock
     ReceiptService receiptService;
 
-    ExpenseReceiptZepAdapter adapter;
+    ZepReceiptAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new ExpenseReceiptZepAdapter(receiptService);
+        adapter = new ZepReceiptAdapter(receiptService);
     }
 
     @Test

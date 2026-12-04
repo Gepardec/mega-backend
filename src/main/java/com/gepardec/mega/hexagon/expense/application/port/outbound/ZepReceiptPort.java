@@ -6,7 +6,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import java.time.YearMonth;
 import java.util.List;
 
-public interface ExpenseReceiptZepPort {
+public interface ZepReceiptPort {
 
     /**
      * @return the receipts of the employee dated in the month, with their attachment state resolved

@@ -9,9 +9,9 @@ import com.gepardec.mega.hexagon.user.domain.model.PersonioId;
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
@@ -58,10 +58,10 @@ class GetEmployeeAbsenceSummaryServiceTest {
     UserRepository userRepository;
 
     @Mock
-    WorkTimeAbsenceZepPort absencePort;
+    ZepAbsencePort absencePort;
 
     @Mock
-    WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+    ZepRegularWorkingTimesPort regularWorkingTimesPort;
 
     @Mock
     ExpectedWorkingTime expectedWorkingTime;
@@ -83,7 +83,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
                 .thenReturn(new Absences(List.of(new Absence(monday, AbsenceType.VACATION, true))));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(monday));
-        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of(doctorVisit()));
+        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME, MONTH)).thenReturn(List.of(doctorVisit()));
         when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.of(new BigDecimal("12.5")));
 
         AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
@@ -143,7 +143,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         when(absencePort.fetchAbsencesForEmployee(ZEP_USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of());
-        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME.value(), MONTH)).thenReturn(List.of());
+        when(bookingPort.fetchBookingsForEmployee(ZEP_USERNAME, MONTH)).thenReturn(List.of());
     }
 
     private static ProjectBooking doctorVisit() {

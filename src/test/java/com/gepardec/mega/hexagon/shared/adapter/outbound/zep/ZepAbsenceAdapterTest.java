@@ -24,16 +24,16 @@ import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class WorkTimeAbsenceZepAdapterTest {
+class ZepAbsenceAdapterTest {
 
     @Mock
     private AbsenceService absenceService;
 
-    private WorkTimeAbsenceZepAdapter adapter;
+    private ZepAbsenceAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new WorkTimeAbsenceZepAdapter(absenceService);
+        adapter = new ZepAbsenceAdapter(absenceService);
     }
 
     @Test

@@ -12,9 +12,9 @@ import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class WorkTimeRegularWorkingTimesZepMapperTest {
+class ZepRegularWorkingTimesMapperTest {
 
-    private final WorkTimeRegularWorkingTimesZepMapper mapper = Mappers.getMapper(WorkTimeRegularWorkingTimesZepMapper.class);
+    private final ZepRegularWorkingTimesMapper mapper = Mappers.getMapper(ZepRegularWorkingTimesMapper.class);
 
     @Test
     void toDomain_mapsStartDateToLocalDateAndHoursPerWeekday() {

@@ -1,6 +1,6 @@
 package com.gepardec.mega.hexagon.expense.application;
 
-import com.gepardec.mega.hexagon.expense.application.port.outbound.ExpenseReceiptZepPort;
+import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPort;
 import com.gepardec.mega.hexagon.expense.domain.error.ExpenseEmployeeNotFoundException;
 import com.gepardec.mega.hexagon.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
@@ -45,7 +45,7 @@ class GetReceiptSummaryServiceTest {
     UserRepository userRepository;
 
     @Mock
-    ExpenseReceiptZepPort receiptPort;
+    ZepReceiptPort receiptPort;
 
     @Mock
     PersonioEmployeePort personioEmployeePort;

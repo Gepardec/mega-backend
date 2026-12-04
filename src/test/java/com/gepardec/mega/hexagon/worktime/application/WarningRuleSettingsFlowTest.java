@@ -11,11 +11,11 @@ import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WarningRuleSettingsPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeAbsenceZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeBookingZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeMealEntryZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeProjectTaskZepPort;
-import com.gepardec.mega.hexagon.worktime.application.port.outbound.WorkTimeRegularWorkingTimesZepPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepMealEntryPort;
+import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepProjectTaskPort;
+import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.JourneyDirection;
@@ -67,17 +67,17 @@ class WarningRuleSettingsFlowTest {
     @InjectMock
     WorkTimeBookingZepPort bookingPort;
     @InjectMock
-    WorkTimeAbsenceZepPort absencePort;
+    ZepAbsencePort absencePort;
     @InjectMock
-    WorkTimeRegularWorkingTimesZepPort regularWorkingTimesPort;
+    ZepRegularWorkingTimesPort regularWorkingTimesPort;
     @InjectMock
     ExpectedWorkingTime expectedWorkingTime;
     @InjectMock
     ProjectRepository projectRepository;
     @InjectMock
-    WorkTimeMealEntryZepPort mealEntryPort;
+    ZepMealEntryPort mealEntryPort;
     @InjectMock
-    WorkTimeProjectTaskZepPort projectTaskPort;
+    ZepProjectTaskPort projectTaskPort;
     @Inject
     WarningRuleSettingsPort settingsPort;
 
@@ -93,7 +93,7 @@ class WarningRuleSettingsFlowTest {
                 .set(field(User::zepUsername), USERNAME)
                 .set(field(User::employmentPeriods), new EmploymentPeriods(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null)))
                 .create()));
-        when(bookingPort.fetchBookingsForEmployee("ada", MONTH)).thenReturn(List.of(
+        when(bookingPort.fetchBookingsForEmployee(ZepUsername.of("ada"), MONTH)).thenReturn(List.of(
                 journey(date.atTime(8, 0), JourneyDirection.TO), journey(date.atTime(16, 0), JourneyDirection.BACK)));
         when(absencePort.fetchAbsencesForEmployee(USERNAME, MONTH)).thenReturn(new Absences(List.of()));
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
