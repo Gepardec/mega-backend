@@ -7,9 +7,8 @@ import com.gepardec.mega.hexagon.worktime.domain.model.Task;
 import com.gepardec.mega.hexagon.worktime.domain.model.Vehicle;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkingLocation;
-import com.gepardec.mega.zep.ZepServiceException;
-import com.gepardec.mega.zep.rest.dto.ZepAttendance;
-import com.gepardec.mega.zep.rest.dto.ZepAttendanceDirectionOfTravel;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendance;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendanceDirectionOfTravel;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -29,7 +28,7 @@ public interface ZepAttendanceMapper {
                     ? toJourneyBooking(attendance, task)
                     : toProjectBooking(attendance, task);
         } catch (RuntimeException exception) {
-            throw new ZepServiceException("While mapping ZepAttendance to WorkTimeBooking", exception);
+            throw new IllegalStateException("While mapping ZepAttendance to WorkTimeBooking", exception);
         }
     }
 

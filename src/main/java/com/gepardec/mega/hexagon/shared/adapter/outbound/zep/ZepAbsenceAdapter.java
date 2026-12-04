@@ -1,14 +1,15 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAbsence;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
-import com.gepardec.mega.zep.rest.dto.ZepAbsence;
-import com.gepardec.mega.zep.rest.service.AbsenceService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -19,11 +20,11 @@ import java.util.stream.Stream;
 @ApplicationScoped
 public class ZepAbsenceAdapter implements ZepAbsencePort {
 
-    private final AbsenceService absenceService;
+    private final ZepEmployeeRestClient zepEmployeeRestClient;
 
     @Inject
-    public ZepAbsenceAdapter(AbsenceService absenceService) {
-        this.absenceService = absenceService;
+    public ZepAbsenceAdapter(@RestClient ZepEmployeeRestClient zepEmployeeRestClient) {
+        this.zepEmployeeRestClient = zepEmployeeRestClient;
     }
 
     @Override
@@ -31,9 +32,20 @@ public class ZepAbsenceAdapter implements ZepAbsencePort {
         Objects.requireNonNull(zepUsername, "zepUsername must not be null");
         Objects.requireNonNull(month, "month must not be null");
 
-        return new Absences(absenceService.getZepAbsencesByEmployeeNameForDateRange(zepUsername.value(), month).stream()
+        return new Absences(ZepPaging.fetchAll(
+                        page -> zepEmployeeRestClient.getAbsencesByUsername(zepUsername.value(), page),
+                        "absences")
+                .await().indefinitely()
+                .stream()
+                .filter(zepAbsence -> overlaps(zepAbsence, month))
                 .flatMap(zepAbsence -> toAbsences(zepAbsence, month))
                 .toList());
+    }
+
+    private static boolean overlaps(ZepAbsence zepAbsence, YearMonth month) {
+        return zepAbsence.startDate() != null && zepAbsence.endDate() != null
+                && !zepAbsence.startDate().isAfter(month.atEndOfMonth())
+                && !zepAbsence.endDate().isBefore(month.atDay(1));
     }
 
     private Stream<Absence> toAbsences(ZepAbsence zepAbsence, YearMonth month) {

@@ -1,24 +1,25 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTimes;
-import com.gepardec.mega.zep.rest.service.RegularWorkingTimesService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.Objects;
 
 @ApplicationScoped
 public class ZepRegularWorkingTimesAdapter implements ZepRegularWorkingTimesPort {
 
-    private final RegularWorkingTimesService regularWorkingTimesService;
+    private final ZepEmployeeRestClient zepEmployeeRestClient;
     private final ZepRegularWorkingTimesMapper mapper;
 
     @Inject
-    public ZepRegularWorkingTimesAdapter(RegularWorkingTimesService regularWorkingTimesService,
-                                                 ZepRegularWorkingTimesMapper mapper) {
-        this.regularWorkingTimesService = regularWorkingTimesService;
+    public ZepRegularWorkingTimesAdapter(@RestClient ZepEmployeeRestClient zepEmployeeRestClient,
+                                         ZepRegularWorkingTimesMapper mapper) {
+        this.zepEmployeeRestClient = zepEmployeeRestClient;
         this.mapper = mapper;
     }
 
@@ -26,7 +27,9 @@ public class ZepRegularWorkingTimesAdapter implements ZepRegularWorkingTimesPort
     public RegularWorkingTimes fetch(ZepUsername zepUsername) {
         Objects.requireNonNull(zepUsername, "zepUsername must not be null");
 
-        return new RegularWorkingTimes(mapper.toDomain(
-                regularWorkingTimesService.getRegularWorkingTimesByUsername(zepUsername.value())));
+        return new RegularWorkingTimes(mapper.toDomain(ZepPaging.fetchAll(
+                        page -> zepEmployeeRestClient.getRegularWorkingTimesByUsername(zepUsername.value(), page),
+                        "regular working times")
+                .await().indefinitely()));
     }
 }

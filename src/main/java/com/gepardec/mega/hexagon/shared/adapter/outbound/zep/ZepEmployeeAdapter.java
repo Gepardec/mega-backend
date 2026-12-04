@@ -6,12 +6,11 @@ import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.HourlyRate;
 import com.gepardec.mega.hexagon.user.domain.model.ZepEmployeeSyncData;
-import com.gepardec.mega.zep.ZepService;
-import com.gepardec.mega.zep.rest.client.ZepEmployeeRestClient;
-import com.gepardec.mega.zep.rest.dto.ZepEmployee;
-import com.gepardec.mega.zep.rest.dto.ZepEmployeeReleaseDateUpdate;
-import com.gepardec.mega.zep.rest.service.EmployeeService;
-import com.gepardec.mega.zep.rest.service.EmploymentPeriodService;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepEmployeeRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployee;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmploymentPeriod;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.soap.ZepHourlyRateSoapClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepEmployeeReleaseDateUpdate;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,23 +24,19 @@ import java.util.List;
 public class ZepEmployeeAdapter implements ZepEmployeePort {
 
     @Inject
-    EmployeeService employeeService;
-
-    @Inject
-    EmploymentPeriodService employmentPeriodService;
-
-    @Inject
     ZepEmployeeMapper mapper;
 
     @Inject
-    ZepService zepService;
+    ZepHourlyRateSoapClient zepHourlyRateSoapClient;
 
     @RestClient
     ZepEmployeeRestClient zepEmployeeRestClient;
 
     @Override
     public List<ZepEmployeeSyncData> fetchAll() {
-        return employeeService.getZepEmployees().stream()
+        return ZepPaging.fetchAll(zepEmployeeRestClient::getAllEmployeesOfPage, "employees")
+                .await().indefinitely()
+                .stream()
                 .map(this::toSyncData)
                 .toList();
     }
@@ -58,7 +53,7 @@ public class ZepEmployeeAdapter implements ZepEmployeePort {
     @Override
     public Uni<Void> updateHourlyRate(ZepUsername username, HourlyRate hourlyRate, LocalDate effectiveFrom) {
         return Uni.createFrom().item(() -> {
-            zepService.updateEmployeeHourlyRate(username.value(), hourlyRate.value(), effectiveFrom.toString());
+            zepHourlyRateSoapClient.updateHourlyRate(username.value(), hourlyRate.value(), effectiveFrom.toString());
             return null;
         }).replaceWithVoid();
     }
@@ -67,7 +62,7 @@ public class ZepEmployeeAdapter implements ZepEmployeePort {
         String username = zepEmployee.username();
 
         EmploymentPeriods employmentPeriods = new EmploymentPeriods(
-                employmentPeriodService.getZepEmploymentPeriodsByUsername(username).stream()
+                fetchEmploymentPeriods(username).stream()
                         .map(period -> new EmploymentPeriod(
                                 period.startDate() != null ? period.startDate().toLocalDate() : null,
                                 period.endDate() != null ? period.endDate().toLocalDate() : null
@@ -76,5 +71,12 @@ public class ZepEmployeeAdapter implements ZepEmployeePort {
         );
 
         return mapper.toSyncData(zepEmployee, employmentPeriods);
+    }
+
+    private List<ZepEmploymentPeriod> fetchEmploymentPeriods(String username) {
+        return ZepPaging.fetchAll(
+                        page -> zepEmployeeRestClient.getEmploymentPeriodByUserName(username, page),
+                        "employment periods")
+                .await().indefinitely();
     }
 }

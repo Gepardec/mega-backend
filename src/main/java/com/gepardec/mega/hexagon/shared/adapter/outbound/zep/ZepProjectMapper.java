@@ -2,8 +2,8 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.gepardec.mega.hexagon.project.domain.model.BillabilityPreset;
 import com.gepardec.mega.hexagon.project.domain.model.ZepProjectProfile;
-import com.gepardec.mega.zep.rest.dto.ZepBillingType;
-import com.gepardec.mega.zep.rest.dto.ZepProject;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepBillingType;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepProject;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;

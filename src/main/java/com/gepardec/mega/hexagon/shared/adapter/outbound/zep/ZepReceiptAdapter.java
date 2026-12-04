@@ -3,27 +3,31 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPort;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepReceiptRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceiptAttachment;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
-import com.gepardec.mega.zep.rest.dto.ZepPaymentMethodType;
-import com.gepardec.mega.zep.rest.dto.ZepReceipt;
-import com.gepardec.mega.zep.rest.service.ReceiptService;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepPaymentMethodType;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepReceipt;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @ApplicationScoped
 public class ZepReceiptAdapter implements ZepReceiptPort {
 
-    private final ReceiptService receiptService;
+    private final ZepReceiptRestClient zepReceiptRestClient;
 
     @Inject
-    public ZepReceiptAdapter(ReceiptService receiptService) {
-        this.receiptService = receiptService;
+    public ZepReceiptAdapter(@RestClient ZepReceiptRestClient zepReceiptRestClient) {
+        this.zepReceiptRestClient = zepReceiptRestClient;
     }
 
     @Override
@@ -32,7 +36,11 @@ public class ZepReceiptAdapter implements ZepReceiptPort {
         Objects.requireNonNull(month, "month must not be null");
 
         Log.infof("Loading ZEP receipts for %s", month);
-        return receiptService.getAllReceiptsInRange(month).stream()
+        String startDate = month.atDay(1).toString();
+        String endDate = month.atEndOfMonth().toString();
+        return ZepPaging.fetchAll(page -> zepReceiptRestClient.getAllReceiptsForMonth(startDate, endDate, page), "receipts")
+                .await().indefinitely()
+                .stream()
                 .filter(receipt -> zepUsername.value().equals(receipt.employeeId()))
                 .filter(receipt -> receipt.receiptDate() != null && YearMonth.from(receipt.receiptDate()).equals(month))
                 .map(this::toReceipt)
@@ -51,8 +59,15 @@ public class ZepReceiptAdapter implements ZepReceiptPort {
         if (StringUtils.isEmpty(receipt.attachmentFileName()) || receipt.id() == null) {
             return false;
         }
-        return receiptService.getAttachmentByReceiptId(receipt.id(), receipt.attachmentFileName())
+        return fetchAttachment(receipt.id())
                 .filter(attachment -> StringUtils.isNotEmpty(attachment.fileContent()))
                 .isPresent();
+    }
+
+    private Optional<ZepReceiptAttachment> fetchAttachment(int receiptId) {
+        return zepReceiptRestClient.getAttachmentForReceipt(receiptId)
+                .onFailure().invoke(ex -> Log.warn("Error retrieving attachments for receipt", ex))
+                .map(response -> Optional.ofNullable(response).map(ZepResponse::data))
+                .await().indefinitely();
     }
 }

@@ -1,7 +1,7 @@
 package com.gepardec.mega.personio;
 
 import com.gepardec.mega.application.health.LivenessApi;
-import com.gepardec.mega.personio.commons.factory.PersonioHeadersFactory;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.personio.client.PersonioHeadersFactory;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;

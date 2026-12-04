@@ -1,6 +1,7 @@
 package com.gepardec.mega.zep.rest.client;
 
 import com.gepardec.mega.application.health.LivenessApi;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.AuthHeaders;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;

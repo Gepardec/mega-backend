@@ -2,8 +2,8 @@ package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.gepardec.mega.zep.rest.dto.ZepBillingType;
-import com.gepardec.mega.zep.rest.dto.ZepProject;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepBillingType;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepProject;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

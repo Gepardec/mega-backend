@@ -26,12 +26,11 @@ import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
+import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.user.adapter.outbound.UserRepositoryAdapter;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.User;
-import com.gepardec.mega.zep.rest.dto.ZepProjectEmployee;
-import com.gepardec.mega.zep.rest.service.ProjectService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -46,11 +45,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.instancio.Select.field;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -94,7 +93,7 @@ class MonthEndTest {
     MonthEndClarificationRepository monthEndClarificationRepository;
 
     @InjectMock
-    ProjectService projectService;
+    ZepProjectPort zepProjectPort;
 
     private final User coordinator = user("coordinator", Set.of(Role.EMPLOYEE, Role.PROJECT_COORDINATOR));
 
@@ -669,8 +668,8 @@ class MonthEndTest {
         userRepositoryAdapter.saveAll(List.of(coordinator));
         projectRepositoryAdapter.saveAll(projects);
         for (Project project : projects) {
-            when(projectService.getProjectEmployeesForId(project.zepId(), MONTH))
-                    .thenReturn(projectEmployees(assignedUsernamesByProject.getOrDefault(project.zepId(), Set.of())));
+            when(zepProjectPort.fetchMemberUsernames(project.zepId(), MONTH))
+                    .thenReturn(memberUsernames(assignedUsernamesByProject.getOrDefault(project.zepId(), Set.of())));
         }
     }
 
@@ -693,9 +692,9 @@ class MonthEndTest {
         ).withLeads(leadIds);
     }
 
-    private List<ZepProjectEmployee> projectEmployees(Set<String> assignedUsernames) {
+    private Set<ZepUsername> memberUsernames(Set<String> assignedUsernames) {
         return assignedUsernames.stream()
-                .map(username -> Instancio.of(ZepProjectEmployee.class).set(field(ZepProjectEmployee::username), username).create())
-                .toList();
+                .map(ZepUsername::of)
+                .collect(Collectors.toSet());
     }
 }

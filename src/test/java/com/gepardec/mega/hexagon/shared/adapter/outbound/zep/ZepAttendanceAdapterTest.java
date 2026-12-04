@@ -1,10 +1,11 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.client.ZepAttendanceRestClient;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendance;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepResponse;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookings;
-import com.gepardec.mega.zep.rest.dto.ZepAttendance;
-import com.gepardec.mega.zep.rest.service.AttendanceService;
 import io.smallrye.mutiny.Uni;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,20 +29,22 @@ class ZepAttendanceAdapterTest {
 
     private static final ZepUsername ADA = ZepUsername.of("ada");
     private static final YearMonth MONTH = YearMonth.of(2026, 5);
+    private static final String MONTH_START = "2026-05-01";
+    private static final String MONTH_END = "2026-05-31";
 
     @Mock
-    private AttendanceService attendanceService;
+    private ZepAttendanceRestClient zepAttendanceRestClient;
 
     private ZepAttendanceAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new ZepAttendanceAdapter(attendanceService, Mappers.getMapper(ZepAttendanceMapper.class));
+        adapter = new ZepAttendanceAdapter(zepAttendanceRestClient, Mappers.getMapper(ZepAttendanceMapper.class));
     }
 
     @Test
     void fetchBookings_mapsAttendancesOfTheEmployee() {
-        when(attendanceService.getAttendanceForUserAndMonth("ada", MONTH)).thenReturn(List.of(
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 1)).thenReturn(lastPage(
                 attendance(LocalTime.of(8, 0), LocalTime.of(12, 15)),
                 attendance(LocalTime.of(13, 0), LocalTime.of(15, 0))
         ));
@@ -52,8 +55,22 @@ class ZepAttendanceAdapterTest {
     }
 
     @Test
+    void fetchBookings_whenSeveralPages_thenBookingsOfAllPagesInOrder() {
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 1)).thenReturn(pageWithNext(
+                attendance(LocalTime.of(8, 0), LocalTime.of(9, 0))
+        ));
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 2)).thenReturn(lastPage(
+                attendance(LocalTime.of(10, 0), LocalTime.of(12, 0))
+        ));
+
+        WorkTimeBookings bookings = adapter.fetchBookings(ADA, MONTH);
+
+        assertThat(bookings.values()).extracting(WorkTimeBooking::durationInHours).containsExactly(1d, 2d);
+    }
+
+    @Test
     void fetchBookings_countsBookingEndingAtMidnightUntilMidnight() {
-        when(attendanceService.getAttendanceForUserAndMonth("ada", MONTH)).thenReturn(List.of(
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 1)).thenReturn(lastPage(
                 attendance(LocalTime.of(18, 0), LocalTime.MIDNIGHT)
         ));
 
@@ -64,17 +81,17 @@ class ZepAttendanceAdapterTest {
 
     @Test
     void fetchBookings_yieldsNoBookingsWhenEmployeeHasNoAttendances() {
-        when(attendanceService.getAttendanceForUserAndMonth("ada", MONTH)).thenReturn(List.of());
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 1)).thenReturn(lastPage());
 
         assertThat(adapter.fetchBookings(ADA, MONTH).isEmpty()).isTrue();
     }
 
     @Test
     void fetchBookingsAsync_mapsAttendancesOfTheEmployee() {
-        when(attendanceService.getAttendanceForUserAndMonthAsync("ada", MONTH)).thenReturn(Uni.createFrom().item(List.of(
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 1)).thenReturn(lastPage(
                 attendance(LocalTime.of(8, 0), LocalTime.of(12, 15)),
                 attendance(LocalTime.of(13, 0), LocalTime.of(15, 0))
-        )));
+        ));
 
         WorkTimeBookings bookings = adapter.fetchBookingsAsync(ADA, MONTH).await().indefinitely();
 
@@ -83,9 +100,9 @@ class ZepAttendanceAdapterTest {
 
     @Test
     void fetchBookingsAsync_countsBookingEndingAtMidnightUntilMidnight() {
-        when(attendanceService.getAttendanceForUserAndMonthAsync("ada", MONTH)).thenReturn(Uni.createFrom().item(List.of(
+        when(zepAttendanceRestClient.getAttendance(MONTH_START, MONTH_END, "ada", 1)).thenReturn(lastPage(
                 attendance(LocalTime.of(18, 0), LocalTime.MIDNIGHT)
-        )));
+        ));
 
         WorkTimeBookings bookings = adapter.fetchBookingsAsync(ADA, MONTH).await().indefinitely();
 
@@ -99,5 +116,13 @@ class ZepAttendanceAdapterTest {
                 .set(field(ZepAttendance::from), from)
                 .set(field(ZepAttendance::to), to)
                 .create();
+    }
+
+    private static Uni<ZepResponse<List<ZepAttendance>>> pageWithNext(ZepAttendance... attendances) {
+        return Uni.createFrom().item(new ZepResponse<>(List.of(attendances), new ZepResponse.Links(null, "next")));
+    }
+
+    private static Uni<ZepResponse<List<ZepAttendance>>> lastPage(ZepAttendance... attendances) {
+        return Uni.createFrom().item(new ZepResponse<>(List.of(attendances), new ZepResponse.Links(null, null)));
     }
 }

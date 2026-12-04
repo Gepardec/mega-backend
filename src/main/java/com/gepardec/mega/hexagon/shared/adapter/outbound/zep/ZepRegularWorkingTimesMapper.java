@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep;
 
 import com.gepardec.mega.hexagon.user.domain.model.RegularWorkingTime;
-import com.gepardec.mega.zep.rest.dto.ZepRegularWorkingTimes;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepRegularWorkingTimes;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;

@@ -6,9 +6,8 @@ import com.gepardec.mega.hexagon.worktime.domain.model.ProjectBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.Task;
 import com.gepardec.mega.hexagon.worktime.domain.model.Vehicle;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkingLocation;
-import com.gepardec.mega.zep.ZepServiceException;
-import com.gepardec.mega.zep.rest.dto.ZepAttendance;
-import com.gepardec.mega.zep.rest.dto.ZepAttendanceDirectionOfTravel;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendance;
+import com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto.ZepAttendanceDirectionOfTravel;
 import org.assertj.core.api.ThrowableAssert;
 import org.instancio.Instancio;
 import org.instancio.InstancioApi;
@@ -146,10 +145,10 @@ class ZepAttendanceMapperTest {
     @Test
     void toDomain_rejectsUnknownRequiredValues() {
         ThrowableAssert.ThrowingCallable unknownActivity = () -> mapper.toDomain(projectAttendance().set(field(ZepAttendance::activity), "UNKNOWN").create());
-        assertThatThrownBy(unknownActivity).isInstanceOf(ZepServiceException.class);
+        assertThatThrownBy(unknownActivity).isInstanceOf(IllegalStateException.class);
 
         ThrowableAssert.ThrowingCallable unknownVehicle = () -> mapper.toDomain(journeyAttendance().set(field(ZepAttendance::vehicle), "bike").create());
-        assertThatThrownBy(unknownVehicle).isInstanceOf(ZepServiceException.class);
+        assertThatThrownBy(unknownVehicle).isInstanceOf(IllegalStateException.class);
     }
 
     private InstancioApi<ZepAttendance> projectAttendance() {
