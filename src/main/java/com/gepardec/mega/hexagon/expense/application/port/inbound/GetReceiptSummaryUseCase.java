@@ -7,5 +7,5 @@ import java.time.YearMonth;
 
 public interface GetReceiptSummaryUseCase {
 
-    ReceiptSummary getReceiptSummary(UserId employeeId, YearMonth month);
+    ReceiptSummary execute(UserId employeeId, YearMonth month);
 }

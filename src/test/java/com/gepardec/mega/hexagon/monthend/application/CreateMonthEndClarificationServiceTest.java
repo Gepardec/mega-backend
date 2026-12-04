@@ -76,7 +76,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(employeeId)))
                 .thenReturn(employeeContext(Set.of(leadA, leadB)));
 
-        MonthEndClarification result = service.create(
+        MonthEndClarification result = service.execute(
                 month,
                 projectId,
                 employeeId,
@@ -105,7 +105,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(employeeId)))
                 .thenReturn(employeeContext(Set.of(leadA, leadB)));
 
-        MonthEndClarification result = service.create(
+        MonthEndClarification result = service.execute(
                 month,
                 projectId,
                 employeeId,
@@ -123,7 +123,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        MonthEndClarification result = service.create(
+        MonthEndClarification result = service.execute(
                 month,
                 projectId,
                 null,
@@ -147,7 +147,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        assertThatThrownBy(() -> service.create(month, projectId, null, employeeId, "Need support."))
+        assertThatThrownBy(() -> service.execute(month, projectId, null, employeeId, "Need support."))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class);
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
@@ -159,7 +159,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        assertThatThrownBy(() -> service.create(month, projectId, null, otherProjectLead, "Need support."))
+        assertThatThrownBy(() -> service.execute(month, projectId, null, otherProjectLead, "Need support."))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class);
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
@@ -172,7 +172,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(leadA)))
                 .thenReturn(employeeContext(Set.of(leadA, leadB)));
 
-        MonthEndClarification result = service.create(month, projectId, leadA, leadA, "Own entries.");
+        MonthEndClarification result = service.execute(month, projectId, leadA, leadA, "Own entries.");
 
         assertThat(result.subjectEmployeeId()).isEqualTo(leadA);
         assertThat(result.createdBy()).isEqualTo(leadA);
@@ -184,7 +184,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        assertThatThrownBy(() -> service.create(month, projectId, otherEmployee, employeeId, "Not allowed."))
+        assertThatThrownBy(() -> service.execute(month, projectId, otherEmployee, employeeId, "Not allowed."))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class);
 
         verifyNoInteractions(employeeContextService, clarificationRepository, clarificationCreatedEvent);
@@ -195,7 +195,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenThrow(new MonthEndProjectContextNotFoundException("month-end project context not found"));
 
-        assertThatThrownBy(() -> service.create(month, projectId, employeeId, employeeId, "Please check this."))
+        assertThatThrownBy(() -> service.execute(month, projectId, employeeId, employeeId, "Please check this."))
                 .isInstanceOf(MonthEndProjectContextNotFoundException.class)
                 .hasMessageContaining("context not found");
 
@@ -209,7 +209,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(employeeId)))
                 .thenThrow(new MonthEndEmployeeNotAssignedToProjectException("not assigned"));
 
-        assertThatThrownBy(() -> service.create(month, projectId, employeeId, leadA, "Not assigned."))
+        assertThatThrownBy(() -> service.execute(month, projectId, employeeId, leadA, "Not assigned."))
                 .isInstanceOf(MonthEndEmployeeNotAssignedToProjectException.class);
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
@@ -222,7 +222,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(projectContext, employeeId))
                 .thenReturn(employeeContext(Set.of(leadA, leadB)));
 
-        service.create(month, projectId, employeeId, employeeId, "Please check this.");
+        service.execute(month, projectId, employeeId, employeeId, "Please check this.");
 
         verify(projectContextService).resolve(month, projectId);
         verify(employeeContextService).resolve(projectContext, employeeId);

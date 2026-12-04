@@ -44,7 +44,7 @@ public class SyncUsersService implements SyncUsersUseCase {
     }
 
     @Override
-    public UserSyncResult sync() {
+    public UserSyncResult execute() {
         SyncInput syncInput = fetchSyncInput();
         Map<ZepUsername, User> existingByUsername = findExistingUsers(syncInput.users());
         SyncAccumulator syncAccumulator = synchronizeUsers(syncInput.users(), existingByUsername);

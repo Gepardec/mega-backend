@@ -20,7 +20,7 @@ public class GetOwnLeadersService implements GetOwnLeadersUseCase {
     }
 
     @Override
-    public Leaders getLeaders(Email email) {
+    public Leaders execute(Email email) {
         return personioEmployeePort.findProfileByEmail(email)
                 .map(Leaders::of)
                 .orElseGet(Leaders::none);

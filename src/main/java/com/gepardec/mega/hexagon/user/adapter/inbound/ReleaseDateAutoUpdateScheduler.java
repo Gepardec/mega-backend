@@ -22,7 +22,7 @@ public class ReleaseDateAutoUpdateScheduler {
     void autoUpdateReleaseDates() {
         Log.info("Starting scheduled release-date auto-update run");
 
-        AutoUpdateReleaseDatesResult result = autoUpdateReleaseDatesUseCase.autoUpdate();
+        AutoUpdateReleaseDatesResult result = autoUpdateReleaseDatesUseCase.execute();
 
         for (UserId updatedUserId : result.updatedUserIds()) {
             Log.infof(

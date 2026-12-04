@@ -9,5 +9,5 @@ import java.util.Set;
 
 public interface GetProjectReferencesUseCase {
 
-    List<ProjectRef> getReferences(Set<ProjectId> projectIds, YearMonth month);
+    List<ProjectRef> execute(Set<ProjectId> projectIds, YearMonth month);
 }

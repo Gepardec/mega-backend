@@ -85,7 +85,7 @@ class AutoUpdateReleaseDatesServiceTest {
         when(zepEmployeePort.updateReleaseDate(failingUser.zepUsername(), releaseDate))
                 .thenReturn(Uni.createFrom().failure(new RuntimeException("zep write failed")));
 
-        AutoUpdateReleaseDatesResult result = service.autoUpdate();
+        AutoUpdateReleaseDatesResult result = service.execute();
 
         assertThat(result.payrollMonth()).isEqualTo(payrollMonth);
         assertThat(result.releaseDate()).isEqualTo(releaseDate);
@@ -119,7 +119,7 @@ class AutoUpdateReleaseDatesServiceTest {
             return null;
         }).when(releaseDatePersister).save(any());
 
-        AutoUpdateReleaseDatesResult result = service.autoUpdate();
+        AutoUpdateReleaseDatesResult result = service.execute();
 
         assertThat(result.updatedUserIds()).containsExactly(persistedUser.id());
         assertThat(result.failedUserIds()).containsExactly(localFailUser.id());
@@ -137,7 +137,7 @@ class AutoUpdateReleaseDatesServiceTest {
         when(monthEndTaskRepository.findByMonth(payrollMonth))
                 .thenReturn(doneTasks(payrollMonth, alreadyUpdatedUser));
 
-        AutoUpdateReleaseDatesResult result = service.autoUpdate();
+        AutoUpdateReleaseDatesResult result = service.execute();
 
         assertThat(result.updatedUserIds()).isEmpty();
         assertThat(result.failedUserIds()).isEmpty();
@@ -153,7 +153,7 @@ class AutoUpdateReleaseDatesServiceTest {
         when(monthEndTaskRepository.findByMonth(payrollMonth)).thenReturn(List.of(
                 timeCheck(payrollMonth, openTaskUser)));
 
-        AutoUpdateReleaseDatesResult result = service.autoUpdate();
+        AutoUpdateReleaseDatesResult result = service.execute();
 
         assertThat(result.updatedUserIds()).isEmpty();
         assertThat(result.failedUserIds()).isEmpty();

@@ -27,7 +27,7 @@ class WarningRuleSettingsServicesTest {
         var overlap = new WarningRuleSetting(WarningRule.TIME_OVERLAP, false, null);
         when(port.findAll()).thenReturn(List.of(weekend, overlap));
 
-        assertThat(new ListWarningRuleSettingsService(port).list()).containsExactly(overlap, weekend);
+        assertThat(new ListWarningRuleSettingsService(port).execute()).containsExactly(overlap, weekend);
     }
 
     @Test
@@ -35,7 +35,7 @@ class WarningRuleSettingsServicesTest {
         var setting = new WarningRuleSetting(WarningRule.MEAL_ENTRY, true, LocalDate.of(2026, 11, 1));
         when(port.save(setting)).thenReturn(setting);
 
-        assertThat(new UpdateWarningRuleSettingService(port).update(setting)).isEqualTo(setting);
+        assertThat(new UpdateWarningRuleSettingService(port).execute(setting)).isEqualTo(setting);
         verify(port).save(setting);
     }
 }

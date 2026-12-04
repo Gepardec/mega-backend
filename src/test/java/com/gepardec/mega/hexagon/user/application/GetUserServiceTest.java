@@ -29,7 +29,7 @@ class GetUserServiceTest {
         User user = Instancio.create(User.class);
         when(userRepository.findById(user.id())).thenReturn(Optional.of(user));
 
-        assertThat(service.findById(user.id())).hasValue(user);
+        assertThat(service.execute(user.id())).hasValue(user);
     }
 
     @Test
@@ -37,6 +37,6 @@ class GetUserServiceTest {
         UserId id = UserId.generate();
         when(userRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThat(service.findById(id)).isEmpty();
+        assertThat(service.execute(id)).isEmpty();
     }
 }

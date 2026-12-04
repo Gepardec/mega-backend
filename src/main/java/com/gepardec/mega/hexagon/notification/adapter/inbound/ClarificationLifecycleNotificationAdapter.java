@@ -176,7 +176,7 @@ public class ClarificationLifecycleNotificationAdapter {
     }
 
     private User loadUser(UserId userId, String role) {
-        return getUserUseCase.findById(userId)
+        return getUserUseCase.execute(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Unable to resolve %s user %s".formatted(role, userId.value())));
     }
 
@@ -220,7 +220,7 @@ public class ClarificationLifecycleNotificationAdapter {
             return event.creatorEmail().value();
         }
 
-        return getUserUseCase.findById(event.creatorUserId())
+        return getUserUseCase.execute(event.creatorUserId())
                 .map(user -> user.name().firstname())
                 .orElse(event.creatorEmail().value());
     }

@@ -42,7 +42,7 @@ class GetUserReferencesServiceTest {
         Set<UserId> ids = Set.of(active.id(), inactive.id());
         when(userRepository.findByIds(ids)).thenReturn(List.of(active, inactive));
 
-        List<UserRef> result = service.getReferences(ids, MONTH);
+        List<UserRef> result = service.execute(ids, MONTH);
 
         assertThat(result).containsExactly(active.toRef());
     }
@@ -52,14 +52,14 @@ class GetUserReferencesServiceTest {
         User systemActor = user(Set.of(Role.SYSTEM), new EmploymentPeriods(List.of()));
         when(userRepository.findByIds(Set.of(systemActor.id()))).thenReturn(List.of(systemActor));
 
-        List<UserRef> result = service.getReferences(Set.of(systemActor.id()), MONTH);
+        List<UserRef> result = service.execute(Set.of(systemActor.id()), MONTH);
 
         assertThat(result).containsExactly(systemActor.toRef());
     }
 
     @Test
     void getReferences_shouldReturnEmptyWithoutLookup_whenNoIdsGiven() {
-        List<UserRef> result = service.getReferences(Set.of(), MONTH);
+        List<UserRef> result = service.execute(Set.of(), MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(userRepository);

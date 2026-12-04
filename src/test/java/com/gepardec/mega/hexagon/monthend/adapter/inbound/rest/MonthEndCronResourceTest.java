@@ -33,7 +33,7 @@ class MonthEndCronResourceTest {
     @TestSecurity(user = "cron", roles = "mega-cron:sync")
     void generateMonthEndTasks_shouldReturnGenerationResultForCronRole() {
         MonthEndTaskGenerationResult result = new MonthEndTaskGenerationResult(MONTH, 4, 2);
-        when(generateMonthEndTasksUseCase.generate(MONTH)).thenReturn(result);
+        when(generateMonthEndTasksUseCase.execute(MONTH)).thenReturn(result);
 
         MonthEndTaskGenerationDto response = given()
                 .accept(ContentType.JSON)
@@ -46,7 +46,7 @@ class MonthEndCronResourceTest {
         assertThat(response.getMonth()).isEqualTo(MONTH.toString());
         assertThat(response.getCreated()).isEqualTo(4);
         assertThat(response.getSkipped()).isEqualTo(2);
-        verify(generateMonthEndTasksUseCase).generate(MONTH);
+        verify(generateMonthEndTasksUseCase).execute(MONTH);
     }
 
     @Test
@@ -81,7 +81,7 @@ class MonthEndCronResourceTest {
                 .then()
                 .statusCode(204);
 
-        verify(createClarificationFromZepMailUseCase).create();
+        verify(createClarificationFromZepMailUseCase).execute();
     }
 
     @Test

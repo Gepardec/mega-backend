@@ -46,7 +46,7 @@ public class GetEmployeeHoursSummaryService implements GetEmployeeHoursSummaryUs
     }
 
     @Override
-    public HoursSummary getHoursSummary(UserId employeeId, YearMonth month) {
+    public HoursSummary execute(UserId employeeId, YearMonth month) {
         User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         return HoursSummaryCalculator.calculate(

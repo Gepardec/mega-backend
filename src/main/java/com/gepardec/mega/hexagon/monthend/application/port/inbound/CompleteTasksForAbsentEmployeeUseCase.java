@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface CompleteTasksForAbsentEmployeeUseCase {
 
-    Optional<AbsentEmployeeAutoCompletion> complete(UserId employeeId, YearMonth month);
+    Optional<AbsentEmployeeAutoCompletion> execute(UserId employeeId, YearMonth month);
 }

@@ -22,7 +22,7 @@ class WatchZepMailboxServiceTest {
 
     @Test
     void watch_shouldCallPortOnce() {
-        service.watch();
+        service.execute();
 
         verify(zepMailboxWatchPort).watch();
     }
@@ -32,6 +32,6 @@ class WatchZepMailboxServiceTest {
         IllegalStateException failure = new IllegalStateException("watch rejected");
         doThrow(failure).when(zepMailboxWatchPort).watch();
 
-        assertThatThrownBy(() -> service.watch()).isSameAs(failure);
+        assertThatThrownBy(() -> service.execute()).isSameAs(failure);
     }
 }

@@ -58,10 +58,10 @@ class ClarificationLifecycleNotificationAdapterTest {
         getUserUseCase = mock(GetUserUseCase.class);
         adapter = new ClarificationLifecycleNotificationAdapter(notificationMailPort, getUserUseCase);
 
-        when(getUserUseCase.findById(creatorId)).thenReturn(Optional.of(user(creatorId, "Clara", "Creator")));
-        when(getUserUseCase.findById(subjectEmployeeId)).thenReturn(Optional.of(user(subjectEmployeeId, "Elli", "Employee")));
-        when(getUserUseCase.findById(leadAId)).thenReturn(Optional.of(user(leadAId, "Lara", "Lead")));
-        when(getUserUseCase.findById(leadBId)).thenReturn(Optional.of(user(leadBId, "Luca", "Lead")));
+        when(getUserUseCase.execute(creatorId)).thenReturn(Optional.of(user(creatorId, "Clara", "Creator")));
+        when(getUserUseCase.execute(subjectEmployeeId)).thenReturn(Optional.of(user(subjectEmployeeId, "Elli", "Employee")));
+        when(getUserUseCase.execute(leadAId)).thenReturn(Optional.of(user(leadAId, "Lara", "Lead")));
+        when(getUserUseCase.execute(leadBId)).thenReturn(Optional.of(user(leadBId, "Luca", "Lead")));
     }
 
     @Test

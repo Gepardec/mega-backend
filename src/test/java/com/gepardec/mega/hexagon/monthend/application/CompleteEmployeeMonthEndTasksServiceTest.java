@@ -41,7 +41,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH))
                 .thenReturn(List.of(taskInProjectA, taskInProjectB));
 
-        List<MonthEndTask> completedTasks = service.complete(MONTH, employeeId);
+        List<MonthEndTask> completedTasks = service.execute(MONTH, employeeId);
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -63,7 +63,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH))
                 .thenReturn(List.of(openTask, alreadyDoneTask));
 
-        List<MonthEndTask> completedTasks = service.complete(MONTH, employeeId);
+        List<MonthEndTask> completedTasks = service.execute(MONTH, employeeId);
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -77,7 +77,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH))
                 .thenReturn(List.of());
 
-        List<MonthEndTask> completedTasks = service.complete(MONTH, employeeId);
+        List<MonthEndTask> completedTasks = service.execute(MONTH, employeeId);
 
         assertThat(completedTasks).isEmpty();
         verify(monthEndTaskRepository).saveAll(List.of());
@@ -94,7 +94,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(leadId, MONTH))
                 .thenReturn(List.of(timeCheck, leadReview, leistungsnachweis));
 
-        List<MonthEndTask> completedTasks = service.complete(MONTH, leadId);
+        List<MonthEndTask> completedTasks = service.execute(MONTH, leadId);
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)

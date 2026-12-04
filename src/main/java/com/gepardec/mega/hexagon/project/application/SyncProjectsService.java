@@ -32,7 +32,7 @@ public class SyncProjectsService implements SyncProjectsUseCase {
     }
 
     @Override
-    public ProjectSyncResult sync() {
+    public ProjectSyncResult execute() {
         List<ZepProjectProfile> zepProfiles = zepProjectPort.fetchAll();
         Map<Integer, Project> existingByZepId = findExistingProjects();
         SyncAccumulator syncAccumulator = synchronizeProjects(zepProfiles, existingByZepId);

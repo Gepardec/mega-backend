@@ -32,7 +32,7 @@ public class ZepMailWebhookResource {
     public Response gmailMessageReceivedWebhook(String payload) {
         try {
             logNotificationReceived(payload);
-            createClarificationFromZepMailUseCase.create();
+            createClarificationFromZepMailUseCase.execute();
             return Response.ok().build();
         } catch (Exception exception) {
             Log.error("Unhandled exception while processing ZEP mail webhook", exception);

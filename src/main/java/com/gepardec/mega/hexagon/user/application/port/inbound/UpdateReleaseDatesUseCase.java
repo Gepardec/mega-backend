@@ -4,5 +4,5 @@ import java.util.List;
 
 public interface UpdateReleaseDatesUseCase {
 
-    UpdateReleaseDatesResult update(List<UpdateReleaseDateCommand> commands);
+    UpdateReleaseDatesResult execute(List<UpdateReleaseDateCommand> commands);
 }

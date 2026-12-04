@@ -8,5 +8,5 @@ import java.time.YearMonth;
 
 public interface GetWorkTimeReportUseCase {
 
-    WorkTimeReport getWorkTime(UserId actorId, YearMonth month, Capacity capacity);
+    WorkTimeReport execute(UserId actorId, YearMonth month, Capacity capacity);
 }

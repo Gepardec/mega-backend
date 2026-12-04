@@ -54,7 +54,7 @@ class SyncUsersServiceTest {
     @Test
     void sync_createsNewUserForUnknownZepEmployee() {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(syncData("jdoe")));
-        UserSyncResult result = service(List.of()).sync();
+        UserSyncResult result = service(List.of()).execute();
 
         verify(userRepository).findByEmail(Email.of("jdoe@example.com"));
 
@@ -77,7 +77,7 @@ class SyncUsersServiceTest {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(updatedSyncData));
         when(userRepository.findByZepUsernames(Set.of(ZepUsername.of("jdoe")))).thenReturn(List.of(existing));
 
-        service(List.of()).sync();
+        service(List.of()).execute();
 
         verify(userRepository).saveAll(argThat(users -> {
             assertThat(users).hasSize(1);
@@ -91,7 +91,7 @@ class SyncUsersServiceTest {
     void sync_assignsOfficeManagementRoleByConfiguredEmail() {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(syncData("om", "om@example.com", "Om", "User", activeEmployment())));
 
-        service(List.of("om@example.com")).sync();
+        service(List.of("om@example.com")).execute();
 
         verify(userRepository).saveAll(argThat(users -> {
             assertThat(users.getFirst().roles()).containsExactlyInAnyOrder(Role.EMPLOYEE, Role.OFFICE_MANAGEMENT);
@@ -113,7 +113,7 @@ class SyncUsersServiceTest {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(endedEmployment, missingEmail));
         when(userRepository.findByZepUsernames(Set.of(ZepUsername.of("former")))).thenReturn(List.of());
 
-        UserSyncResult result = service(List.of()).sync();
+        UserSyncResult result = service(List.of()).execute();
 
         verify(userRepository).saveAll(argThat(users -> users.size() == 1
                 && users.getFirst().zepUsername().equals(ZepUsername.of("former"))));
@@ -126,7 +126,7 @@ class SyncUsersServiceTest {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(syncData("jdoe")));
         when(personioEmployeePort.findPersonioIdByEmail(Email.of("jdoe@example.com"))).thenReturn(Optional.of(PersonioId.of(99)));
 
-        UserSyncResult result = service(List.of()).sync();
+        UserSyncResult result = service(List.of()).execute();
 
         verify(userRepository).saveAll(argThat(users -> {
             assertThat(users.getFirst().personioId()).isEqualTo(PersonioId.of(99));
@@ -143,7 +143,7 @@ class SyncUsersServiceTest {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(syncData("jdoe")));
         when(userRepository.findByZepUsernames(Set.of(ZepUsername.of("jdoe")))).thenReturn(List.of(existing));
 
-        UserSyncResult result = service(List.of()).sync();
+        UserSyncResult result = service(List.of()).execute();
 
         verify(personioEmployeePort, never()).findPersonioIdByEmail(any());
         assertThat(result.updated()).isZero();
@@ -169,7 +169,7 @@ class SyncUsersServiceTest {
         when(personioEmployeePort.findPersonioIdByEmail(Email.of("new@example.com"))).thenReturn(Optional.of(PersonioId.of(99)));
         when(personioEmployeePort.findPersonioIdByEmail(Email.of("updated@example.com"))).thenReturn(Optional.empty());
 
-        UserSyncResult result = service(List.of()).sync();
+        UserSyncResult result = service(List.of()).execute();
 
         assertThat(result.added()).isOne();
         assertThat(result.updated()).isOne();
@@ -186,7 +186,7 @@ class SyncUsersServiceTest {
         when(zepEmployeePort.fetchAll()).thenReturn(List.of(returningEmployee));
         when(userRepository.findByEmail(Email.of("old@example.com"))).thenReturn(Optional.of(existing));
 
-        UserSyncResult result = service(List.of()).sync();
+        UserSyncResult result = service(List.of()).execute();
 
         verify(userRepository).saveAll(argThat(users -> {
             assertThat(users).hasSize(1);

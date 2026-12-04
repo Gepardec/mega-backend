@@ -33,7 +33,7 @@ public class UpdateInternalRatesService implements UpdateInternalRatesUseCase {
     }
 
     @Override
-    public void update(List<InternalRateUpdateCommand> commands) {
+    public void execute(List<InternalRateUpdateCommand> commands) {
         List<InternalRateUpdateCommand> sanitizedCommands = sanitize(commands);
         if (sanitizedCommands.isEmpty()) {
             return;

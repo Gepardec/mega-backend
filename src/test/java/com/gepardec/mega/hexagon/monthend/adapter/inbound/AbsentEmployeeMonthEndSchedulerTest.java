@@ -3,7 +3,7 @@ package com.gepardec.mega.hexagon.monthend.adapter.inbound;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.AbsentEmployeeAutoCompletion;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeUseCase;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
-import com.gepardec.mega.hexagon.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetUsersActiveInMonthUseCase;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import io.quarkus.scheduler.Scheduled;
 import org.instancio.Instancio;
@@ -34,7 +34,7 @@ class AbsentEmployeeMonthEndSchedulerTest {
     CompleteTasksForAbsentEmployeeUseCase completeTasksForAbsentEmployeeUseCase;
 
     @Mock
-    GetActiveUsersUseCase getActiveUsersUseCase;
+    GetUsersActiveInMonthUseCase getUsersActiveInMonthUseCase;
 
     private static final YearMonth MONTH = YearMonth.of(2026, 3);
 
@@ -44,7 +44,7 @@ class AbsentEmployeeMonthEndSchedulerTest {
     void setUp() {
         scheduler = new AbsentEmployeeMonthEndScheduler(
                 completeTasksForAbsentEmployeeUseCase,
-                getActiveUsersUseCase,
+                getUsersActiveInMonthUseCase,
                 Clock.fixed(Instant.parse("2026-03-31T15:00:00Z"), ZoneOffset.UTC)
         );
     }
@@ -53,14 +53,14 @@ class AbsentEmployeeMonthEndSchedulerTest {
     void completeTasksForAbsentEmployees_shouldFanOutOverActiveUsers() {
         UserId employeeId = UserId.of(Instancio.create(UUID.class));
         User activeUser = Instancio.of(User.class).set(field(User::id), employeeId).create();
-        when(getActiveUsersUseCase.getActiveUsers(MONTH)).thenReturn(List.of(activeUser));
-        when(completeTasksForAbsentEmployeeUseCase.complete(any(), any()))
+        when(getUsersActiveInMonthUseCase.execute(MONTH)).thenReturn(List.of(activeUser));
+        when(completeTasksForAbsentEmployeeUseCase.execute(any(), any()))
                 .thenReturn(Optional.of(new AbsentEmployeeAutoCompletion(employeeId, MONTH)));
 
         scheduler.completeTasksForAbsentEmployees();
 
-        verify(getActiveUsersUseCase).getActiveUsers(MONTH);
-        verify(completeTasksForAbsentEmployeeUseCase).complete(employeeId, MONTH);
+        verify(getUsersActiveInMonthUseCase).execute(MONTH);
+        verify(completeTasksForAbsentEmployeeUseCase).execute(employeeId, MONTH);
     }
 
     @Test

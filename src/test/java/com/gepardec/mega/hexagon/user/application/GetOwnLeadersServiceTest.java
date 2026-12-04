@@ -33,7 +33,7 @@ class GetOwnLeadersServiceTest {
                 .thenReturn(Optional.of(new PersonioProfile("Guild Lead", "Project Lead", true)));
 
         // When
-        Leaders result = service.getLeaders(EMAIL);
+        Leaders result = service.execute(EMAIL);
 
         // Then
         assertThat(result).isEqualTo(new Leaders("Project Lead", "Guild Lead"));
@@ -46,7 +46,7 @@ class GetOwnLeadersServiceTest {
                 .thenReturn(Optional.of(new PersonioProfile(null, "Project Lead", false)));
 
         // When
-        Leaders result = service.getLeaders(EMAIL);
+        Leaders result = service.execute(EMAIL);
 
         // Then
         assertThat(result).isEqualTo(new Leaders("Project Lead", null));
@@ -58,7 +58,7 @@ class GetOwnLeadersServiceTest {
         when(personioEmployeePort.findProfileByEmail(EMAIL)).thenReturn(Optional.empty());
 
         // When
-        Leaders result = service.getLeaders(EMAIL);
+        Leaders result = service.execute(EMAIL);
 
         // Then
         assertThat(result).isEqualTo(Leaders.none());

@@ -73,7 +73,7 @@ public class WorkTimeResource implements WorkTimeApi {
         authenticatedActorContext.requireCapacity(domainCapacity);
 
         UserId actorId = authenticatedActorContext.userId();
-        WorkTimeReport report = getWorkTimeReportUseCase.getWorkTime(
+        WorkTimeReport report = getWorkTimeReportUseCase.execute(
                 actorId,
                 payrollMonth,
                 domainCapacity
@@ -85,7 +85,7 @@ public class WorkTimeResource implements WorkTimeApi {
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeWarnings(YearMonth payrollMonth) {
         UserId actorId = authenticatedActorContext.userId();
-        List<WorkTimeWarning> warnings = getEmployeeWarningsUseCase.getWarnings(
+        List<WorkTimeWarning> warnings = getEmployeeWarningsUseCase.execute(
                 actorId,
                 payrollMonth
         );
@@ -95,7 +95,7 @@ public class WorkTimeResource implements WorkTimeApi {
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeAbsenceSummary(YearMonth payrollMonth) {
-        AbsenceSummary summary = getEmployeeAbsenceSummaryUseCase.getAbsenceSummary(
+        AbsenceSummary summary = getEmployeeAbsenceSummaryUseCase.execute(
                 authenticatedActorContext.userId(),
                 payrollMonth
         );
@@ -105,7 +105,7 @@ public class WorkTimeResource implements WorkTimeApi {
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeOfficeDaySummary(YearMonth payrollMonth) {
-        OfficeDaySummary summary = getEmployeeOfficeDaySummaryUseCase.getOfficeDaySummary(
+        OfficeDaySummary summary = getEmployeeOfficeDaySummaryUseCase.execute(
                 authenticatedActorContext.userId(),
                 payrollMonth
         );
@@ -115,7 +115,7 @@ public class WorkTimeResource implements WorkTimeApi {
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeHoursSummary(YearMonth payrollMonth) {
-        HoursSummary summary = getEmployeeHoursSummaryUseCase.getHoursSummary(
+        HoursSummary summary = getEmployeeHoursSummaryUseCase.execute(
                 authenticatedActorContext.userId(),
                 payrollMonth
         );

@@ -37,7 +37,7 @@ public class GetReceiptSummaryService implements GetReceiptSummaryUseCase {
     }
 
     @Override
-    public ReceiptSummary getReceiptSummary(UserId employeeId, YearMonth month) {
+    public ReceiptSummary execute(UserId employeeId, YearMonth month) {
         Objects.requireNonNull(employeeId, "employeeId must not be null");
         Objects.requireNonNull(month, "month must not be null");
 

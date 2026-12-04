@@ -42,7 +42,7 @@ class GetProjectSettingsServiceTest {
         Project nonBillable = new Project(ProjectId.generate(), 1, "X", LocalDate.of(2024, 1, 1), null, false, false, Set.of(LEAD_ID));
         when(projectRepository.findAll()).thenReturn(List.of(nonBillable));
 
-        List<Project> result = service.getSettings();
+        List<Project> result = service.execute();
 
         assertThat(result).isEmpty();
     }
@@ -52,7 +52,7 @@ class GetProjectSettingsServiceTest {
         Project ended = billableProject(LocalDate.of(2024, 1, 1), LocalDate.of(2026, 8, 31), true);
         when(projectRepository.findAll()).thenReturn(List.of(ended));
 
-        List<Project> result = service.getSettings();
+        List<Project> result = service.execute();
 
         assertThat(result).isEmpty();
     }
@@ -62,7 +62,7 @@ class GetProjectSettingsServiceTest {
         Project project = billableProject(LocalDate.of(2024, 1, 1), null, false);
         when(projectRepository.findAll()).thenReturn(List.of(project));
 
-        List<Project> result = service.getSettings();
+        List<Project> result = service.execute();
 
         assertThat(result).containsExactly(project);
     }
@@ -72,7 +72,7 @@ class GetProjectSettingsServiceTest {
         Project futureProject = billableProject(LocalDate.of(2026, 11, 1), null, true);
         when(projectRepository.findAll()).thenReturn(List.of(futureProject));
 
-        List<Project> result = service.getSettings();
+        List<Project> result = service.execute();
 
         assertThat(result).containsExactly(futureProject);
     }
@@ -82,7 +82,7 @@ class GetProjectSettingsServiceTest {
         Project foreignProject = new Project(ProjectId.generate(), 2, "Y", LocalDate.of(2024, 1, 1), null, true, true, Set.of(UserId.of(UUID.randomUUID())));
         when(projectRepository.findAll()).thenReturn(List.of(foreignProject));
 
-        List<Project> result = service.getSettings();
+        List<Project> result = service.execute();
 
         assertThat(result).containsExactly(foreignProject);
     }

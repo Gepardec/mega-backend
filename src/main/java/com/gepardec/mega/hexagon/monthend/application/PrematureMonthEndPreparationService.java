@@ -63,7 +63,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
     }
 
     @Override
-    public void prepare(
+    public void execute(
             YearMonth month,
             UserId actorId,
             String clarificationText

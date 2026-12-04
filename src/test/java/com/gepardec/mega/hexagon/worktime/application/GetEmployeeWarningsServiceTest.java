@@ -110,7 +110,7 @@ class GetEmployeeWarningsServiceTest {
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(missing, booked));
 
-        assertThat(service.getWarnings(USER_ID, MONTH))
+        assertThat(service.execute(USER_ID, MONTH))
                 .contains(new WorkTimeWarning(missing, WorkTimeWarningType.NO_TIME_ENTRY, null));
     }
 
@@ -125,7 +125,7 @@ class GetEmployeeWarningsServiceTest {
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(excused, booked));
 
-        assertThat(service.getWarnings(USER_ID, MONTH)).extracting(WorkTimeWarning::type)
+        assertThat(service.execute(USER_ID, MONTH)).extracting(WorkTimeWarning::type)
                 .doesNotContain(WorkTimeWarningType.NO_TIME_ENTRY);
     }
 
@@ -141,7 +141,7 @@ class GetEmployeeWarningsServiceTest {
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(missing, booked, today, future));
 
-        assertThat(service.getWarnings(USER_ID, MONTH))
+        assertThat(service.execute(USER_ID, MONTH))
                 .filteredOn(warning -> warning.type() == WorkTimeWarningType.NO_TIME_ENTRY)
                 .extracting(WorkTimeWarning::date)
                 .containsExactly(missing);
@@ -150,14 +150,14 @@ class GetEmployeeWarningsServiceTest {
     @Test
     void getWarnings_unknownEmployeeThrowsNotFound() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.getWarnings(USER_ID, MONTH)).isInstanceOf(WorkTimeUserNotFoundException.class);
+        assertThatThrownBy(() -> service.execute(USER_ID, MONTH)).isInstanceOf(WorkTimeUserNotFoundException.class);
     }
 
     @Test
     void getWarnings_emptyMonthShortCircuitsExternalAbsenceAndExpectedDayFetches() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookings(ZepUsername.of("ada"), MONTH)).thenReturn(new WorkTimeBookings(List.of()));
-        assertThat(service.getWarnings(USER_ID, MONTH)).singleElement()
+        assertThat(service.execute(USER_ID, MONTH)).singleElement()
                 .extracting("type").isEqualTo(WorkTimeWarningType.EMPTY_ENTRY_LIST);
     }
 
@@ -166,7 +166,7 @@ class GetEmployeeWarningsServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookings(ZepUsername.of("ada"), MONTH)).thenReturn(new WorkTimeBookings(List.of()));
 
-        service.getWarnings(USER_ID, MONTH);
+        service.execute(USER_ID, MONTH);
 
         verify(projectRepository, never()).findByZepId(anyInt());
     }
@@ -183,7 +183,7 @@ class GetEmployeeWarningsServiceTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of(date));
         when(projectRepository.findByZepId(42)).thenReturn(Optional.of(billableProject(42)));
 
-        service.getWarnings(USER_ID, october);
+        service.execute(USER_ID, october);
 
         verify(projectRepository).findByZepId(42);
     }
@@ -199,7 +199,7 @@ class GetEmployeeWarningsServiceTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of(date));
         when(projectRepository.findByZepId(99)).thenReturn(Optional.empty());
 
-        assertThat(service.getWarnings(USER_ID, october)).isNotNull();
+        assertThat(service.execute(USER_ID, october)).isNotNull();
     }
 
     @Test
@@ -209,7 +209,7 @@ class GetEmployeeWarningsServiceTest {
         stubMonthWithDayTrip(october, date);
         when(mealEntryPort.fetchMealEntryDates(USERNAME, october)).thenReturn(Set.of());
 
-        assertThat(serviceAt("2026-10-10T00:00:00Z").getWarnings(USER_ID, october))
+        assertThat(serviceAt("2026-10-10T00:00:00Z").execute(USER_ID, october))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.MEAL_ENTRY_MISSING, null));
     }
 
@@ -220,7 +220,7 @@ class GetEmployeeWarningsServiceTest {
         stubMonthWithDayTrip(october, date);
         when(mealEntryPort.fetchMealEntryDates(USERNAME, october)).thenReturn(Set.of(date));
 
-        assertThat(serviceAt("2026-10-10T00:00:00Z").getWarnings(USER_ID, october)).extracting(WorkTimeWarning::type)
+        assertThat(serviceAt("2026-10-10T00:00:00Z").execute(USER_ID, october)).extracting(WorkTimeWarning::type)
                 .doesNotContain(WorkTimeWarningType.MEAL_ENTRY_MISSING);
     }
 
@@ -232,7 +232,7 @@ class GetEmployeeWarningsServiceTest {
         when(regularWorkingTimesPort.fetch(USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of());
 
-        service.getWarnings(USER_ID, MONTH);
+        service.execute(USER_ID, MONTH);
 
         verify(mealEntryPort, never()).fetchMealEntryDates(any(), any());
     }
@@ -244,7 +244,7 @@ class GetEmployeeWarningsServiceTest {
         stubMonthWithDayTrip(october, date);
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(), WarningRule.MEAL_ENTRY));
 
-        assertThat(serviceAt("2026-10-10T00:00:00Z").getWarnings(USER_ID, october)).extracting(WorkTimeWarning::type)
+        assertThat(serviceAt("2026-10-10T00:00:00Z").execute(USER_ID, october)).extracting(WorkTimeWarning::type)
                 .doesNotContain(WorkTimeWarningType.MEAL_ENTRY_MISSING);
         verify(mealEntryPort, never()).fetchMealEntryDates(any(), any());
     }
@@ -259,7 +259,7 @@ class GetEmployeeWarningsServiceTest {
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(),
                 WarningRule.INTERNAL_NOTE, WarningRule.TRAVEL_ALLOWANCE));
 
-        service.getWarnings(USER_ID, MONTH);
+        service.execute(USER_ID, MONTH);
 
         verify(projectRepository, never()).findByZepId(anyInt());
     }
@@ -275,7 +275,7 @@ class GetEmployeeWarningsServiceTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(), WarningRule.INTERNAL_NOTE));
 
-        service.getWarnings(USER_ID, october);
+        service.execute(USER_ID, october);
 
         verify(projectRepository, never()).findByZepId(anyInt());
         verify(projectTaskPort).fetchTasks(TravelAllowanceTasks.candidatesIn(Set.of(42)));
@@ -294,7 +294,7 @@ class GetEmployeeWarningsServiceTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Set.of());
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
 
-        service.getWarnings(USER_ID, october);
+        service.execute(USER_ID, october);
 
         verify(projectTaskPort).fetchTasks(TravelAllowanceTasks.candidatesIn(Set.of(42, 7, 9)));
     }
@@ -311,7 +311,7 @@ class GetEmployeeWarningsServiceTest {
         lenient().when(projectRepository.findByZepId(anyInt())).thenReturn(Optional.empty());
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(), WarningRule.TRAVEL_ALLOWANCE));
 
-        service.getWarnings(USER_ID, october);
+        service.execute(USER_ID, october);
 
         verify(projectTaskPort, never()).fetchTasks(any());
     }
@@ -346,7 +346,7 @@ class GetEmployeeWarningsServiceTest {
         when(mealEntryPort.fetchMealEntryDates(USERNAME, october)).thenReturn(Set.of());
         when(projectTaskPort.fetchTasks(TravelAllowanceTasks.candidatesIn(Set.of(42, 3)))).thenReturn(List.of(new ProjectTask(42, 2000, "Reisepauschale")));
 
-        assertThat(serviceAt("2026-10-10T00:00:00Z").getWarnings(USER_ID, october))
+        assertThat(serviceAt("2026-10-10T00:00:00Z").execute(USER_ID, october))
                 .contains(new WorkTimeWarning(date, WorkTimeWarningType.TRAVEL_ALLOWANCE_WRONG_PROJECT, null));
     }
 
@@ -355,7 +355,7 @@ class GetEmployeeWarningsServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(bookingPort.fetchBookings(ZepUsername.of("ada"), MONTH)).thenReturn(new WorkTimeBookings(List.of()));
 
-        service.getWarnings(USER_ID, MONTH);
+        service.execute(USER_ID, MONTH);
 
         verify(ruleSettingsPort, never()).findAll();
     }
@@ -371,7 +371,7 @@ class GetEmployeeWarningsServiceTest {
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(missing, booked));
         when(ruleSettingsPort.findAll()).thenReturn(settings(Set.of(WarningRule.MEAL_ENTRY)));
 
-        assertThat(service.getWarnings(USER_ID, MONTH))
+        assertThat(service.execute(USER_ID, MONTH))
                 .contains(new WorkTimeWarning(missing, WorkTimeWarningType.NO_TIME_ENTRY, null));
     }
 

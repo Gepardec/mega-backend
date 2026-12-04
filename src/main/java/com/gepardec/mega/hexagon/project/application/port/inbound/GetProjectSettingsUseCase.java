@@ -5,5 +5,5 @@ import com.gepardec.mega.hexagon.project.domain.model.Project;
 import java.util.List;
 
 public interface GetProjectSettingsUseCase {
-    List<Project> getSettings();
+    List<Project> execute();
 }

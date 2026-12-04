@@ -7,5 +7,5 @@ import java.time.YearMonth;
 
 public interface GetEmployeeAbsenceSummaryUseCase {
 
-    AbsenceSummary getAbsenceSummary(UserId employeeId, YearMonth month);
+    AbsenceSummary execute(UserId employeeId, YearMonth month);
 }

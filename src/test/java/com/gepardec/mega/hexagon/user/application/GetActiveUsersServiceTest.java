@@ -36,22 +36,22 @@ class GetActiveUsersServiceTest {
     }
 
     @Test
-    void getActiveUsers_shouldUsePreviousPayrollMonth_whenNoMonthGiven() {
+    void execute_shouldUsePreviousPayrollMonth() {
         User user = user("Anna", "Berger");
         when(userRepository.findActiveIn(YearMonth.of(2026, 2))).thenReturn(List.of(user));
 
-        List<User> result = service.getActiveUsers();
+        List<User> result = service.execute();
 
         assertThat(result).containsExactly(user);
     }
 
     @Test
-    void getActiveUsers_shouldReturnUsersActiveInGivenMonthSortedByName() {
+    void execute_shouldSortUsersByName() {
         User zoe = user("Zoe", "Zeller");
         User anna = user("Anna", "Berger");
-        when(userRepository.findActiveIn(YearMonth.of(2025, 11))).thenReturn(List.of(zoe, anna));
+        when(userRepository.findActiveIn(YearMonth.of(2026, 2))).thenReturn(List.of(zoe, anna));
 
-        List<User> result = service.getActiveUsers(YearMonth.of(2025, 11));
+        List<User> result = service.execute();
 
         assertThat(result).containsExactly(anna, zoe);
     }

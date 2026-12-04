@@ -32,7 +32,7 @@ public class DeleteMonthEndClarificationService implements DeleteMonthEndClarifi
     }
 
     @Override
-    public void delete(MonthEndClarificationId id, UserId actorId) {
+    public void execute(MonthEndClarificationId id, UserId actorId) {
         MonthEndClarification clarification = monthEndClarificationRepository.findById(id)
                 .orElseThrow(() -> new MonthEndClarificationNotFoundException(
                         "month-end clarification not found: " + id.value()

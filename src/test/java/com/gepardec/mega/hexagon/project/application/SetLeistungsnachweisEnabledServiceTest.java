@@ -44,7 +44,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         ProjectId projectId = ProjectId.generate();
         when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.setLeistungsnachweisEnabled(projectId, LEAD_ID, true))
+        assertThatThrownBy(() -> service.execute(projectId, LEAD_ID, true))
                 .isInstanceOf(ProjectNotFoundException.class);
 
         verify(projectRepository, never()).saveAll(anyList());
@@ -55,7 +55,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         Project project = new Project(ProjectId.generate(), 1, "X", LocalDate.now(), null, true, true, Set.of(LEAD_ID));
         when(projectRepository.findById(project.id())).thenReturn(Optional.of(project));
 
-        Project returned = service.setLeistungsnachweisEnabled(project.id(), OTHER_USER_ID, false);
+        Project returned = service.execute(project.id(), OTHER_USER_ID, false);
 
         assertThat(returned.leistungsnachweisEnabled()).isFalse();
         verify(projectRepository).saveAll(argThat(projects -> !projects.getFirst().leistungsnachweisEnabled()));
@@ -66,7 +66,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         Project project = new Project(ProjectId.generate(), 1, "X", LocalDate.now(), null, true, false, Set.of(LEAD_ID));
         when(projectRepository.findById(project.id())).thenReturn(Optional.of(project));
 
-        Project returned = service.setLeistungsnachweisEnabled(project.id(), LEAD_ID, true);
+        Project returned = service.execute(project.id(), LEAD_ID, true);
 
         assertThat(returned.id()).isEqualTo(project.id());
         assertThat(returned.leistungsnachweisEnabled()).isTrue();
@@ -81,7 +81,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         Project project = new Project(ProjectId.generate(), 1, "X", LocalDate.now(), null, false, false, Set.of(LEAD_ID));
         when(projectRepository.findById(project.id())).thenReturn(Optional.of(project));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.setLeistungsnachweisEnabled(project.id(), LEAD_ID, true);
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(project.id(), LEAD_ID, true);
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOf(LeistungsnachweisNotApplicableException.class);
@@ -94,7 +94,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         Project project = new Project(ProjectId.generate(), 1, "X", LocalDate.now(), null, false, false, Set.of(LEAD_ID));
         when(projectRepository.findById(project.id())).thenReturn(Optional.of(project));
 
-        Project returned = service.setLeistungsnachweisEnabled(project.id(), LEAD_ID, false);
+        Project returned = service.execute(project.id(), LEAD_ID, false);
 
         assertThat(returned.id()).isEqualTo(project.id());
         assertThat(returned.leistungsnachweisEnabled()).isFalse();

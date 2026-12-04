@@ -27,7 +27,7 @@ public class GetPayrollMonthService implements GetPayrollMonthUseCase {
     }
 
     @Override
-    public YearMonth getPayrollMonth(UserId actorId, Capacity capacity) {
+    public YearMonth execute(UserId actorId, Capacity capacity) {
         Objects.requireNonNull(capacity, "capacity must not be null");
         return switch (capacity) {
             case EMPLOYEE -> employeePayrollMonth(actorId);

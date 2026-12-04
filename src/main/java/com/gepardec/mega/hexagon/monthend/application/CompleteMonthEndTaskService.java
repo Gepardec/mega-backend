@@ -23,7 +23,7 @@ public class CompleteMonthEndTaskService implements CompleteMonthEndTaskUseCase 
     }
 
     @Override
-    public MonthEndTask complete(MonthEndTaskId taskId, UserId actorId) {
+    public MonthEndTask execute(MonthEndTaskId taskId, UserId actorId) {
         MonthEndTask task = monthEndTaskRepository.findById(taskId)
                 .orElseThrow(() -> new MonthEndTaskNotFoundException(
                         "month-end task not found: " + taskId.value()

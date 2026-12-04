@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface GetUserUseCase {
 
-    Optional<User> findById(UserId userId);
+    Optional<User> execute(UserId userId);
 }

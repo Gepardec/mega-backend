@@ -34,7 +34,7 @@ class ZepMailboxWatchSchedulerTest {
 
             scheduler.onStartup(new StartupEvent());
 
-            verify(watchZepMailboxUseCase).watch();
+            verify(watchZepMailboxUseCase).execute();
         }
     }
 
@@ -53,7 +53,7 @@ class ZepMailboxWatchSchedulerTest {
     void onStartup_shouldNotRethrow_whenWatchFails() {
         try (MockedStatic<ConfigUtils> configUtils = Mockito.mockStatic(ConfigUtils.class)) {
             configUtils.when(() -> ConfigUtils.isProfileActive("prod")).thenReturn(true);
-            doThrow(new IllegalStateException("watch rejected")).when(watchZepMailboxUseCase).watch();
+            doThrow(new IllegalStateException("watch rejected")).when(watchZepMailboxUseCase).execute();
 
             assertThatCode(() -> scheduler.onStartup(new StartupEvent())).doesNotThrowAnyException();
         }
@@ -63,12 +63,12 @@ class ZepMailboxWatchSchedulerTest {
     void renewWatch_shouldWatchMailbox() {
         scheduler.renewWatch();
 
-        verify(watchZepMailboxUseCase).watch();
+        verify(watchZepMailboxUseCase).execute();
     }
 
     @Test
     void renewWatch_shouldNotRethrow_whenWatchFails() {
-        doThrow(new IllegalStateException("watch rejected")).when(watchZepMailboxUseCase).watch();
+        doThrow(new IllegalStateException("watch rejected")).when(watchZepMailboxUseCase).execute();
 
         assertThatCode(() -> scheduler.renewWatch()).doesNotThrowAnyException();
     }

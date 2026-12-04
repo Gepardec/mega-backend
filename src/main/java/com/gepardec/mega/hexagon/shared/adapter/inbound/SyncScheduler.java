@@ -47,27 +47,27 @@ public class SyncScheduler {
         Instant cycleStart = Instant.now();
 
         Instant t0 = Instant.now();
-        UserSyncResult userResult = syncUsersUseCase.sync();
+        UserSyncResult userResult = syncUsersUseCase.execute();
         long userMs = Duration.between(t0, Instant.now()).toMillis();
         Log.infof("user-sync: added=%d updated=%d unchanged=%d skippedNoEmail=%d personioLinked=%d (duration=%dms)",
                 userResult.added(), userResult.updated(), userResult.unchanged(),
                 userResult.skippedNoEmail(), userResult.personioLinked(), userMs);
 
         Instant t1 = Instant.now();
-        ProjectSyncResult projectResult = syncProjectsUseCase.sync();
+        ProjectSyncResult projectResult = syncProjectsUseCase.execute();
         long projectMs = Duration.between(t1, Instant.now()).toMillis();
         Log.infof("project-sync: created=%d updated=%d unchanged=%d (duration=%dms)",
                 projectResult.created(), projectResult.updated(), projectResult.unchanged(), projectMs);
 
         Instant t2 = Instant.now();
-        ProjectLeadSyncResult projectLeadSyncResult = syncProjectLeadsUseCase.sync();
+        ProjectLeadSyncResult projectLeadSyncResult = syncProjectLeadsUseCase.execute();
         long projectLeadSyncMs = Duration.between(t2, Instant.now()).toMillis();
         Log.infof("project-lead-sync: resolved=%d skipped=%d (duration=%dms)",
                 projectLeadSyncResult.resolved(), projectLeadSyncResult.skipped(),
                 projectLeadSyncMs);
 
         Instant t3 = Instant.now();
-        SyncProjectLeadRolesResult syncProjectLeadRolesResult = syncProjectLeadRolesUseCase.sync(projectLeadSyncResult.leadUserIds());
+        SyncProjectLeadRolesResult syncProjectLeadRolesResult = syncProjectLeadRolesUseCase.execute(projectLeadSyncResult.leadUserIds());
         long projectLeadRoleAssignmentMs = Duration.between(t3, Instant.now()).toMillis();
         Log.infof("project-lead-role-sync: rolesAdded=%d rolesRevoked=%d (duration=%dms)",
                 syncProjectLeadRolesResult.rolesAdded(),

@@ -18,7 +18,7 @@ public class WatchZepMailboxService implements WatchZepMailboxUseCase {
     }
 
     @Override
-    public void watch() {
+    public void execute() {
         zepMailboxWatchPort.watch();
     }
 }

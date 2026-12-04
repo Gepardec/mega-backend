@@ -35,7 +35,7 @@ public class ExpenseResource implements ExpenseApi {
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getReceiptSummary(YearMonth payrollMonth) {
-        ReceiptSummary summary = getReceiptSummaryUseCase.getReceiptSummary(
+        ReceiptSummary summary = getReceiptSummaryUseCase.execute(
                 authenticatedActorContext.userId(),
                 payrollMonth
         );

@@ -38,7 +38,7 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 1. **Dependency direction** — `domain` must not depend on `application` or `adapter`; `application` must not depend on `adapter`
 2. **Adapter isolation** — inbound and outbound adapters must not depend on each other
 3. **Domain models** — must be records, enums or interfaces, with no JPA annotations
-4. **Ports** — inbound port interfaces end with `UseCase` (non-interfaces there must be records); outbound ports must be interfaces
+4. **Ports** — inbound port interfaces end with `UseCase` (non-interfaces there must be records) and declare a single `execute` method, and their implementations expose only `execute` publicly; a second intent becomes its own use case. Outbound ports must be interfaces
 5. **Application services** — end with `Service`, are `@ApplicationScoped` and `@Transactional`, and do not call `*UseCase` interfaces
 6. **Transactions** — `@Transactional` is allowed only in the `application` layer, never on adapter or domain classes or methods
 7. **JPA entities** — live in the outbound adapter and end with `Entity`; Panache repositories live in the outbound adapter

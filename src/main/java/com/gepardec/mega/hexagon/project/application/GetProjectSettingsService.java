@@ -25,7 +25,7 @@ public class GetProjectSettingsService implements GetProjectSettingsUseCase {
     }
 
     @Override
-    public List<Project> getSettings() {
+    public List<Project> execute() {
         YearMonth currentMonth = YearMonth.now(clock);
         return projectRepository.findAll().stream()
                 .filter(project -> project.isLeistungsnachweisConfigurableFrom(currentMonth))

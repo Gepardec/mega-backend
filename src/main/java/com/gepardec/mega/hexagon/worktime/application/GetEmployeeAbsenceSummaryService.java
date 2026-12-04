@@ -48,7 +48,7 @@ public class GetEmployeeAbsenceSummaryService implements GetEmployeeAbsenceSumma
     }
 
     @Override
-    public AbsenceSummary getAbsenceSummary(UserId employeeId, YearMonth month) {
+    public AbsenceSummary execute(UserId employeeId, YearMonth month) {
         User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         return AbsenceSummaryCalculator.calculate(

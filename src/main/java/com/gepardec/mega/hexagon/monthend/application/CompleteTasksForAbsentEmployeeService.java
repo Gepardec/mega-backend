@@ -54,7 +54,7 @@ public class CompleteTasksForAbsentEmployeeService implements CompleteTasksForAb
     }
 
     @Override
-    public Optional<AbsentEmployeeAutoCompletion> complete(UserId employeeId, YearMonth month) {
+    public Optional<AbsentEmployeeAutoCompletion> execute(UserId employeeId, YearMonth month) {
         Objects.requireNonNull(employeeId, "employeeId must not be null");
         Objects.requireNonNull(month, "month must not be null");
 

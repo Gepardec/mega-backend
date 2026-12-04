@@ -21,7 +21,7 @@ public class UpdateWarningRuleSettingService implements UpdateWarningRuleSetting
     }
 
     @Override
-    public WarningRuleSetting update(WarningRuleSetting setting) {
+    public WarningRuleSetting execute(WarningRuleSetting setting) {
         Objects.requireNonNull(setting, "setting must not be null");
         WarningRuleSetting saved = settingsPort.save(setting);
         Log.infof("Warning rule setting updated: rule=%s, enabled=%s, activeFrom=%s",

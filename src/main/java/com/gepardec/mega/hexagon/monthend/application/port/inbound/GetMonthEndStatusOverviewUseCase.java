@@ -8,5 +8,5 @@ import java.time.YearMonth;
 
 public interface GetMonthEndStatusOverviewUseCase {
 
-    MonthEndStatusOverview getOverview(UserId actorId, YearMonth month, Capacity capacity);
+    MonthEndStatusOverview execute(UserId actorId, YearMonth month, Capacity capacity);
 }

@@ -33,7 +33,7 @@ public class GetMonthEndStatusOverviewService implements GetMonthEndStatusOvervi
     }
 
     @Override
-    public MonthEndStatusOverview getOverview(UserId actorId, YearMonth month, Capacity capacity) {
+    public MonthEndStatusOverview execute(UserId actorId, YearMonth month, Capacity capacity) {
         MonthEndScope scope = MonthEndScope.of(capacity, actorId);
         List<MonthEndTask> tasks = monthEndTaskRepository.findTasks(month, scope);
         List<MonthEndClarification> clarifications = monthEndClarificationRepository.findClarifications(month, scope);

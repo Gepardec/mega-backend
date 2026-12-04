@@ -35,7 +35,7 @@ public class CompleteMonthEndClarificationService implements CompleteMonthEndCla
     }
 
     @Override
-    public MonthEndClarification complete(MonthEndClarificationId clarificationId, UserId actorId, String resolutionNote) {
+    public MonthEndClarification execute(MonthEndClarificationId clarificationId, UserId actorId, String resolutionNote) {
         MonthEndClarification clarification = monthEndClarificationRepository.findById(clarificationId)
                 .orElseThrow(() -> new MonthEndClarificationNotFoundException(
                         "month-end clarification not found: " + clarificationId.value()

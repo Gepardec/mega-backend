@@ -99,7 +99,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
         givenEmployeeWithAbsences(vacationOnEveryWorkingDay());
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH)).thenReturn(openTasks);
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).hasValue(new AbsentEmployeeAutoCompletion(employeeId, MONTH));
         ArgumentCaptor<List<MonthEndTask>> tasksCaptor = ArgumentCaptor.forClass(List.class);
@@ -131,7 +131,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 .toList();
         givenEmployeeWithAbsences(partialAbsences);
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(monthEndTaskRepository, monthEndClarificationRepository);
@@ -142,7 +142,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
         givenEmployeeWithAbsences(vacationOnEveryWorkingDay());
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH)).thenReturn(List.of());
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).isEmpty();
         verify(monthEndTaskRepository, never()).saveAll(any());
@@ -155,7 +155,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 .map(day -> new Absence(day, AbsenceType.HOME_OFFICE, true))
                 .toList());
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(monthEndTaskRepository, monthEndClarificationRepository);
@@ -167,7 +167,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 .map(day -> new Absence(day, AbsenceType.VACATION, false))
                 .toList());
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(monthEndTaskRepository, monthEndClarificationRepository);
@@ -177,7 +177,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
     void complete_shouldReturnEmptyWithoutZepCall_whenEmployeeIsUnknown() {
         when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(zepAbsencePort, monthEndTaskRepository, monthEndClarificationRepository);
@@ -189,7 +189,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
                 new EmploymentPeriods(List.of()), Set.of(Role.SYSTEM));
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(withoutZepUsername));
 
-        Optional<AbsentEmployeeAutoCompletion> result = service.complete(employeeId, MONTH);
+        Optional<AbsentEmployeeAutoCompletion> result = service.execute(employeeId, MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(zepAbsencePort, monthEndTaskRepository, monthEndClarificationRepository);

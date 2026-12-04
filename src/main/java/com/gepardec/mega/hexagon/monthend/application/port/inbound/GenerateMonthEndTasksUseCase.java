@@ -6,5 +6,5 @@ import java.time.YearMonth;
 
 public interface GenerateMonthEndTasksUseCase {
 
-    MonthEndTaskGenerationResult generate(YearMonth month);
+    MonthEndTaskGenerationResult execute(YearMonth month);
 }

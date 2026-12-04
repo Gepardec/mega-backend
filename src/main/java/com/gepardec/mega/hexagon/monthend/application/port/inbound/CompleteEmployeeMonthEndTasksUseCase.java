@@ -8,5 +8,5 @@ import java.util.List;
 
 public interface CompleteEmployeeMonthEndTasksUseCase {
 
-    List<MonthEndTask> complete(YearMonth month, UserId actorId);
+    List<MonthEndTask> execute(YearMonth month, UserId actorId);
 }

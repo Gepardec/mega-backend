@@ -5,5 +5,5 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
 public interface DeleteMonthEndClarificationUseCase {
 
-    void delete(MonthEndClarificationId id, UserId actorId);
+    void execute(MonthEndClarificationId id, UserId actorId);
 }

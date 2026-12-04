@@ -37,7 +37,7 @@ public class SyncProjectLeadsService implements SyncProjectLeadsUseCase {
     }
 
     @Override
-    public ProjectLeadSyncResult sync() {
+    public ProjectLeadSyncResult execute() {
         SyncAccumulator syncAccumulator = syncProjects(projectRepository.findAll());
         persistProjects(syncAccumulator.projectsToSave());
 

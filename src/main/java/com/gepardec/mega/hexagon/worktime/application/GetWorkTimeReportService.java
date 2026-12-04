@@ -60,7 +60,7 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
     }
 
     @Override
-    public WorkTimeReport getWorkTime(UserId actorId, YearMonth month, Capacity capacity) {
+    public WorkTimeReport execute(UserId actorId, YearMonth month, Capacity capacity) {
         Optional<WorkTimeScope> scope = switch (capacity) {
             case EMPLOYEE -> Optional.of(employeeScope(actorId, month));
             case CONTROLLING -> controllingScope(actorId, month);

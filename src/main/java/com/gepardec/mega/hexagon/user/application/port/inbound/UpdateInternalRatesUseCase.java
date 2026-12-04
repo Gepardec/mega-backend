@@ -4,5 +4,5 @@ import java.util.List;
 
 public interface UpdateInternalRatesUseCase {
 
-    void update(List<InternalRateUpdateCommand> commands);
+    void execute(List<InternalRateUpdateCommand> commands);
 }

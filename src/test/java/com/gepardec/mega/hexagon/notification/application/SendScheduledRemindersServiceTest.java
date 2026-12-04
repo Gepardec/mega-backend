@@ -55,7 +55,7 @@ class SendScheduledRemindersServiceTest {
         when(userRepository.findByRole(Role.EMPLOYEE)).thenReturn(List.of(activeEmployee, inactiveEmployee));
         when(userRepository.findByRole(Role.PROJECT_LEAD)).thenReturn(List.of(projectLead));
 
-        service.send(today);
+        service.execute(today);
 
         verify(notificationMailPort).send(
                 ReminderType.EMPLOYEE_CHECK_PROJECTTIME,
@@ -82,7 +82,7 @@ class SendScheduledRemindersServiceTest {
         LocalDate today = LocalDate.of(2026, 3, 7);
         when(reminderSchedulePolicy.getRemindersForDate(today)).thenReturn(Set.of());
 
-        service.send(today);
+        service.execute(today);
 
         verifyNoInteractions(userRepository, notificationMailPort);
     }
@@ -93,7 +93,7 @@ class SendScheduledRemindersServiceTest {
         when(reminderSchedulePolicy.getRemindersForDate(today)).thenReturn(Set.of(ReminderType.OM_RELEASE));
         when(userRepository.findByRole(Role.OFFICE_MANAGEMENT)).thenReturn(List.of());
 
-        service.send(today);
+        service.execute(today);
 
         verify(userRepository).findByRole(Role.OFFICE_MANAGEMENT);
         verifyNoInteractions(notificationMailPort);

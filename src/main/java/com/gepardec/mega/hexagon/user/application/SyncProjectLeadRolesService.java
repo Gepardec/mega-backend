@@ -31,7 +31,7 @@ public class SyncProjectLeadRolesService implements SyncProjectLeadRolesUseCase 
     }
 
     @Override
-    public SyncProjectLeadRolesResult sync(Set<UserId> leadUserIds) {
+    public SyncProjectLeadRolesResult execute(Set<UserId> leadUserIds) {
         List<User> usersToUpdate = userRepository.findAll().stream()
                 .map(user -> userRolePolicyService.updateProjectLeadRoleIfNeeded(user, leadUserIds.contains(user.id())))
                 .flatMap(Optional::stream)

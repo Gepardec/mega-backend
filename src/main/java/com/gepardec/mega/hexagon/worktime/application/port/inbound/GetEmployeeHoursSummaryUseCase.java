@@ -7,5 +7,5 @@ import java.time.YearMonth;
 
 public interface GetEmployeeHoursSummaryUseCase {
 
-    HoursSummary getHoursSummary(UserId employeeId, YearMonth month);
+    HoursSummary execute(UserId employeeId, YearMonth month);
 }

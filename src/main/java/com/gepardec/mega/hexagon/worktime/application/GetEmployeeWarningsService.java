@@ -81,7 +81,7 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
     }
 
     @Override
-    public List<WorkTimeWarning> getWarnings(UserId employeeId, YearMonth month) {
+    public List<WorkTimeWarning> execute(UserId employeeId, YearMonth month) {
         User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         WorkTimeBookings bookings = bookingPort.fetchBookings(employee.zepUsername(), month);

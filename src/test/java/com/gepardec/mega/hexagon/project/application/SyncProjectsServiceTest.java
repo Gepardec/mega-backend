@@ -50,7 +50,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(42, "Alpha")));
         when(projectRepository.findAll()).thenReturn(List.of());
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects).hasSize(1);
@@ -70,7 +70,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(42, "New Name")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects).hasSize(1);
@@ -89,7 +89,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(7, "X Updated")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects.getFirst().id()).isEqualTo(existingId);
@@ -106,7 +106,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(5, "Y Updated")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects.getFirst().leads()).containsExactly(leadId);
@@ -119,7 +119,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(1, "A"), profile(2, "B"), profile(3, "C")));
         when(projectRepository.findAll()).thenReturn(List.of());
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects).hasSize(3);
@@ -132,7 +132,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of());
         when(projectRepository.findAll()).thenReturn(List.of());
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository, never()).saveAll(anyList());
     }
@@ -142,7 +142,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(1, "A"), profile(2, "B")));
         when(projectRepository.findAll()).thenReturn(List.of());
 
-        ProjectSyncResult result = service.sync();
+        ProjectSyncResult result = service.execute();
 
         assertThat(result.created()).isEqualTo(2);
         assertThat(result.updated()).isZero();
@@ -157,7 +157,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(1, "A Updated"), profile(2, "B Updated")));
         when(projectRepository.findAll()).thenReturn(List.of(existing1, existing2));
 
-        ProjectSyncResult result = service.sync();
+        ProjectSyncResult result = service.execute();
 
         assertThat(result.created()).isZero();
         assertThat(result.updated()).isEqualTo(2);
@@ -171,7 +171,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(1, "A Updated"), profile(2, "New")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        ProjectSyncResult result = service.sync();
+        ProjectSyncResult result = service.execute();
 
         assertThat(result.created()).isOne();
         assertThat(result.updated()).isOne();
@@ -194,7 +194,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(1, "A")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        ProjectSyncResult result = service.sync();
+        ProjectSyncResult result = service.execute();
 
         assertThat(result.created()).isZero();
         assertThat(result.updated()).isZero();
@@ -209,7 +209,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(profile(1, "A")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        ProjectSyncResult result = service.sync();
+        ProjectSyncResult result = service.execute();
 
         assertThat(result.updated()).isOne();
         verify(projectRepository).saveAll(argThat(projects -> {
@@ -227,7 +227,7 @@ class SyncProjectsServiceTest {
         when(zepProjectPort.fetchAll()).thenReturn(List.of(billableProfile(1, "A")));
         when(projectRepository.findAll()).thenReturn(List.of(existing));
 
-        ProjectSyncResult result = service.sync();
+        ProjectSyncResult result = service.execute();
 
         assertThat(result.updated()).isOne();
         verify(projectRepository).saveAll(argThat(projects -> {

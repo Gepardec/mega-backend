@@ -5,5 +5,5 @@ import com.gepardec.mega.hexagon.user.domain.model.Leaders;
 
 public interface GetOwnLeadersUseCase {
 
-    Leaders getLeaders(Email email);
+    Leaders execute(Email email);
 }

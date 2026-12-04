@@ -45,18 +45,16 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
     }
 
     @Override
-    public MonthEndClarification create(
+    public MonthEndClarification execute(
             YearMonth month,
             ProjectId projectId,
             UserId subjectEmployeeId,
             UserId actorId,
-            SourceSystem sourceSystem,
             String text
     ) {
         Objects.requireNonNull(month, "month must not be null");
         Objects.requireNonNull(projectId, "projectId must not be null");
         Objects.requireNonNull(actorId, "actorId must not be null");
-        Objects.requireNonNull(sourceSystem, "sourceSystem must not be null");
 
         MonthEndProjectContext projectContext = projectContextService.resolve(month, projectId);
 
@@ -68,7 +66,7 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
                 projectId,
                 subjectEmployeeId,
                 actorId,
-                sourceSystem,
+                SourceSystem.MEGA,
                 projectContext.eligibleProjectLeadIds(),
                 text,
                 clock.instant()

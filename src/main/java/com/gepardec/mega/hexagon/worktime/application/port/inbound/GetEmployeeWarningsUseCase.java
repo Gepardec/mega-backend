@@ -7,5 +7,5 @@ import java.time.YearMonth;
 import java.util.List;
 
 public interface GetEmployeeWarningsUseCase {
-    List<WorkTimeWarning> getWarnings(UserId employeeId, YearMonth month);
+    List<WorkTimeWarning> execute(UserId employeeId, YearMonth month);
 }

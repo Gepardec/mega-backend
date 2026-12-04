@@ -25,7 +25,7 @@ public class GetUserReferencesService implements GetUserReferencesUseCase {
     }
 
     @Override
-    public List<UserRef> getReferences(Set<UserId> userIds, YearMonth month) {
+    public List<UserRef> execute(Set<UserId> userIds, YearMonth month) {
         if (userIds.isEmpty()) {
             return List.of();
         }

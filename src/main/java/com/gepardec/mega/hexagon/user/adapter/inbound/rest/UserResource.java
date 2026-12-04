@@ -80,7 +80,7 @@ public class UserResource implements UserApi {
     @Override
     @MegaRolesAllowed(Role.OFFICE_MANAGEMENT)
     public Response getActiveUsers() {
-        List<ActiveUserDto> activeUsers = getActiveUsersUseCase.getActiveUsers().stream()
+        List<ActiveUserDto> activeUsers = getActiveUsersUseCase.execute().stream()
                 .map(userRestMapper::toDto)
                 .toList();
         return Response.ok(activeUsers).build();
@@ -96,14 +96,14 @@ public class UserResource implements UserApi {
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getOwnLeaders() {
-        Leaders leaders = getOwnLeadersUseCase.getLeaders(authenticatedActorContext.user().email());
+        Leaders leaders = getOwnLeadersUseCase.execute(authenticatedActorContext.user().email());
         return Response.ok(userRestMapper.toDto(leaders)).build();
     }
 
     @Override
     @MegaRolesAllowed(Role.OFFICE_MANAGEMENT)
     public Response getInternalRatesCsvTemplate() {
-        List<User> activeUsers = getActiveUsersUseCase.getActiveUsers().stream()
+        List<User> activeUsers = getActiveUsersUseCase.execute().stream()
                 .filter(user -> user.zepUsername() != null)
                 .sorted(Comparator.comparing(user -> user.zepUsername().value()))
                 .toList();
@@ -128,7 +128,7 @@ public class UserResource implements UserApi {
                 .toList();
 
         return Response.ok(
-                userRestMapper.toDto(updateReleaseDatesUseCase.update(commands))
+                userRestMapper.toDto(updateReleaseDatesUseCase.execute(commands))
         ).build();
     }
 
@@ -156,7 +156,7 @@ public class UserResource implements UserApi {
         }
 
         try {
-            updateInternalRatesUseCase.update(
+            updateInternalRatesUseCase.execute(
                     validationResult.parsedRows().stream()
                             .map(ParsedRateRow::command)
                             .toList()

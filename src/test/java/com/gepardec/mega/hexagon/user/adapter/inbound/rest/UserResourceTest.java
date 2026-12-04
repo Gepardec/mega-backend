@@ -174,7 +174,7 @@ class UserResourceTest {
         allowRoles(Role.EMPLOYEE);
         User user = currentUser("worker", null, 4242);
         when(authenticatedActorContext.user()).thenReturn(user);
-        when(getOwnLeadersUseCase.getLeaders(user.email())).thenReturn(new Leaders("Project Lead", "Guild Lead"));
+        when(getOwnLeadersUseCase.execute(user.email())).thenReturn(new Leaders("Project Lead", "Guild Lead"));
 
         LeadersDto response = given()
                 .accept(ContentType.JSON)
@@ -193,7 +193,7 @@ class UserResourceTest {
         allowRoles(Role.EMPLOYEE);
         User user = currentUser("worker", null, 4242);
         when(authenticatedActorContext.user()).thenReturn(user);
-        when(getOwnLeadersUseCase.getLeaders(user.email())).thenReturn(new Leaders("Project Lead", null));
+        when(getOwnLeadersUseCase.execute(user.email())).thenReturn(new Leaders("Project Lead", null));
 
         given()
                 .accept(ContentType.JSON)
@@ -210,7 +210,7 @@ class UserResourceTest {
         allowRoles(Role.EMPLOYEE);
         User user = currentUser("worker", null, null);
         when(authenticatedActorContext.user()).thenReturn(user);
-        when(getOwnLeadersUseCase.getLeaders(user.email())).thenReturn(Leaders.none());
+        when(getOwnLeadersUseCase.execute(user.email())).thenReturn(Leaders.none());
 
         given()
                 .accept(ContentType.JSON)
@@ -250,7 +250,7 @@ class UserResourceTest {
     void getActiveUsers_shouldReturnReleaseDateInPayloadForOfficeManagement() {
         allowRoles(Role.OFFICE_MANAGEMENT);
         User user = user("office", LocalDate.of(2026, 4, 30));
-        when(getActiveUsersUseCase.getActiveUsers()).thenReturn(List.of(user));
+        when(getActiveUsersUseCase.execute()).thenReturn(List.of(user));
 
         ActiveUserDto[] response = given()
                 .accept(ContentType.JSON)
@@ -293,7 +293,7 @@ class UserResourceTest {
                         new UpdateReleaseDateEntryDto().userId(secondUserId.value()).releaseDate(releaseDate)
                 ));
 
-        when(updateReleaseDatesUseCase.update(any()))
+        when(updateReleaseDatesUseCase.execute(any()))
                 .thenReturn(new UpdateReleaseDatesResult(List.of(secondUserId)));
 
         UpdateReleaseDatesResponseDto response = given()
@@ -307,7 +307,7 @@ class UserResourceTest {
                 .as(UpdateReleaseDatesResponseDto.class);
 
         assertThat(response.getFailedUserIds()).containsExactly(secondUserId.value());
-        verify(updateReleaseDatesUseCase).update(argThat(commands ->
+        verify(updateReleaseDatesUseCase).execute(argThat(commands ->
                 commands.equals(List.of(
                         new UpdateReleaseDateCommand(firstUserId, releaseDate),
                         new UpdateReleaseDateCommand(secondUserId, releaseDate)
@@ -318,7 +318,7 @@ class UserResourceTest {
     @Test
     void updateReleaseDates_shouldIgnoreUndeclaredFieldsInRequestBody() {
         allowRoles(Role.OFFICE_MANAGEMENT);
-        when(updateReleaseDatesUseCase.update(any()))
+        when(updateReleaseDatesUseCase.execute(any()))
                 .thenReturn(new UpdateReleaseDatesResult(List.of()));
 
         given()
@@ -361,7 +361,7 @@ class UserResourceTest {
                 .then()
                 .statusCode(200);
 
-        verify(updateInternalRatesUseCase).update(argThat(commands ->
+        verify(updateInternalRatesUseCase).execute(argThat(commands ->
                 commands.equals(List.of(
                         new InternalRateUpdateCommand(
                                 ZepUsername.of("beta"),
@@ -434,7 +434,7 @@ class UserResourceTest {
                 """;
 
         doThrow(new UnknownUsersException(Set.of(ZepUsername.of("missing"))))
-                .when(updateInternalRatesUseCase).update(anyList());
+                .when(updateInternalRatesUseCase).execute(anyList());
 
         InternalRateUploadErrorDto response = given()
                 .multiPart(buildCsvPart(csv))
@@ -467,7 +467,7 @@ class UserResourceTest {
 
         User zeta = user("zeta", LocalDate.of(2026, 4, 30));
         User alpha = user("alpha", LocalDate.of(2026, 4, 30));
-        when(getActiveUsersUseCase.getActiveUsers()).thenReturn(List.of(zeta, alpha));
+        when(getActiveUsersUseCase.execute()).thenReturn(List.of(zeta, alpha));
 
         String csv = given()
                 .accept("text/csv")

@@ -50,7 +50,7 @@ public class AutoUpdateReleaseDatesService implements AutoUpdateReleaseDatesUseC
     }
 
     @Override
-    public AutoUpdateReleaseDatesResult autoUpdate() {
+    public AutoUpdateReleaseDatesResult execute() {
         YearMonth payrollMonth = YearMonth.now(clock).minusMonths(1);
         LocalDate releaseDate = payrollMonth.atEndOfMonth();
         Set<UserId> completedTaskUsers = MonthEndTaskCompletion.employeesWithAllTasksDone(

@@ -2,5 +2,5 @@ package com.gepardec.mega.hexagon.project.application.port.inbound;
 
 public interface SyncProjectsUseCase {
 
-    ProjectSyncResult sync();
+    ProjectSyncResult execute();
 }

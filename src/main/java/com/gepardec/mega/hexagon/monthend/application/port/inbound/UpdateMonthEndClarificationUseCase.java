@@ -6,5 +6,5 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
 public interface UpdateMonthEndClarificationUseCase {
 
-    MonthEndClarification updateText(MonthEndClarificationId clarificationId, UserId actorId, String text);
+    MonthEndClarification execute(MonthEndClarificationId clarificationId, UserId actorId, String text);
 }

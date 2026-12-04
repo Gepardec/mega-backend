@@ -4,6 +4,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -17,8 +18,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.Mapper;
 
+import java.util.Set;
+
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
@@ -82,6 +86,19 @@ class HexagonalArchitectureTest {
                                     .equals(persistenceClass.getPackageName()))
                             .forEach(dependency -> events.add(
                                     SimpleConditionEvent.violated(dependency, dependency.getDescription())));
+                }
+            };
+
+    private static final ArchCondition<JavaClass> DECLARE_ONLY_EXECUTE_METHOD =
+            new ArchCondition<>("declare exactly one method, named execute") {
+                @Override
+                public void check(JavaClass port, ConditionEvents events) {
+                    Set<JavaMethod> methods = port.getMethods();
+                    if (methods.size() != 1 || !"execute".equals(methods.iterator().next().getName())) {
+                        events.add(SimpleConditionEvent.violated(port, String.format(
+                                "<%s> declares %s instead of a single execute method",
+                                port.getName(), methods.stream().map(JavaMethod::getName).sorted().toList())));
+                    }
                 }
             };
 
@@ -179,6 +196,26 @@ class HexagonalArchitectureTest {
                 .and().areNotInterfaces()
                 .should().beAssignableTo(Record.class)
                 .because("supporting types in inbound port packages should be immutable records")
+                .check(allClasses);
+    }
+
+    @Test
+    void inboundPortInterfacesMustDeclareOnlyExecute() {
+        classes()
+                .that().resideInAPackage("..hexagon..application..port..inbound..")
+                .and().areInterfaces()
+                .should(DECLARE_ONLY_EXECUTE_METHOD)
+                .because("a use case represents one intent; a second intent becomes its own use case")
+                .check(allClasses);
+    }
+
+    @Test
+    void useCaseImplementationsMustExposeOnlyExecute() {
+        methods()
+                .that().areDeclaredInClassesThat(IMPLEMENTS_USE_CASE_INTERFACE)
+                .and().arePublic()
+                .should().haveName("execute")
+                .because("a use case implementation exposes its single intent through execute")
                 .check(allClasses);
     }
 

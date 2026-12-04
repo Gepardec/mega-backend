@@ -37,7 +37,7 @@ public class MonthEndTaskGenerationScheduler {
         YearMonth month = YearMonth.from(today);
         Log.infof("Starting scheduled month-end task generation for %s", month);
 
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.generate(month);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(month);
         Log.infof("Scheduled month-end task generation finished for %s: created=%d skipped=%d",
                 result.month(), result.created(), result.skipped());
     }

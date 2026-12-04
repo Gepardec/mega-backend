@@ -38,7 +38,7 @@ public class GetEmployeeOfficeDaySummaryService implements GetEmployeeOfficeDayS
     }
 
     @Override
-    public OfficeDaySummary getOfficeDaySummary(UserId employeeId, YearMonth month) {
+    public OfficeDaySummary execute(UserId employeeId, YearMonth month) {
         User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
 
         return OfficeDaySummaryCalculator.calculate(

@@ -45,7 +45,7 @@ class ExpenseResourceTest {
     @Test
     void getReceiptSummary_shouldReturnSummaryForEmployee() {
         allowRoles(Role.EMPLOYEE);
-        when(getReceiptSummaryUseCase.getReceiptSummary(EMPLOYEE_ID, MONTH))
+        when(getReceiptSummaryUseCase.execute(EMPLOYEE_ID, MONTH))
                 .thenReturn(new ReceiptSummary(3, 2, 1, true, CreditCardStatus.NO_CARD));
 
         Map<String, Object> body = given()
@@ -68,7 +68,7 @@ class ExpenseResourceTest {
     @Test
     void getReceiptSummary_shouldReturnNullCreditCardFlagWhenUnknown() {
         allowRoles(Role.EMPLOYEE);
-        when(getReceiptSummaryUseCase.getReceiptSummary(EMPLOYEE_ID, MONTH))
+        when(getReceiptSummaryUseCase.execute(EMPLOYEE_ID, MONTH))
                 .thenReturn(new ReceiptSummary(1, 1, 0, false, CreditCardStatus.UNKNOWN));
 
         Map<String, Object> body = given()
@@ -113,7 +113,7 @@ class ExpenseResourceTest {
     void getReceiptSummary_shouldReturn404WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new ExpenseEmployeeNotFoundException("employee not found: " + EMPLOYEE_ID.value()))
-                .when(getReceiptSummaryUseCase).getReceiptSummary(EMPLOYEE_ID, MONTH);
+                .when(getReceiptSummaryUseCase).execute(EMPLOYEE_ID, MONTH);
 
         given().accept(ContentType.JSON).get("/expenses/receipt-summary/" + MONTH).then().statusCode(404);
     }

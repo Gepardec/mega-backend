@@ -43,7 +43,7 @@ public class ProjectResource implements ProjectApi {
     @Override
     public Response getProjectSettings() {
         List<ProjectSettingsDto> projects = projectRestMapper.toDtoList(
-                getProjectSettingsUseCase.getSettings()
+                getProjectSettingsUseCase.execute()
         );
 
         return Response.ok(projects).build();
@@ -54,7 +54,7 @@ public class ProjectResource implements ProjectApi {
             @PathParam("projectId") UUID projectId,
             LeistungsnachweisToggleRequestDto leistungsnachweisToggleRequestDto) {
 
-        Project updated = setLeistungsnachweisEnabledUseCase.setLeistungsnachweisEnabled(
+        Project updated = setLeistungsnachweisEnabledUseCase.execute(
                 ProjectId.of(projectId),
                 authenticatedActorContext.userId(),
                 leistungsnachweisToggleRequestDto.getEnabled()

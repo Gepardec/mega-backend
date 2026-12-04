@@ -5,5 +5,5 @@ import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
 public interface SetLeistungsnachweisEnabledUseCase {
-    Project setLeistungsnachweisEnabled(ProjectId projectId, UserId actorId, boolean enabled);
+    Project execute(ProjectId projectId, UserId actorId, boolean enabled);
 }

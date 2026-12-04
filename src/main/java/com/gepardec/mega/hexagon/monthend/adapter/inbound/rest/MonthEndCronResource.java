@@ -40,7 +40,7 @@ public class MonthEndCronResource implements CronApi {
 
     @Override
     public Response generateMonthEndTasks(YearMonth month) {
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.generate(month);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(month);
 
         return Response.ok(monthEndRestMapper.toDto(result)).build();
     }
@@ -48,7 +48,7 @@ public class MonthEndCronResource implements CronApi {
     @Override
     @RolesAllowed("mega-cron:mail")
     public Response importZepMails() {
-        createClarificationFromZepMailUseCase.create();
+        createClarificationFromZepMailUseCase.execute();
 
         return Response.noContent().build();
     }

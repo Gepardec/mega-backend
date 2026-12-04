@@ -1,7 +1,7 @@
 package com.gepardec.mega.hexagon.monthend.adapter.inbound;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeUseCase;
-import com.gepardec.mega.hexagon.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.hexagon.user.application.port.inbound.GetUsersActiveInMonthUseCase;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import io.quarkus.logging.Log;
 import io.quarkus.scheduler.Scheduled;
@@ -15,17 +15,17 @@ import java.time.YearMonth;
 public class AbsentEmployeeMonthEndScheduler {
 
     private final CompleteTasksForAbsentEmployeeUseCase completeTasksForAbsentEmployeeUseCase;
-    private final GetActiveUsersUseCase getActiveUsersUseCase;
+    private final GetUsersActiveInMonthUseCase getUsersActiveInMonthUseCase;
     private final Clock clock;
 
     @Inject
     public AbsentEmployeeMonthEndScheduler(
             CompleteTasksForAbsentEmployeeUseCase completeTasksForAbsentEmployeeUseCase,
-            GetActiveUsersUseCase getActiveUsersUseCase,
+            GetUsersActiveInMonthUseCase getUsersActiveInMonthUseCase,
             Clock clock
     ) {
         this.completeTasksForAbsentEmployeeUseCase = completeTasksForAbsentEmployeeUseCase;
-        this.getActiveUsersUseCase = getActiveUsersUseCase;
+        this.getUsersActiveInMonthUseCase = getUsersActiveInMonthUseCase;
         this.clock = clock;
     }
 
@@ -36,8 +36,8 @@ public class AbsentEmployeeMonthEndScheduler {
     void completeTasksForAbsentEmployees() {
         YearMonth month = YearMonth.now(clock);
         Log.infof("Starting absent-employee month-end auto-completion for %s", month);
-        for (User activeUser : getActiveUsersUseCase.getActiveUsers(month)) {
-            completeTasksForAbsentEmployeeUseCase.complete(activeUser.id(), month)
+        for (User activeUser : getUsersActiveInMonthUseCase.execute(month)) {
+            completeTasksForAbsentEmployeeUseCase.execute(activeUser.id(), month)
                     .ifPresent(result -> Log.infof(
                             "Auto-completed month-end tasks for absent employee %s in %s",
                             result.employeeId().value(),

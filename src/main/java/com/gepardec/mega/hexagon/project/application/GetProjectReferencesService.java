@@ -25,7 +25,7 @@ public class GetProjectReferencesService implements GetProjectReferencesUseCase 
     }
 
     @Override
-    public List<ProjectRef> getReferences(Set<ProjectId> projectIds, YearMonth month) {
+    public List<ProjectRef> execute(Set<ProjectId> projectIds, YearMonth month) {
         if (projectIds.isEmpty()) {
             return List.of();
         }

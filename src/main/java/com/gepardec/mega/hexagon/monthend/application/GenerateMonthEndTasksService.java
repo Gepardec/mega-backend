@@ -58,7 +58,7 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
     }
 
     @Override
-    public MonthEndTaskGenerationResult generate(YearMonth month) {
+    public MonthEndTaskGenerationResult execute(YearMonth month) {
         Objects.requireNonNull(month, "month must not be null");
         Log.infof("Generating month-end tasks for %s", month);
 

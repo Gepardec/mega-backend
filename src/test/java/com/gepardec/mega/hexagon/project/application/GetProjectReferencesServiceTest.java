@@ -39,14 +39,14 @@ class GetProjectReferencesServiceTest {
         Set<ProjectId> ids = Set.of(active.id(), ended.id());
         when(projectRepository.findAllByIds(ids)).thenReturn(List.of(active, ended));
 
-        List<ProjectRef> result = service.getReferences(ids, MONTH);
+        List<ProjectRef> result = service.execute(ids, MONTH);
 
         assertThat(result).containsExactly(active.toRef());
     }
 
     @Test
     void getReferences_shouldReturnEmptyWithoutLookup_whenNoIdsGiven() {
-        List<ProjectRef> result = service.getReferences(Set.of(), MONTH);
+        List<ProjectRef> result = service.execute(Set.of(), MONTH);
 
         assertThat(result).isEmpty();
         verifyNoInteractions(projectRepository);

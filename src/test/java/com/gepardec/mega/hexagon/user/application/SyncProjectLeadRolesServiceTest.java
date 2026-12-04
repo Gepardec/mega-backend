@@ -48,7 +48,7 @@ class SyncProjectLeadRolesServiceTest {
         UserId leadId = UserId.generate();
         when(userRepository.findAll()).thenReturn(List.of(user(leadId, "lead", Set.of(Role.EMPLOYEE))));
 
-        SyncProjectLeadRolesResult result = service.sync(Set.of(leadId));
+        SyncProjectLeadRolesResult result = service.execute(Set.of(leadId));
 
         verify(userRepository).saveAll(argThat(users -> {
             assertThat(users).singleElement()
@@ -64,7 +64,7 @@ class SyncProjectLeadRolesServiceTest {
         UserId formerLeadId = UserId.generate();
         when(userRepository.findAll()).thenReturn(List.of(user(formerLeadId, "former-lead", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD))));
 
-        SyncProjectLeadRolesResult result = service.sync(Set.of());
+        SyncProjectLeadRolesResult result = service.execute(Set.of());
 
         verify(userRepository).saveAll(argThat(users -> {
             assertThat(users).singleElement()
@@ -83,7 +83,7 @@ class SyncProjectLeadRolesServiceTest {
                 user(UserId.generate(), "employee", Set.of(Role.EMPLOYEE))
         ));
 
-        SyncProjectLeadRolesResult result = service.sync(Set.of(leadId));
+        SyncProjectLeadRolesResult result = service.execute(Set.of(leadId));
 
         verify(userRepository, never()).saveAll(anyList());
         assertThat(result.rolesAdded()).isZero();

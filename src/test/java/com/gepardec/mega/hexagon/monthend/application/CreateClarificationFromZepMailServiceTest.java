@@ -94,7 +94,7 @@ class CreateClarificationFromZepMailServiceTest {
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
                 .thenReturn(employeeContext(project, Set.of(creatorId)));
 
-        service.create();
+        service.execute();
 
         verify(persistZepClarificationService).persist(
                 month,
@@ -114,7 +114,7 @@ class CreateClarificationFromZepMailServiceTest {
         when(zepMailMessageParser.parse(RAW_MAIL)).thenReturn(new ZepMailParseResult(Optional.empty(), Optional.of(entry.zepIdErsteller())));
         when(userRepository.findByZepUsername(entry.zepIdErsteller())).thenReturn(Optional.of(creator));
 
-        service.create();
+        service.execute();
 
         verify(zepMailProcessingFailedEvent).fire(argThat(event ->
                 event.creatorUserId().equals(creatorId)
@@ -144,7 +144,7 @@ class CreateClarificationFromZepMailServiceTest {
                 .when(persistZepClarificationService)
                 .persist(month, employeeContext(project, Set.of(creatorId)), creatorId, entry.message());
 
-        service.create();
+        service.execute();
 
         verify(zepMailProcessingFailedEvent).fire(argThat(event ->
                 event.creatorUserId().equals(creatorId)
@@ -169,7 +169,7 @@ class CreateClarificationFromZepMailServiceTest {
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
                 .thenThrow(new IllegalArgumentException("month-end project context not found"));
 
-        service.create();
+        service.execute();
 
         verify(zepMailProcessingFailedEvent).fire(argThat(event ->
                 event.creatorUserId().equals(creatorId)
@@ -197,7 +197,7 @@ class CreateClarificationFromZepMailServiceTest {
         when(employeeContextService.resolve(month, projectId, subjectEmployeeId))
                 .thenReturn(employeeContext(project, Set.of(creatorId)));
 
-        service.create();
+        service.execute();
 
         verify(zepMailProcessingFailedEvent).fire(argThat(event ->
                 event.creatorUserId() == null

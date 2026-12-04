@@ -46,7 +46,7 @@ class CompleteMonthEndTaskServiceTest {
         MonthEndTask task = openLeadReviewTask();
         when(monthEndTaskRepository.findById(task.id())).thenReturn(Optional.of(task));
 
-        MonthEndTask result = service.complete(task.id(), leadA);
+        MonthEndTask result = service.execute(task.id(), leadA);
 
         assertThat(result.status()).isEqualTo(MonthEndTaskStatus.DONE);
         assertThat(result.completedBy()).isEqualTo(leadA);
@@ -58,7 +58,7 @@ class CompleteMonthEndTaskServiceTest {
         MonthEndTask completedTask = openLeadReviewTask().complete(leadA);
         when(monthEndTaskRepository.findById(completedTask.id())).thenReturn(Optional.of(completedTask));
 
-        MonthEndTask result = service.complete(completedTask.id(), leadB);
+        MonthEndTask result = service.execute(completedTask.id(), leadB);
 
         assertThat(result.completedBy()).isEqualTo(leadA);
         verify(monthEndTaskRepository, never()).save(completedTask);
@@ -69,7 +69,7 @@ class CompleteMonthEndTaskServiceTest {
         MonthEndTaskId taskId = MonthEndTaskId.generate();
         when(monthEndTaskRepository.findById(taskId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.complete(taskId, leadA))
+        assertThatThrownBy(() -> service.execute(taskId, leadA))
                 .isInstanceOf(MonthEndTaskNotFoundException.class)
                 .hasMessageContaining("not found");
     }

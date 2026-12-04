@@ -58,7 +58,7 @@ class GetMonthEndStatusOverviewServiceTest {
         when(monthEndTaskRepository.findTasks(month, scope)).thenReturn(List.of(task));
         when(monthEndClarificationRepository.findClarifications(month, scope)).thenReturn(List.of(clarification));
 
-        MonthEndStatusOverview overview = service.getOverview(actorId, month, Capacity.EMPLOYEE);
+        MonthEndStatusOverview overview = service.execute(actorId, month, Capacity.EMPLOYEE);
 
         assertThat(overview.actorId()).isEqualTo(actorId);
         assertThat(overview.month()).isEqualTo(month);
@@ -76,7 +76,7 @@ class GetMonthEndStatusOverviewServiceTest {
         when(monthEndTaskRepository.findTasks(month, scope)).thenReturn(List.of(task));
         when(monthEndClarificationRepository.findClarifications(month, scope)).thenReturn(List.of(clarification));
 
-        MonthEndStatusOverview overview = service.getOverview(actorId, month, Capacity.CONTROLLING);
+        MonthEndStatusOverview overview = service.execute(actorId, month, Capacity.CONTROLLING);
 
         assertThat(overview.tasks()).containsExactly(task);
         assertThat(overview.clarifications()).containsExactly(clarification);
@@ -90,7 +90,7 @@ class GetMonthEndStatusOverviewServiceTest {
         when(monthEndTaskRepository.findTasks(month, scope)).thenReturn(List.of());
         when(monthEndClarificationRepository.findClarifications(month, scope)).thenReturn(List.of());
 
-        MonthEndStatusOverview overview = service.getOverview(actorId, month, Capacity.EMPLOYEE);
+        MonthEndStatusOverview overview = service.execute(actorId, month, Capacity.EMPLOYEE);
 
         assertThat(overview.tasks()).isEmpty();
         assertThat(overview.clarifications()).isEmpty();

@@ -58,7 +58,7 @@ public class CreateClarificationFromZepMailService implements CreateClarificatio
     }
 
     @Override
-    public void create() {
+    public void execute() {
         List<ZepRawMail> unreadMessages = zepMailboxPort.fetchUnreadMessages();
         Log.infof("Processing %d unread ZEP mail(s)", unreadMessages.size());
 

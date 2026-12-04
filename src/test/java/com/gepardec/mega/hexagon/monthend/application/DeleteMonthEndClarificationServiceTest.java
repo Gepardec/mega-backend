@@ -52,7 +52,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarification clarification = openEmployeeClarification();
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        service.delete(clarification.id(), creatorId);
+        service.execute(clarification.id(), creatorId);
 
         verify(clarificationRepository).delete(clarification.id());
         verify(clarificationDeletedEvent).fire(argThat(event ->
@@ -68,7 +68,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarification clarification = openEmployeeClarification();
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.delete(clarification.id(), leadId);
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(clarification.id(), leadId);
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class)
@@ -83,7 +83,7 @@ class DeleteMonthEndClarificationServiceTest {
                 .resolve(leadId, "Resolved", createdAt.plusSeconds(60));
         when(clarificationRepository.findById(done.id())).thenReturn(Optional.of(done));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.delete(done.id(), creatorId);
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(done.id(), creatorId);
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOf(MonthEndClarificationClosedException.class)
@@ -97,7 +97,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarificationId id = MonthEndClarificationId.generate();
         when(clarificationRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.delete(id, creatorId))
+        assertThatThrownBy(() -> service.execute(id, creatorId))
                 .isInstanceOf(MonthEndClarificationNotFoundException.class)
                 .hasMessageContaining("not found");
     }

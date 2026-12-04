@@ -36,13 +36,13 @@ class MonthEndTaskGenerationSchedulerTest {
         try (MockedStatic<OfficeCalendarUtil> officeCalendarUtilMock = Mockito.mockStatic(OfficeCalendarUtil.class)) {
             officeCalendarUtilMock.when(() -> OfficeCalendarUtil.isLastWorkingDayOfMonth(any(LocalDate.class)))
                     .thenReturn(true);
-            when(generateMonthEndTasksUseCase.generate(any()))
+            when(generateMonthEndTasksUseCase.execute(any()))
                     .thenReturn(new MonthEndTaskGenerationResult(YearMonth.now(), 0, 0));
 
             scheduler.generateMonthEndTasks();
 
             ArgumentCaptor<YearMonth> monthCaptor = ArgumentCaptor.forClass(YearMonth.class);
-            verify(generateMonthEndTasksUseCase).generate(monthCaptor.capture());
+            verify(generateMonthEndTasksUseCase).execute(monthCaptor.capture());
             assertThat(monthCaptor.getValue()).isEqualTo(YearMonth.now());
         }
     }

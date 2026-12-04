@@ -7,5 +7,5 @@ import java.time.YearMonth;
 
 public interface GetPayrollMonthUseCase {
 
-    YearMonth getPayrollMonth(UserId actorId, Capacity capacity);
+    YearMonth execute(UserId actorId, Capacity capacity);
 }

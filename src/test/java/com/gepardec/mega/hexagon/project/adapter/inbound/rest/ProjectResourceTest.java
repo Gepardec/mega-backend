@@ -64,7 +64,7 @@ class ProjectResourceTest {
     void getProjectSettings_shouldReturnMappedProjects_whenUserIsCoordinator() {
         allowRoles(Role.PROJECT_COORDINATOR);
         Project project = new Project(PROJECT_ID, 123, "X", LocalDate.now(), null, true, true, Set.of(LEAD_ID));
-        when(getProjectSettingsUseCase.getSettings()).thenReturn(List.of(project));
+        when(getProjectSettingsUseCase.execute()).thenReturn(List.of(project));
 
         given()
                 .accept(ContentType.JSON)
@@ -80,7 +80,7 @@ class ProjectResourceTest {
     @Test
     void getProjectSettings_shouldReturnEmptyList_whenNoProjectQualifies() {
         allowRoles(Role.PROJECT_COORDINATOR);
-        when(getProjectSettingsUseCase.getSettings()).thenReturn(List.of());
+        when(getProjectSettingsUseCase.execute()).thenReturn(List.of());
 
         given()
                 .accept(ContentType.JSON)
@@ -134,7 +134,7 @@ class ProjectResourceTest {
     void setLeistungsnachweisEnabled_shouldToggleProject() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
-        when(setLeistungsnachweisEnabledUseCase.setLeistungsnachweisEnabled(PROJECT_ID, LEAD_ID, false))
+        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, LEAD_ID, false))
                 .thenReturn(project(true, false));
 
         given()
@@ -149,14 +149,14 @@ class ProjectResourceTest {
                 .body("project.zepUrl", notNullValue())
                 .body("leistungsnachweisEnabled", is(false));
 
-        verify(setLeistungsnachweisEnabledUseCase).setLeistungsnachweisEnabled(PROJECT_ID, LEAD_ID, false);
+        verify(setLeistungsnachweisEnabledUseCase).execute(PROJECT_ID, LEAD_ID, false);
     }
 
     @Test
     void setLeistungsnachweisEnabled_shouldReturnUpdatedSettings_whenEnabling() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(true);
-        when(setLeistungsnachweisEnabledUseCase.setLeistungsnachweisEnabled(PROJECT_ID, LEAD_ID, true))
+        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, LEAD_ID, true))
                 .thenReturn(project(true, true));
 
         given()
@@ -174,7 +174,7 @@ class ProjectResourceTest {
     void setLeistungsnachweisEnabled_shouldReturnDisabledSettings_whenProjectIsNonBillable() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
-        when(setLeistungsnachweisEnabledUseCase.setLeistungsnachweisEnabled(PROJECT_ID, LEAD_ID, false))
+        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, LEAD_ID, false))
                 .thenReturn(project(false, false));
 
         given()
@@ -193,7 +193,7 @@ class ProjectResourceTest {
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
         doThrow(new ProjectNotFoundException("Project not found"))
                 .when(setLeistungsnachweisEnabledUseCase)
-                .setLeistungsnachweisEnabled(PROJECT_ID, LEAD_ID, false);
+                .execute(PROJECT_ID, LEAD_ID, false);
 
         given()
                 .accept(ContentType.JSON)
@@ -240,7 +240,7 @@ class ProjectResourceTest {
         var request = new LeistungsnachweisToggleRequestDto().enabled(true);
         doThrow(new LeistungsnachweisNotApplicableException("not applicable"))
                 .when(setLeistungsnachweisEnabledUseCase)
-                .setLeistungsnachweisEnabled(PROJECT_ID, LEAD_ID, true);
+                .execute(PROJECT_ID, LEAD_ID, true);
 
         given()
                 .accept(ContentType.JSON)

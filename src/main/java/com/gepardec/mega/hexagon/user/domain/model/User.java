@@ -9,6 +9,7 @@ import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
@@ -46,6 +47,10 @@ public record User(
             Objects.requireNonNull(email, "email must not be null");
             Objects.requireNonNull(zepUsername, "zepUsername must not be null");
         }
+    }
+
+    public static Comparator<User> byDisplayNameThenId() {
+        return Comparator.comparing((User user) -> user.name().displayName()).thenComparing(user -> user.id().value());
     }
 
     public static User create(UserId id, ZepEmployeeSyncData syncData, Set<Role> roles) {

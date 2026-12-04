@@ -22,7 +22,7 @@ public class GetUserService implements GetUserUseCase {
     }
 
     @Override
-    public Optional<User> findById(UserId userId) {
+    public Optional<User> execute(UserId userId) {
         return userRepository.findById(userId);
     }
 }

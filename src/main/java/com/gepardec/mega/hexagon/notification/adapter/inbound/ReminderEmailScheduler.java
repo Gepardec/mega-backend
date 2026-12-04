@@ -25,7 +25,7 @@ public class ReminderEmailScheduler {
     void sendReminder() {
         LocalDate today = LocalDate.now();
         Log.infof("Starting scheduled reminder dispatch for %s", today);
-        sendScheduledRemindersUseCase.send(today);
+        sendScheduledRemindersUseCase.execute(today);
         Log.infof("Finished scheduled reminder dispatch for %s", today);
     }
 }

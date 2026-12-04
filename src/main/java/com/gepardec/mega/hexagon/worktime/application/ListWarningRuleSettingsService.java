@@ -21,7 +21,7 @@ public class ListWarningRuleSettingsService implements ListWarningRuleSettingsUs
     }
 
     @Override
-    public List<WarningRuleSetting> list() {
+    public List<WarningRuleSetting> execute() {
         return settingsPort.findAll().stream()
                 .sorted(Comparator.comparing(WarningRuleSetting::rule))
                 .toList();

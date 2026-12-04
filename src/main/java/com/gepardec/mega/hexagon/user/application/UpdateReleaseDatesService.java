@@ -46,7 +46,7 @@ public class UpdateReleaseDatesService implements UpdateReleaseDatesUseCase {
     }
 
     @Override
-    public UpdateReleaseDatesResult update(List<UpdateReleaseDateCommand> commands) {
+    public UpdateReleaseDatesResult execute(List<UpdateReleaseDateCommand> commands) {
         if (commands == null || commands.isEmpty()) {
             return new UpdateReleaseDatesResult(List.of());
         }

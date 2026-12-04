@@ -6,5 +6,5 @@ import java.time.YearMonth;
 
 public interface PrematureMonthEndPreparationUseCase {
 
-    void prepare(YearMonth month, UserId actorId, String clarificationText);
+    void execute(YearMonth month, UserId actorId, String clarificationText);
 }

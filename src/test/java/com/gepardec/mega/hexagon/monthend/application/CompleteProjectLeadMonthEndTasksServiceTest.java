@@ -56,7 +56,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenProjectTasksOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW))
                 .thenReturn(List.of(task1, task2, task3));
 
-        List<MonthEndTask> completedTasks = service.complete(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
+        List<MonthEndTask> completedTasks = service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -79,7 +79,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenProjectTasksOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW))
                 .thenReturn(List.of(task));
 
-        List<MonthEndTask> completedTasks = service.complete(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
+        List<MonthEndTask> completedTasks = service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -96,7 +96,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenProjectTasksOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW))
                 .thenReturn(List.of(task1, task2));
 
-        List<MonthEndTask> completedTasks = service.complete(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
+        List<MonthEndTask> completedTasks = service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
 
         assertThat(completedTasks).isEmpty();
         verify(monthEndTaskRepository).saveAll(List.of());
@@ -108,7 +108,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenProjectTasksOfType(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS))
                 .thenReturn(List.of());
 
-        List<MonthEndTask> completedTasks = service.complete(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, leadA);
+        List<MonthEndTask> completedTasks = service.execute(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, leadA);
 
         assertThat(completedTasks).isEmpty();
         verify(monthEndTaskRepository).saveAll(List.of());
@@ -123,7 +123,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenProjectTasksOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW))
                 .thenReturn(List.of(eligibleTask, notEligibleTask));
 
-        List<MonthEndTask> completedTasks = service.complete(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
+        List<MonthEndTask> completedTasks = service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA);
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -136,7 +136,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
     void complete_shouldRejectActor_whenActorDoesNotLeadProject() {
         when(monthEndTaskRepository.existsEligibleTaskOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadB)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.complete(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadB))
+        assertThatThrownBy(() -> service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadB))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class)
                 .hasMessageContaining("actor not authorized: ");
 
@@ -149,7 +149,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         ProjectId unknownProjectId = ProjectId.generate();
         when(monthEndTaskRepository.existsEligibleTaskOfType(month, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.complete(month, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA))
+        assertThatThrownBy(() -> service.execute(month, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class);
 
         verify(monthEndTaskRepository, never()).findOpenProjectTasksOfType(any(), any(), any());
@@ -167,7 +167,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenProjectTasksOfType(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS))
                 .thenReturn(List.of(task));
 
-        List<MonthEndTask> completedTasks = service.complete(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, coordinator);
+        List<MonthEndTask> completedTasks = service.execute(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, coordinator);
 
         assertThat(completedTasks).extracting(MonthEndTask::id).containsExactly(task.id());
         assertThat(completedTasks).extracting(MonthEndTask::completedBy).containsOnly(coordinator);
@@ -178,7 +178,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.existsEligibleTaskOfType(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, leadA))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> service.complete(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, leadA))
+        assertThatThrownBy(() -> service.execute(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, leadA))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class);
 
         verify(monthEndTaskRepository, never()).saveAll(any());
@@ -190,7 +190,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.existsEligibleTaskOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, coordinator))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> service.complete(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, coordinator))
+        assertThatThrownBy(() -> service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, coordinator))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class);
 
         verify(monthEndTaskRepository, never()).findOpenProjectTasksOfType(any(), any(), any());
@@ -199,7 +199,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
     @ParameterizedTest
     @EnumSource(value = MonthEndTaskType.class, names = {"EMPLOYEE_TIME_CHECK", "ABRECHNUNG"})
     void complete_shouldRejectType_whenTypeIsNotProjectLeadBulkCompletable(MonthEndTaskType type) {
-        assertThatThrownBy(() -> service.complete(month, projectId, type, leadA))
+        assertThatThrownBy(() -> service.execute(month, projectId, type, leadA))
                 .isInstanceOf(MonthEndValidationException.class)
                 .hasMessageContaining(type.name());
 

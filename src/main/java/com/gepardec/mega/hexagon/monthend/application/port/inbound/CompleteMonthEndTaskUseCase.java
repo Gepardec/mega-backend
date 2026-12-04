@@ -6,5 +6,5 @@ import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
 public interface CompleteMonthEndTaskUseCase {
 
-    MonthEndTask complete(MonthEndTaskId taskId, UserId actorId);
+    MonthEndTask execute(MonthEndTaskId taskId, UserId actorId);
 }

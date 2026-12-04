@@ -99,7 +99,7 @@ class PrematureMonthEndPreparationServiceTest {
         when(monthEndTaskRepository.existsForSubjectEmployee(month, nonBillableProject.id(), employeeId)).thenReturn(false);
         when(monthEndTaskRepository.existsForSubjectEmployee(month, alreadyPreparedProject.id(), employeeId)).thenReturn(true);
 
-        service.prepare(month, employeeId, "Vacation.");
+        service.execute(month, employeeId, "Vacation.");
 
         ArgumentCaptor<MonthEndTask> taskCaptor = ArgumentCaptor.forClass(MonthEndTask.class);
         verify(monthEndTaskRepository, times(2)).save(taskCaptor.capture());
@@ -138,7 +138,7 @@ class PrematureMonthEndPreparationServiceTest {
     void prepare_shouldThrow_whenActorIsNotActiveInMonth() {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(activeUser(leadAId, "lead-a")));
 
-        assertThatThrownBy(() -> service.prepare(month, employeeId, "Vacation."))
+        assertThatThrownBy(() -> service.execute(month, employeeId, "Vacation."))
                 .isInstanceOf(MonthEndEmployeeContextNotFoundException.class)
                 .hasMessageContaining(employeeId.value().toString());
 

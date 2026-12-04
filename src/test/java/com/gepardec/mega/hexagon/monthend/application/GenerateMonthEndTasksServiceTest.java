@@ -75,7 +75,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(zepProjectPort.fetchMemberUsernames(77, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.month()).isEqualTo(month);
         assertThat(result.created()).isEqualTo(4);
@@ -142,7 +142,7 @@ class GenerateMonthEndTasksServiceTest {
                         project.id(), null, Set.of(lead.id()))
         ));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isZero();
         assertThat(result.skipped()).isEqualTo(4);
@@ -159,7 +159,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, coordinator()));
         when(zepProjectPort.fetchMemberUsernames(99, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isOne();
         assertThat(result.skipped()).isZero();
@@ -186,7 +186,7 @@ class GenerateMonthEndTasksServiceTest {
         when(zepProjectPort.fetchMemberUsernames(100, month))
                 .thenReturn(Set.of(ZepUsername.of("employee-a"), ZepUsername.of("employee-b")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isEqualTo(7);
         assertThat(result.skipped()).isZero();
@@ -231,7 +231,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(zepProjectPort.fetchMemberUsernames(101, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isEqualTo(2);
         assertThat(result.skipped()).isZero();
@@ -275,7 +275,7 @@ class GenerateMonthEndTasksServiceTest {
         when(zepProjectPort.fetchMemberUsernames(91, month))
                 .thenReturn(Set.of(ZepUsername.of("employee"), ZepUsername.of("newcomer")));
 
-        service.generate(month);
+        service.execute(month);
 
         // the newcomer gets the ungated task types, but no LEISTUNGSNACHWEIS while the flag is off
         verify(monthEndTaskRepository).saveAll(argThat(tasks -> tasks.stream()
@@ -300,7 +300,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, coordinator()));
         when(zepProjectPort.fetchMemberUsernames(104, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isOne();
         verify(monthEndTaskRepository).saveAll(argThat(tasks -> tasks.size() == 1
@@ -318,7 +318,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead));
         when(zepProjectPort.fetchMemberUsernames(102, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isEqualTo(3);
         verify(monthEndTaskRepository).saveAll(argThat(tasks -> tasks.stream()
@@ -348,7 +348,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(employee, lead, coordinator()));
         when(zepProjectPort.fetchMemberUsernames(103, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isOne();
         assertThat(result.skipped()).isEqualTo(3);
@@ -367,7 +367,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
         when(zepProjectPort.fetchMemberUsernames(104, month)).thenReturn(Set.of());
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isZero();
         verify(monthEndTaskRepository).saveAll(argThat(List::isEmpty));
@@ -383,7 +383,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
         when(zepProjectPort.fetchMemberUsernames(105, month)).thenReturn(Set.of(ZepUsername.of("former-employee")));
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isOne();
         verify(monthEndTaskRepository).saveAll(argThat(tasks -> {
@@ -407,7 +407,7 @@ class GenerateMonthEndTasksServiceTest {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(lead));
         when(zepProjectPort.fetchMemberUsernames(106, month)).thenReturn(Set.of());
 
-        MonthEndTaskGenerationResult result = service.generate(month);
+        MonthEndTaskGenerationResult result = service.execute(month);
 
         assertThat(result.created()).isZero();
         verify(monthEndTaskRepository).saveAll(argThat(List::isEmpty));

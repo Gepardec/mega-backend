@@ -40,7 +40,7 @@ public class ZepMailboxWatchScheduler {
 
     private void watchSafely() {
         try {
-            watchZepMailboxUseCase.watch();
+            watchZepMailboxUseCase.execute();
         } catch (RuntimeException e) {
             Log.error("Watching the ZEP mailbox failed", e);
         }

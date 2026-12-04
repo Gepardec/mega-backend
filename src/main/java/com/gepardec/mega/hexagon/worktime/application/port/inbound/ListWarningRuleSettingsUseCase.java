@@ -5,5 +5,5 @@ import com.gepardec.mega.hexagon.worktime.domain.model.WarningRuleSetting;
 import java.util.List;
 
 public interface ListWarningRuleSettingsUseCase {
-    List<WarningRuleSetting> list();
+    List<WarningRuleSetting> execute();
 }

@@ -35,7 +35,7 @@ public class UpdateMonthEndClarificationService implements UpdateMonthEndClarifi
     }
 
     @Override
-    public MonthEndClarification updateText(MonthEndClarificationId clarificationId, UserId actorId, String text) {
+    public MonthEndClarification execute(MonthEndClarificationId clarificationId, UserId actorId, String text) {
         MonthEndClarification clarification = monthEndClarificationRepository.findById(clarificationId)
                 .orElseThrow(() -> new MonthEndClarificationNotFoundException(
                         "month-end clarification not found: " + clarificationId.value()

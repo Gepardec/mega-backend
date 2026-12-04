@@ -25,7 +25,7 @@ public class CompleteEmployeeMonthEndTasksService implements CompleteEmployeeMon
     }
 
     @Override
-    public List<MonthEndTask> complete(YearMonth month, UserId actorId) {
+    public List<MonthEndTask> execute(YearMonth month, UserId actorId) {
         List<MonthEndTask> completedTasks = monthEndTaskRepository.findOpenSubjectTasks(actorId, month)
                 .stream()
                 .filter(task -> task.type() == MonthEndTaskType.EMPLOYEE_TIME_CHECK)

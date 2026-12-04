@@ -61,7 +61,7 @@ class SyncProjectLeadsServiceTest {
         when(zepProjectPort.fetchLeadUsernames(1)).thenReturn(List.of("jdoe"));
         when(userRepository.findByZepUsername(ZepUsername.of("jdoe"))).thenReturn(Optional.of(userWithId(leadId)));
 
-        ProjectLeadSyncResult result = service.sync();
+        ProjectLeadSyncResult result = service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects.getFirst().leads()).containsExactly(leadId);
@@ -78,7 +78,7 @@ class SyncProjectLeadsServiceTest {
         when(zepProjectPort.fetchLeadUsernames(2)).thenReturn(List.of("unknown"));
         when(userRepository.findByZepUsername(ZepUsername.of("unknown"))).thenReturn(Optional.empty());
 
-        ProjectLeadSyncResult result = service.sync();
+        ProjectLeadSyncResult result = service.execute();
 
         verify(projectRepository, never()).saveAll(anyList());
         assertThat(result.resolved()).isZero();
@@ -96,7 +96,7 @@ class SyncProjectLeadsServiceTest {
         when(zepProjectPort.fetchLeadUsernames(3)).thenReturn(List.of("newguy"));
         when(userRepository.findByZepUsername(ZepUsername.of("newguy"))).thenReturn(Optional.of(userWithId(newLead)));
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects.getFirst().leads()).containsExactly(newLead);
@@ -114,7 +114,7 @@ class SyncProjectLeadsServiceTest {
         when(zepProjectPort.fetchLeadUsernames(6)).thenReturn(List.of("stable"));
         when(userRepository.findByZepUsername(ZepUsername.of("stable"))).thenReturn(Optional.of(userWithId(leadId)));
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository, never()).saveAll(anyList());
     }
@@ -129,7 +129,7 @@ class SyncProjectLeadsServiceTest {
         when(userRepository.findByZepUsername(ZepUsername.of("unknown"))).thenReturn(Optional.empty());
         when(userRepository.findByZepUsername(ZepUsername.of("known"))).thenReturn(Optional.of(userWithId(knownId)));
 
-        service.sync();
+        service.execute();
 
         verify(projectRepository).saveAll(argThat(projects -> {
             assertThat(projects.getFirst().leads()).containsExactly(knownId);
@@ -148,7 +148,7 @@ class SyncProjectLeadsServiceTest {
         when(userRepository.findByZepUsername(ZepUsername.of("unknown1"))).thenReturn(Optional.empty());
         when(userRepository.findByZepUsername(ZepUsername.of("unknown2"))).thenReturn(Optional.empty());
 
-        ProjectLeadSyncResult result = service.sync();
+        ProjectLeadSyncResult result = service.execute();
 
         assertThat(result.resolved()).isOne();
         assertThat(result.skipped()).isEqualTo(2);
@@ -167,7 +167,7 @@ class SyncProjectLeadsServiceTest {
         when(userRepository.findByZepUsername(ZepUsername.of("lead-a"))).thenReturn(Optional.of(userWithId(firstLeadId)));
         when(userRepository.findByZepUsername(ZepUsername.of("lead-b"))).thenReturn(Optional.of(userWithId(secondLeadId)));
 
-        ProjectLeadSyncResult result = service.sync();
+        ProjectLeadSyncResult result = service.execute();
 
         assertThat(result.leadUserIds()).containsExactlyInAnyOrder(firstLeadId, secondLeadId);
     }

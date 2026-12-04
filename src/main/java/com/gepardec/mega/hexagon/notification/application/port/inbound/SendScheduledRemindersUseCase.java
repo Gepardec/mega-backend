@@ -4,5 +4,5 @@ import java.time.LocalDate;
 
 public interface SendScheduledRemindersUseCase {
 
-    void send(LocalDate date);
+    void execute(LocalDate date);
 }

@@ -6,5 +6,5 @@ import java.util.Set;
 
 public interface SyncProjectLeadRolesUseCase {
 
-    SyncProjectLeadRolesResult sync(Set<UserId> leadUserIds);
+    SyncProjectLeadRolesResult execute(Set<UserId> leadUserIds);
 }

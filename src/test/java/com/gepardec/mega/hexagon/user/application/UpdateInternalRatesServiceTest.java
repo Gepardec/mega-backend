@@ -59,7 +59,7 @@ class UpdateInternalRatesServiceTest {
         when(zepEmployeePort.updateHourlyRate(second.zepUsername(), second.hourlyRate(), second.effectiveFrom()))
                 .thenReturn(Uni.createFrom().voidItem());
 
-        service.update(List.of(first, second));
+        service.execute(List.of(first, second));
 
         verify(zepEmployeePort).updateHourlyRate(first.zepUsername(), first.hourlyRate(), first.effectiveFrom());
         verify(zepEmployeePort).updateHourlyRate(second.zepUsername(), second.hourlyRate(), second.effectiveFrom());
@@ -77,7 +77,7 @@ class UpdateInternalRatesServiceTest {
                 unknownSecond.zepUsername()
         ))).thenReturn(List.of(user("known")));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.update(List.of(known, unknownFirst, unknownSecond));
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(List.of(known, unknownFirst, unknownSecond));
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOf(UnknownUsersException.class)

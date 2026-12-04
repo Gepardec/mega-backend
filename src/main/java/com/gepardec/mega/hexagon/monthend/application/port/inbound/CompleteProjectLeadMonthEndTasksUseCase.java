@@ -10,5 +10,5 @@ import java.util.List;
 
 public interface CompleteProjectLeadMonthEndTasksUseCase {
 
-    List<MonthEndTask> complete(YearMonth month, ProjectId projectId, MonthEndTaskType type, UserId actorId);
+    List<MonthEndTask> execute(YearMonth month, ProjectId projectId, MonthEndTaskType type, UserId actorId);
 }

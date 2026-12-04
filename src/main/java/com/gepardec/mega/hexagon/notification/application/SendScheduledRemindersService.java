@@ -40,7 +40,7 @@ public class SendScheduledRemindersService implements SendScheduledRemindersUseC
     }
 
     @Override
-    public void send(LocalDate date) {
+    public void execute(LocalDate date) {
         Objects.requireNonNull(date, "date must not be null");
 
         Set<ReminderType> dueReminders = reminderSchedulePolicy.getRemindersForDate(date);

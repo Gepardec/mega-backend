@@ -112,7 +112,7 @@ public class MonthEndResource implements MonthEndApi {
         Capacity domainCapacity = sharedRefRestMapper.toDomain(capacity);
         authenticatedActorContext.requireCapacity(domainCapacity);
 
-        YearMonth payrollMonth = getPayrollMonthUseCase.getPayrollMonth(authenticatedActorContext.userId(), domainCapacity);
+        YearMonth payrollMonth = getPayrollMonthUseCase.execute(authenticatedActorContext.userId(), domainCapacity);
 
         return Response.ok(payrollMonth).build();
     }
@@ -125,7 +125,7 @@ public class MonthEndResource implements MonthEndApi {
 
         UserId actorId = authenticatedActorContext.userId();
 
-        MonthEndStatusOverview overview = getMonthEndStatusOverviewUseCase.getOverview(actorId, month, domainCapacity);
+        MonthEndStatusOverview overview = getMonthEndStatusOverviewUseCase.execute(actorId, month, domainCapacity);
 
         return Response.ok(toOverviewResponse(overview, actorId, domainCapacity)).build();
     }
@@ -138,7 +138,7 @@ public class MonthEndResource implements MonthEndApi {
                 ? UserId.of(request.getSubjectEmployeeId())
                 : null;
 
-        MonthEndClarification clarification = createMonthEndClarificationUseCase.create(
+        MonthEndClarification clarification = createMonthEndClarificationUseCase.execute(
                 request.getMonth(),
                 ProjectId.of(request.getProjectId()),
                 subjectEmployeeId,
@@ -157,7 +157,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response generateMonthEndPrematurely(GenerateMonthEndPrematurelyRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
 
-        prematureMonthEndPreparationUseCase.prepare(
+        prematureMonthEndPreparationUseCase.execute(
                 request.getMonth(),
                 actorId,
                 request.getClarificationText()
@@ -171,7 +171,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response completeMonthEndTask(UUID taskId) {
         UserId actorId = authenticatedActorContext.userId();
 
-        MonthEndTask task = completeMonthEndTaskUseCase.complete(
+        MonthEndTask task = completeMonthEndTaskUseCase.execute(
                 MonthEndTaskId.of(taskId),
                 actorId
         );
@@ -184,7 +184,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response completeProjectLeadMonthEndTasks(YearMonth month, UUID projectId, CompleteProjectLeadMonthEndTasksRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
 
-        List<MonthEndTask> tasks = completeProjectLeadMonthEndTasksUseCase.complete(
+        List<MonthEndTask> tasks = completeProjectLeadMonthEndTasksUseCase.execute(
                 month,
                 ProjectId.of(projectId),
                 monthEndRestMapper.toDomain(request.getType()),
@@ -199,7 +199,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response completeEmployeeMonthEndTasks(YearMonth month) {
         UserId actorId = authenticatedActorContext.userId();
 
-        List<MonthEndTask> tasks = completeEmployeeMonthEndTasksUseCase.complete(
+        List<MonthEndTask> tasks = completeEmployeeMonthEndTasksUseCase.execute(
                 month,
                 actorId
         );
@@ -212,7 +212,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response resolveMonthEndClarification(UUID clarificationId, ResolveClarificationRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
 
-        MonthEndClarification clarification = completeMonthEndClarificationUseCase.complete(
+        MonthEndClarification clarification = completeMonthEndClarificationUseCase.execute(
                 MonthEndClarificationId.of(clarificationId),
                 actorId,
                 request.getResolutionNote()
@@ -227,7 +227,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response deleteMonthEndClarification(UUID clarificationId) {
         UserId actorId = authenticatedActorContext.userId();
 
-        deleteMonthEndClarificationUseCase.delete(
+        deleteMonthEndClarificationUseCase.execute(
                 MonthEndClarificationId.of(clarificationId),
                 actorId
         );
@@ -240,7 +240,7 @@ public class MonthEndResource implements MonthEndApi {
     public Response updateMonthEndClarificationText(UUID clarificationId, UpdateClarificationTextRequestDto request) {
         UserId actorId = authenticatedActorContext.userId();
 
-        MonthEndClarification clarification = updateMonthEndClarificationUseCase.updateText(
+        MonthEndClarification clarification = updateMonthEndClarificationUseCase.execute(
                 MonthEndClarificationId.of(clarificationId),
                 actorId,
                 request.getText()
@@ -257,7 +257,7 @@ public class MonthEndResource implements MonthEndApi {
         Set<ProjectId> projectIds = tasks.stream()
                 .map(MonthEndTask::projectId)
                 .collect(Collectors.toSet());
-        return getProjectReferencesUseCase.getReferences(projectIds, month).stream()
+        return getProjectReferencesUseCase.execute(projectIds, month).stream()
                 .collect(Collectors.toMap(ProjectRef::id, Function.identity()));
     }
 
@@ -265,7 +265,7 @@ public class MonthEndResource implements MonthEndApi {
         if (ids.isEmpty()) {
             return Map.of();
         }
-        return getUserReferencesUseCase.getReferences(ids, month).stream()
+        return getUserReferencesUseCase.execute(ids, month).stream()
                 .collect(Collectors.toMap(UserRef::id, Function.identity()));
     }
 

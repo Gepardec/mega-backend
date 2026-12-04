@@ -32,11 +32,11 @@ public class WorkTimeWarningRuleResource implements WorkTimeWarningRulesApi {
 
     @Override
     public Response listWarningRuleSettings() {
-        return Response.ok(mapper.toDto(listUseCase.list())).build();
+        return Response.ok(mapper.toDto(listUseCase.execute())).build();
     }
 
     @Override
     public Response updateWarningRuleSetting(WarningRuleDto rule, WarningRuleSettingUpdateDto update) {
-        return Response.ok(mapper.toDto(updateUseCase.update(mapper.toDomain(rule, update)))).build();
+        return Response.ok(mapper.toDto(updateUseCase.execute(mapper.toDomain(rule, update)))).build();
     }
 }

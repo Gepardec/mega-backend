@@ -25,7 +25,7 @@ public class SetLeistungsnachweisEnabledService implements SetLeistungsnachweisE
     }
 
     @Override
-    public Project setLeistungsnachweisEnabled(ProjectId projectId, UserId actorId, boolean enabled) {
+    public Project execute(ProjectId projectId, UserId actorId, boolean enabled) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + projectId));
 

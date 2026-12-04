@@ -87,7 +87,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         when(bookingPort.fetchBookings(ZEP_USERNAME, MONTH)).thenReturn(new WorkTimeBookings(List.of(doctorVisit())));
         when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.of(new BigDecimal("12.5")));
 
-        AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
+        AbsenceSummary summary = service.execute(EMPLOYEE_ID, MONTH);
 
         assertThat(summary.vacationDays()).isOne();
         assertThat(summary.doctorsVisitTime()).isEqualTo(Duration.ofMinutes(90));
@@ -100,7 +100,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         givenNoAbsencesOrBookings();
         when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.empty());
 
-        AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
+        AbsenceSummary summary = service.execute(EMPLOYEE_ID, MONTH);
 
         assertThat(summary.availableVacationDays()).isNull();
         assertThat(summary.doctorsVisitTime()).isZero();
@@ -111,7 +111,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         givenActiveEmployee(null);
         givenNoAbsencesOrBookings();
 
-        AbsenceSummary summary = service.getAbsenceSummary(EMPLOYEE_ID, MONTH);
+        AbsenceSummary summary = service.execute(EMPLOYEE_ID, MONTH);
 
         assertThat(summary.availableVacationDays()).isNull();
         verifyNoInteractions(personioEmployeePort);
@@ -125,7 +125,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
                 .create();
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(leftBeforeMonth));
 
-        assertThatThrownBy(() -> service.getAbsenceSummary(EMPLOYEE_ID, MONTH))
+        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
                 .isInstanceOf(WorkTimeUserNotFoundException.class);
         verifyNoInteractions(absencePort, regularWorkingTimesPort, expectedWorkingTime, bookingPort, personioEmployeePort);
     }

@@ -61,7 +61,7 @@ class UpdateMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        MonthEndClarification result = service.updateText(clarification.id(), employeeId, "Updated text");
+        MonthEndClarification result = service.execute(clarification.id(), employeeId, "Updated text");
 
         assertThat(result.text()).isEqualTo("Updated text");
         assertThat(result.lastModifiedAt()).isEqualTo(clock.instant());
@@ -89,7 +89,7 @@ class UpdateMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        assertThatThrownBy(() -> service.updateText(clarification.id(), leadId, "Lead trying to edit"))
+        assertThatThrownBy(() -> service.execute(clarification.id(), leadId, "Lead trying to edit"))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class)
                 .hasMessageContaining("not allowed");
     }
@@ -110,7 +110,7 @@ class UpdateMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        assertThatThrownBy(() -> service.updateText(clarification.id(), leadB, "Trying to edit"))
+        assertThatThrownBy(() -> service.execute(clarification.id(), leadB, "Trying to edit"))
                 .isInstanceOf(MonthEndActorNotAuthorizedException.class)
                 .hasMessageContaining("not allowed");
     }
@@ -120,7 +120,7 @@ class UpdateMonthEndClarificationServiceTest {
         MonthEndClarificationId clarificationId = MonthEndClarificationId.generate();
         when(clarificationRepository.findById(clarificationId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.updateText(clarificationId, employeeId, "Updated text"))
+        assertThatThrownBy(() -> service.execute(clarificationId, employeeId, "Updated text"))
                 .isInstanceOf(MonthEndClarificationNotFoundException.class)
                 .hasMessageContaining("not found");
     }

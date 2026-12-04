@@ -9,7 +9,6 @@ import jakarta.transaction.Transactional;
 
 import java.time.Clock;
 import java.time.YearMonth;
-import java.util.Comparator;
 import java.util.List;
 
 @ApplicationScoped
@@ -26,14 +25,9 @@ public class GetActiveUsersService implements GetActiveUsersUseCase {
     }
 
     @Override
-    public List<User> getActiveUsers() {
-        return getActiveUsers(YearMonth.now(clock).minusMonths(1));
-    }
-
-    @Override
-    public List<User> getActiveUsers(YearMonth payrollMonth) {
-        return userRepository.findActiveIn(payrollMonth).stream()
-                .sorted(Comparator.comparing((User user) -> user.name().displayName()).thenComparing(user -> user.id().value()))
+    public List<User> execute() {
+        return userRepository.findActiveIn(YearMonth.now(clock).minusMonths(1)).stream()
+                .sorted(User.byDisplayNameThenId())
                 .toList();
     }
 }

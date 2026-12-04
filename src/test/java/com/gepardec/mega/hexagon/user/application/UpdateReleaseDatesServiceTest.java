@@ -68,7 +68,7 @@ class UpdateReleaseDatesServiceTest {
                 .thenReturn(Uni.createFrom().voidItem().onItem().delayIt().by(Duration.ofMillis(300)));
 
         long startNanos = System.nanoTime();
-        UpdateReleaseDatesResult result = service.update(List.of(firstCommand, secondCommand));
+        UpdateReleaseDatesResult result = service.execute(List.of(firstCommand, secondCommand));
         long elapsedMillis = Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
 
         assertThat(result.failedUserIds()).isEmpty();
@@ -109,7 +109,7 @@ class UpdateReleaseDatesServiceTest {
             return null;
         }).when(releaseDatePersister).save(any());
 
-        UpdateReleaseDatesResult result = service.update(List.of(successCommand, zepFailCommand, localFailCommand, unknownCommand));
+        UpdateReleaseDatesResult result = service.execute(List.of(successCommand, zepFailCommand, localFailCommand, unknownCommand));
 
         assertThat(result.failedUserIds()).containsExactlyInAnyOrder(unknownUserId, zepFailUser.id(), localFailUser.id());
         verify(zepEmployeePort, never()).updateReleaseDate(ZepUsername.of("unknown"), releaseDate);
