@@ -61,4 +61,15 @@ class ZepAttendanceTest {
         assertThat(attendance.start()).isNull();
         assertThat(attendance.destination()).isNull();
     }
+
+    @Test
+    void deserialize_readsDirectionOfTravel() throws Exception {
+        String json = """
+                {"id": 1, "direction_of_travel": {"id": "hin", "name": "Hinreise", "some_unknown_field": 1}}
+                """;
+
+        ZepAttendance attendance = objectMapper.readValue(json, ZepAttendance.class);
+
+        assertThat(attendance.directionOfTravel()).isEqualTo(new ZepAttendanceDirectionOfTravel("hin", "Hinreise"));
+    }
 }

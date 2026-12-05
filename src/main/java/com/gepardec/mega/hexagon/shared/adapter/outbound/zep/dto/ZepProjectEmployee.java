@@ -1,6 +1,5 @@
 package com.gepardec.mega.hexagon.shared.adapter.outbound.zep.dto;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -10,15 +9,10 @@ import java.time.YearMonth;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ZepProjectEmployee(
-        String username,
+        @JsonProperty("employee_id") String username,
         LocalDateTime from,
         LocalDateTime to,
         ZepProjectEmployeeType type) {
-
-    @JsonCreator
-    public ZepProjectEmployee(Builder builder) {
-        this(builder.username, builder.from, builder.to, builder.type);
-    }
 
     public boolean isActive(YearMonth payrollMonth) {
         LocalDate monthStart = payrollMonth.atDay(1);
@@ -39,20 +33,5 @@ public record ZepProjectEmployee(
 
         // Employee ends before month starts
         return employeeEnd == null || !employeeEnd.isBefore(monthStart);
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static final class Builder {
-        @JsonProperty("employee_id")
-        private String username;
-
-        @JsonProperty
-        private LocalDateTime from;
-
-        @JsonProperty
-        private LocalDateTime to;
-
-        @JsonProperty
-        private ZepProjectEmployeeType type;
     }
 }
