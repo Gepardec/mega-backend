@@ -83,7 +83,7 @@ quarkus:
 
 mp:
   openapi:
-    filter: com.gepardec.mega.hexagon.shared.adapter.inbound.rest.MegaCronSecuritySchemaOASFilter
+    filter: com.gepardec.mega.shared.adapter.inbound.rest.MegaCronSecuritySchemaOASFilter
     # keys must be nested: a dotted key becomes one quoted segment, which SmallRye ignores
     schema:
       java:

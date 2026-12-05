@@ -1,0 +1,148 @@
+package com.gepardec.mega.worktime.application;
+
+import com.gepardec.mega.project.domain.model.Project;
+import com.gepardec.mega.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.user.application.port.outbound.ZepRegularWorkingTimesPort;
+import com.gepardec.mega.user.domain.model.User;
+import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
+import com.gepardec.mega.worktime.application.port.outbound.WarningRuleSettingsPort;
+import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
+import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
+import com.gepardec.mega.worktime.application.port.outbound.ZepMealEntryPort;
+import com.gepardec.mega.worktime.application.port.outbound.ZepProjectTaskPort;
+import com.gepardec.mega.worktime.domain.model.TravelAllowanceTasks;
+import com.gepardec.mega.worktime.domain.model.WarningRule;
+import com.gepardec.mega.worktime.domain.model.WarningRuleSettings;
+import com.gepardec.mega.worktime.domain.model.WorkTimeBooking;
+import com.gepardec.mega.worktime.domain.model.WorkTimeBookings;
+import com.gepardec.mega.worktime.domain.model.WorkTimeEvaluation;
+import com.gepardec.mega.worktime.domain.model.WorkTimeWarning;
+import com.gepardec.mega.worktime.domain.model.WorkTimeWarnings;
+import com.gepardec.mega.worktime.domain.services.ExpectedWorkingTime;
+import com.gepardec.mega.worktime.domain.services.warning.WorkTimeWarningEvaluator;
+import io.quarkus.logging.Log;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@ApplicationScoped
+@Transactional
+public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
+    private final UserRepository userRepository;
+    private final ZepAttendancePort bookingPort;
+    private final ZepAbsencePort absencePort;
+    private final ZepRegularWorkingTimesPort regularWorkingTimesPort;
+    private final ExpectedWorkingTime expectedWorkingTime;
+    private final ProjectRepository projectRepository;
+    private final ZepMealEntryPort mealEntryPort;
+    private final ZepProjectTaskPort projectTaskPort;
+    private final WarningRuleSettingsPort ruleSettingsPort;
+    private final WorkTimeWarningEvaluator warningEvaluator;
+    private final Clock clock;
+
+    @Inject
+    public GetEmployeeWarningsService(UserRepository userRepository, ZepAttendancePort bookingPort,
+                                      ZepAbsencePort absencePort, ZepRegularWorkingTimesPort regularWorkingTimesPort,
+                                      ExpectedWorkingTime expectedWorkingTime,
+                                      ProjectRepository projectRepository, ZepMealEntryPort mealEntryPort,
+                                      ZepProjectTaskPort projectTaskPort,
+                                      WarningRuleSettingsPort ruleSettingsPort, Clock clock) {
+        this(userRepository, bookingPort, absencePort, regularWorkingTimesPort, expectedWorkingTime, projectRepository, mealEntryPort,
+                projectTaskPort, ruleSettingsPort, new WorkTimeWarningEvaluator(), clock);
+    }
+
+    GetEmployeeWarningsService(UserRepository userRepository, ZepAttendancePort bookingPort,
+                               ZepAbsencePort absencePort, ZepRegularWorkingTimesPort regularWorkingTimesPort,
+                               ExpectedWorkingTime expectedWorkingTime,
+                               ProjectRepository projectRepository, ZepMealEntryPort mealEntryPort,
+                               ZepProjectTaskPort projectTaskPort,
+                               WarningRuleSettingsPort ruleSettingsPort, WorkTimeWarningEvaluator warningEvaluator, Clock clock) {
+        this.userRepository = userRepository;
+        this.bookingPort = bookingPort;
+        this.absencePort = absencePort;
+        this.regularWorkingTimesPort = regularWorkingTimesPort;
+        this.expectedWorkingTime = expectedWorkingTime;
+        this.projectRepository = projectRepository;
+        this.mealEntryPort = mealEntryPort;
+        this.projectTaskPort = projectTaskPort;
+        this.ruleSettingsPort = ruleSettingsPort;
+        this.warningEvaluator = warningEvaluator;
+        this.clock = clock;
+    }
+
+    @Override
+    public List<WorkTimeWarning> execute(UserId employeeId, YearMonth month) {
+        User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
+
+        WorkTimeBookings bookings = bookingPort.fetchBookings(employee.zepUsername(), month);
+        LocalDate today = LocalDate.now(clock);
+        if (bookings.isEmpty()) {
+            return WorkTimeWarnings.noEntries().values();
+        }
+        WarningRuleSettings settings = loadRuleSettings();
+        return warningEvaluator.evaluate(new WorkTimeEvaluation(
+                bookings,
+                month,
+                today,
+                expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month),
+                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
+                billableProjectZepIds(bookings, settings),
+                mealEntryDates(employee, bookings, month, settings),
+                travelAllowanceTasks(bookings, settings)), settings).values();
+    }
+
+    private WarningRuleSettings loadRuleSettings() {
+        WarningRuleSettings settings = new WarningRuleSettings(ruleSettingsPort.findAll());
+        if (!settings.missingRules().isEmpty()) {
+            Log.warnf("Warning rules without setting, treated as disabled: %s", settings.missingRules());
+        }
+        return settings;
+    }
+
+    private Set<LocalDate> mealEntryDates(User employee, WorkTimeBookings bookings, YearMonth month,
+                                          WarningRuleSettings settings) {
+        if (!settings.isActive(WarningRule.MEAL_ENTRY) || bookings.journeys().isEmpty()) {
+            return Set.of();
+        }
+        return mealEntryPort.fetchMealEntryDates(employee.zepUsername(), month);
+    }
+
+    private Set<Integer> billableProjectZepIds(WorkTimeBookings bookings, WarningRuleSettings settings) {
+        if (!settings.isActive(WarningRule.INTERNAL_NOTE)) {
+            return Set.of();
+        }
+        return bookedProjectZepIds(bookings).stream()
+                .filter(zepId -> projectRepository.findByZepId(zepId)
+                        .map(Project::billable)
+                        .orElse(false))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private TravelAllowanceTasks travelAllowanceTasks(WorkTimeBookings bookings, WarningRuleSettings settings) {
+        if (!settings.isActive(WarningRule.TRAVEL_ALLOWANCE)) {
+            return TravelAllowanceTasks.none();
+        }
+        Set<Integer> bookedProjectZepIds = bookedProjectZepIds(bookings);
+        if (bookedProjectZepIds.isEmpty()) {
+            return TravelAllowanceTasks.none();
+        }
+        return TravelAllowanceTasks.from(projectTaskPort.fetchTasks(TravelAllowanceTasks.candidatesIn(bookedProjectZepIds)));
+    }
+
+    private static Set<Integer> bookedProjectZepIds(WorkTimeBookings bookings) {
+        return bookings.values().stream()
+                .map(WorkTimeBooking::projectZepId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+}

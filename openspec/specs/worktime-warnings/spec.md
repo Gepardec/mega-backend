@@ -52,25 +52,6 @@ Each warning SHALL be a domain fact carrying a warning type, an optional date, a
 - **WHEN** the `EMPTY_ENTRY_LIST` warning is produced
 - **THEN** it carries the type only, with no date and no hours
 
-### Requirement: The warning-type vocabulary is preserved from the legacy feature
-The system SHALL define the warning-type vocabulary covering the time-related types `OUTSIDE_CORE_WORKING_TIME`, `TIME_OVERLAP`, `NO_TIME_ENTRY`, `EMPTY_ENTRY_LIST`, `HOLIDAY`, `WEEKEND`, `WRONG_DOCTOR_APPOINTMENT`, `EXCESS_WORKING_TIME_PRESENT`, `MISSING_REST_TIME`, `MISSING_BREAK_TIME`, the journey-related types `BACK_MISSING`, `TO_MISSING`, `INVALID_WORKING_LOCATION`, `LOCATION_RELEVANT_SET`, `MEAL_ENTRY_MISSING`, and the booking-convention types `INTERNAL_NOTE_BILLABLE`, `INTERNAL_NOTE_MISSING`, `TRAVEL_ALLOWANCE_EXCEEDED`, `TRAVEL_ALLOWANCE_WRONG_PROJECT`. The type identifiers that exist in the legacy feature SHALL match the legacy identifiers so that existing frontend translation keys continue to resolve unchanged. The booking-convention types and `MEAL_ENTRY_MISSING` have no legacy counterpart and require new frontend translation keys.
-
-#### Scenario: Each calculator emits its preserved warning-type identifier
-- **WHEN** a calculator for a rule that exists in the legacy feature produces a warning
-- **THEN** the warning's type is one of the preserved identifiers, spelled exactly as in the legacy feature
-
-#### Scenario: Booking-convention rules emit their own identifiers
-- **WHEN** the internal-note rules produce a warning
-- **THEN** the warning's type is `INTERNAL_NOTE_BILLABLE` or `INTERNAL_NOTE_MISSING`
-
-#### Scenario: The travel-allowance rules emit their own identifiers
-- **WHEN** the travel-allowance rules produce a warning
-- **THEN** the warning's type is `TRAVEL_ALLOWANCE_EXCEEDED` or `TRAVEL_ALLOWANCE_WRONG_PROJECT`
-
-#### Scenario: The meal-entry rule emits its own identifier
-- **WHEN** the meal-entry rule produces a warning
-- **THEN** the warning's type is `MEAL_ENTRY_MISSING`
-
 ### Requirement: Warnings from all calculators are assembled into one flat result
 The system SHALL combine the outputs of all calculators into a single flat collection of warnings for the employee and month. Assembly SHALL NOT bake localized text and SHALL NOT collapse warnings of different types that fall on the same date. Grouping warnings by type for display is a client concern.
 
@@ -91,3 +72,26 @@ The assembled result SHALL contain at most one warning per combination of warnin
 #### Scenario: Several violations of one rule on a day yield one warning
 - **WHEN** a rule finds two offending bookings on the same date
 - **THEN** the result contains exactly one warning of that rule's type for that date
+
+### Requirement: Warning-type identifiers stay stable for frontend translations
+The system SHALL identify every warning by a type from one fixed vocabulary. The identifiers SHALL stay unchanged so that the frontend translation keys built on them keep resolving.
+
+#### Scenario: Vocabulary covers time, journey and booking-convention types
+- **WHEN** the warning-type vocabulary is listed
+- **THEN** the vocabulary covers the time-related types `OUTSIDE_CORE_WORKING_TIME`, `TIME_OVERLAP`, `NO_TIME_ENTRY`, `EMPTY_ENTRY_LIST`, `HOLIDAY`, `WEEKEND`, `WRONG_DOCTOR_APPOINTMENT`, `EXCESS_WORKING_TIME_PRESENT`, `MISSING_REST_TIME`, `MISSING_BREAK_TIME`, the journey-related types `BACK_MISSING`, `TO_MISSING`, `INVALID_WORKING_LOCATION`, `LOCATION_RELEVANT_SET`, `MEAL_ENTRY_MISSING`, and the booking-convention types `INTERNAL_NOTE_BILLABLE`, `INTERNAL_NOTE_MISSING`, `TRAVEL_ALLOWANCE_EXCEEDED`, `TRAVEL_ALLOWANCE_WRONG_PROJECT`
+
+#### Scenario: Each calculator emits its stable warning-type identifier
+- **WHEN** a time-related or journey-related rule produces a warning
+- **THEN** the warning's type is one of the identifiers listed above, spelled exactly as listed
+
+#### Scenario: Booking-convention rules emit their own identifiers
+- **WHEN** the internal-note rules produce a warning
+- **THEN** the warning's type is `INTERNAL_NOTE_BILLABLE` or `INTERNAL_NOTE_MISSING`
+
+#### Scenario: The travel-allowance rules emit their own identifiers
+- **WHEN** the travel-allowance rules produce a warning
+- **THEN** the warning's type is `TRAVEL_ALLOWANCE_EXCEEDED` or `TRAVEL_ALLOWANCE_WRONG_PROJECT`
+
+#### Scenario: The meal-entry rule emits its own identifier
+- **WHEN** the meal-entry rule produces a warning
+- **THEN** the warning's type is `MEAL_ENTRY_MISSING`

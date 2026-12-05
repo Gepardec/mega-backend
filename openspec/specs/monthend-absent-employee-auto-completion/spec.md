@@ -43,7 +43,7 @@ The system SHALL provide `CompleteTasksForAbsentEmployeeUseCase` in `monthend`. 
 - **THEN** the use case returns `Optional.empty()`
 
 ### Requirement: The absent-employee auto-completion runs as a scheduled job on the last working day of the month at end of business
-The system SHALL provide `AbsentEmployeeMonthEndScheduler` in `monthend/adapter/inbound`. It SHALL run at **17:00 on the last day of each month** (cron day-of-month `L`), with no additional working-day guard. When triggered, it SHALL call `CompleteTasksForAbsentEmployeeUseCase` once per user active in the current month. Each auto-completion result SHALL be logged at `INFO` level.
+The system SHALL provide `AbsentEmployeeMonthEndScheduler` as a month-end inbound adapter. It SHALL run at **17:00 on the last day of each month** (cron day-of-month `L`), with no additional working-day guard. When triggered, it SHALL call `CompleteTasksForAbsentEmployeeUseCase` once per user active in the current month. Each auto-completion result SHALL be logged at `INFO` level.
 
 #### Scenario: Scheduler fans out over all active users on the last working day
 - **WHEN** the scheduler fires on the last working day of a month

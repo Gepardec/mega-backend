@@ -21,13 +21,13 @@ mvn test -Dtest=HexagonalArchitectureTest
 mvn test -Dtest=HexagonalArchitectureTest#domainMustNotDependOnApplicationLayer
 ```
 
-## New Hexagonal Backend
+## Architecture Style: DDD + Hexagonal
 
-The active development goal is to implement a **new backend** in the `com.gepardec.mega.hexagon` package that strictly follows DDD + Hexagonal (Ports & Adapters) design principles — separate from the legacy `com.gepardec.mega` code.
+All application code lives under `com.gepardec.mega`, organised in topics, and strictly follows DDD + Hexagonal (Ports & Adapters) design principles.
 
-When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`clean-ddd-hexagonal`** skill first for design guidance, pattern references, and layer conventions.
+When working on any application code in `com.gepardec.mega`, always invoke the **`clean-ddd-hexagonal`** skill first for design guidance, pattern references, and layer conventions.
 
-### Hexagon structure
+### Package structure
 - **Topics** — `user`, `project`, `worktime`, `monthend`, `expense` and `notification` each contain `domain`, `application` and `adapter` packages. Topics organise the code; they are not bounded contexts.
 - **One application** — a topic may use another topic's domain model, repositories and outbound ports directly. Don't add ports, adapters or projection types that only copy another topic's data.
 - **`shared`** — cross-topic domain types and utilities, cross-topic inbound adapters, and all third-party adapters.
@@ -49,10 +49,10 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 
 ## Architecture
 
-This is a **Quarkus 3** microservice (JDK 21). All code lives in the hexagon (`com.gepardec.mega.hexagon`).
+This is a **Quarkus 3** microservice (JDK 21). All code lives under `com.gepardec.mega`.
 
 ### Error handling
-- Hexagon failures throw `DomainException` with a constant of the shared `ErrorCode` enum (`shared/domain/error`), one code per reason across topics. One shared mapper in `shared/adapter/inbound/rest` renders them as `application/problem+json`.
+- Failures throw `DomainException` with a constant of the shared `ErrorCode` enum (`shared/domain/error`), one code per reason across topics. One shared mapper in `shared/adapter/inbound/rest` renders them as `application/problem+json`.
 
 ### Persistence
 - Hibernate ORM with **Quarkus Panache** — repositories extend `PanacheRepository<T>`

@@ -7,11 +7,11 @@ Defines the `User` aggregate root within the hexagonal domain. A User represents
 ## Requirements
 
 ### Requirement: User aggregate stores locally owned user data and stable provider references
-The system SHALL model the hexagon `User` aggregate around locally owned data: internal `UserId`, `Email`, `FullName`, `ZepUsername`, nullable `PersonioId`, `EmploymentPeriods`, and a set of roles. `ZepUsername` and `PersonioId` SHALL be modeled as dedicated value objects. `FullName` and `ZepUsername` SHALL reside in `shared/domain/model/` rather than `user/domain/model/`, as they are shared kernel types used across modules. The aggregate SHALL NOT embed full ZEP or Personio profile snapshots as persisted state.
+The system SHALL model the hexagon `User` aggregate around locally owned data: internal `UserId`, `Email`, `FullName`, `ZepUsername`, nullable `PersonioId`, `EmploymentPeriods`, and a set of roles. `ZepUsername` and `PersonioId` SHALL be modeled as dedicated value objects. `FullName` and `ZepUsername` SHALL reside in the shared kernel rather than the user domain model, as they are shared kernel types used across modules. The aggregate SHALL NOT embed full ZEP or Personio profile snapshots as persisted state.
 
 #### Scenario: New user created from synced provider references
 - **WHEN** a new User is created from synced provider data
-- **THEN** the User stores the synced ZEP username as a `ZepUsername` value object from `shared/domain/model/`
+- **THEN** the User stores the synced ZEP username as the shared kernel's `ZepUsername` value object
 - **THEN** the User stores a nullable `PersonioId` reference without embedding full provider detail objects
 
 #### Scenario: Existing user reconstituted from local persistence
@@ -21,8 +21,8 @@ The system SHALL model the hexagon `User` aggregate around locally owned data: i
 
 #### Scenario: FullName and ZepUsername imported from shared kernel
 - **WHEN** any class in any module references `FullName` or `ZepUsername`
-- **THEN** the import originates from `com.gepardec.mega.hexagon.shared.domain.model`
-- **THEN** no copy of `FullName` or `ZepUsername` exists in `user/domain/model/`
+- **THEN** it uses the type defined in the shared kernel
+- **THEN** no copy of `FullName` or `ZepUsername` exists in the user domain model
 
 ### Requirement: User has a stable domain identity
 The system SHALL assign each User a UUID generated internally (`UserId`) that is independent of any external system identifier. ZEP username and nullable Personio ID SHALL be stored as `ZepUsername` and `PersonioId` value objects on the User aggregate and SHALL NOT replace the User's internal identity.

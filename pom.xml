@@ -395,8 +395,8 @@
                             <inputSpec>${project.build.directory}/generated-sources/openapi-bundle/openapi/openapi.yaml</inputSpec>
                             <generatorName>jaxrs-spec</generatorName>
                             <output>${project.build.directory}/generated-sources/openapi</output>
-                            <apiPackage>com.gepardec.mega.hexagon.generated.api</apiPackage>
-                            <modelPackage>com.gepardec.mega.hexagon.generated.model</modelPackage>
+                            <apiPackage>com.gepardec.mega.generated.api</apiPackage>
+                            <modelPackage>com.gepardec.mega.generated.model</modelPackage>
                             <generateSupportingFiles>false</generateSupportingFiles>
                             <generateModelTests>false</generateModelTests>
                             <generateApiTests>false</generateApiTests>

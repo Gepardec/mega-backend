@@ -9,7 +9,7 @@ Defines how notification reacts to clarification lifecycle events (created, upda
 ### Requirement: Clarification lifecycle events trigger notification emails via CDI observation
 The system SHALL provide a `ClarificationLifecycleNotificationAdapter` inbound adapter in notification that observes `ClarificationCreatedEvent`, `ClarificationUpdatedEvent`, `ClarificationCompletedEvent`, and `ClarificationDeletedEvent` via CDI `@Observes`. For each event the adapter SHALL send the corresponding notification mail via `NotificationMailPort`.
 
-The adapter SHALL suppress the `ClarificationCreatedEvent` notification when the clarification's `sourceSystem` is `ZEP`, matching legacy `CommentServiceImpl` behaviour where ZEP-sourced comments did not trigger a creation mail.
+The adapter SHALL suppress the `ClarificationCreatedEvent` notification when the clarification's `sourceSystem` is `ZEP`.
 
 The adapter SHALL skip project-level clarifications (where `subjectEmployeeId` is null) for all event types — project-level clarifications have no individual subject employee to notify.
 
@@ -60,7 +60,7 @@ The system SHALL define a `NotificationMailPort` outbound port in notification. 
 
 #### Scenario: Notification use cases and adapters use the port exclusively
 - **WHEN** any notification class needs to send an email
-- **THEN** it calls `NotificationMailPort` with a `MailNotificationId` value and does NOT reference legacy `MailSender` directly
+- **THEN** it calls `NotificationMailPort` with a `MailNotificationId` value and sends no mail by any other means
 
 ### Requirement: Mail notification ids select the mail template
 `MailNotificationId` SHALL be a sealed interface that permits exactly `ReminderType` and `ClarificationNotificationType` as implementations. It SHALL declare `String name()` to support convention-based template resolution.
@@ -72,7 +72,7 @@ The system SHALL define a `NotificationMailPort` outbound port in notification. 
 - **THEN** the `QuarkusMailNotificationAdapter` loads `emails/CLARIFICATION_CREATED.html`, performs a single-pass render, and dispatches the mail
 
 ### Requirement: The shared mail adapter renders notification templates
-The shared mail adapter SHALL implement `NotificationMailPort` without importing any class from the legacy `notification.mail` package. It SHALL resolve the email template at `emails/{id.name()}.html` and the subject at `mail.{id.name()}.subject`. For `ReminderType` values the adapter SHALL render the template snippet inside `emails/reminder-template.html` (two-pass render). For `ClarificationNotificationType` values the adapter SHALL render the template directly (single-pass render).
+The shared mail adapter SHALL implement `NotificationMailPort`. It SHALL resolve the email template at `emails/{id.name()}.html` and the subject at `mail.{id.name()}.subject`. For `ReminderType` values the adapter SHALL render the template snippet inside `emails/reminder-template.html` (two-pass render). For `ClarificationNotificationType` values the adapter SHALL render the template directly (single-pass render).
 
 #### Scenario: Reminder notification mail uses two-pass render
 - **WHEN** `NotificationMailPort.send(ReminderType.EMPLOYEE_CHECK_PROJECTTIME, ...)` is called

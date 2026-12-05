@@ -46,11 +46,11 @@ The `leads` field SHALL be a `Set<UserId>` carried directly on the `Project` agg
 - **THEN** the `leistungsnachweisEnabled` flag is preserved on the new instance
 
 ### Requirement: Project is decoupled from Quarkus and JPA infrastructure
-The `Project` aggregate and its supporting value objects (`ZepProjectProfile`) SHALL NOT import or depend on any Quarkus, CDI, or JPA annotations. `ProjectId` is now a shared kernel type and is imported from `com.gepardec.mega.hexagon.shared.domain.model`.
+The `Project` aggregate and its supporting value objects (`ZepProjectProfile`) SHALL NOT import or depend on any Quarkus, CDI, or JPA annotations. `ProjectId` is a shared kernel type.
 
 #### Scenario: Project class has no framework imports
 - **WHEN** `Project.java` is compiled
-- **THEN** it imports only from `com.gepardec.mega.hexagon.project`, `com.gepardec.mega.hexagon.shared.domain.model`, `java.*`, and standard libraries
+- **THEN** it depends only on the project topic's own domain types, the shared kernel, `java.*`, and standard libraries
 
 ### Requirement: Leistungsnachweis can only be enabled on billable projects
 A non-billable project SHALL always have Leistungsnachweis disabled. No project SHALL exist with Leistungsnachweis enabled while it is non-billable, either in memory or in storage.

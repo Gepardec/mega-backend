@@ -42,13 +42,13 @@ The use case SHALL resolve the ZEP creator's user record via `UserRepository.fin
 - **THEN** each message is processed independently; a failure on one message does not prevent processing of others
 
 ### Requirement: ZepMailboxPort and ZEP mail models reside in the monthend domain
-The system SHALL define `ZepMailboxPort`, `ZepRawMail`, `ZepMailParseResult`, `ZepProjektzeitEntry`, and `ZepMailMessageParser` in the monthend domain packages. No `jakarta.mail` types SHALL appear outside `ImapZepMailboxAdapter`.
+The system SHALL define `ZepMailboxPort`, `ZepRawMail`, `ZepMailParseResult`, `ZepProjektzeitEntry`, and `ZepMailMessageParser` in the monthend domain. No `jakarta.mail` types SHALL appear outside `ImapZepMailboxAdapter`.
 
-`ZepMailboxPort` SHALL be an outbound port in `monthend/domain/port/outbound/` exposing `List<ZepRawMail> fetchUnreadMessages()`.
+`ZepMailboxPort` SHALL be a month-end outbound port exposing `List<ZepRawMail> fetchUnreadMessages()`.
 
-`ZepRawMail(String subject, String htmlBody)` and `ZepProjektzeitEntry` SHALL be Java records in `monthend/domain/model/`.
+`ZepRawMail(String subject, String htmlBody)` and `ZepProjektzeitEntry` SHALL be Java records in the month-end domain model.
 
-`ZepMailMessageParser` SHALL be a pure domain service in `monthend/domain/service/` with no infrastructure dependencies.
+`ZepMailMessageParser` SHALL be a pure month-end domain service with no infrastructure dependencies.
 
 #### Scenario: Unread messages from ZEP sender are returned as domain values
 - **WHEN** `ZepMailboxPort.fetchUnreadMessages()` is called

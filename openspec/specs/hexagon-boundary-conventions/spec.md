@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines shared boundary conventions for the hexagon backend, including authenticated actor resolution, shared kernel ownership, identifier-based aggregate references, dedicated identity lookup boundaries, and isolation from legacy compatibility concerns.
+Defines shared boundary conventions for the hexagon backend, including authenticated actor resolution, shared kernel ownership, identifier-based aggregate references, and dedicated identity lookup boundaries.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The hexagon SHALL provide one shared request-scoped authenticated actor context 
 - **THEN** it uses the same shared authenticated actor context instead of a worktime-specific actor resolver
 
 ### Requirement: Shared kernel ownership is limited to stable cross-cutting concepts
-The hexagon SHALL define a small shared kernel for concepts that are reused across multiple hexagon domains and express the same meaning everywhere. Identity value objects, shared authorization vocabulary, and authenticated actor abstractions MUST live in that shared kernel, while domain-specific snapshots and read models MUST remain in the consuming domain. `UserId`, `ProjectId`, and `Email` are designated shared kernel residents and MUST be defined in `shared/domain/model/` (`com.gepardec.mega.hexagon.shared.domain.model`). No module domain MAY define its own copy of these types.
+The hexagon SHALL define a small shared kernel for concepts that are reused across multiple hexagon domains and express the same meaning everywhere. Identity value objects, shared authorization vocabulary, and authenticated actor abstractions MUST live in that shared kernel, while domain-specific snapshots and read models MUST remain in the consuming domain. `UserId`, `ProjectId`, and `Email` are designated shared kernel residents and MUST be defined in the shared kernel's domain model. No module domain MAY define its own copy of these types.
 
 #### Scenario: Shared identity concern is promoted to the shared kernel
 - **WHEN** a concept is reused by multiple hexagon domains as the same identity or authorization concern
@@ -26,34 +26,19 @@ The hexagon SHALL define a small shared kernel for concepts that are reused acro
 
 #### Scenario: UserId is sourced from the shared kernel
 - **WHEN** any hexagon module references a user identity value
-- **THEN** it imports `UserId` from `com.gepardec.mega.hexagon.shared.domain.model`
+- **THEN** it uses the `UserId` defined in the shared kernel
 
 #### Scenario: ProjectId is sourced from the shared kernel
 - **WHEN** any hexagon module references a project identity value
-- **THEN** it imports `ProjectId` from `com.gepardec.mega.hexagon.shared.domain.model`
+- **THEN** it uses the `ProjectId` defined in the shared kernel
 
 #### Scenario: Email is sourced from the shared kernel
 - **WHEN** any hexagon module references an email identity value
-- **THEN** it imports `Email` from `com.gepardec.mega.hexagon.shared.domain.model`
+- **THEN** it uses the `Email` defined in the shared kernel
 
 #### Scenario: Domain-shaped read model remains local
 - **WHEN** a type exists to express month-end or worktime specific context
 - **THEN** that type remains in the consuming domain rather than being moved into the shared kernel
-
-### Requirement: Inbound ports belong in the application layer
-Driver port interfaces (`*UseCase`) define how the outside world drives the application. They are application boundary contracts and MUST be placed in the module's `application.port.inbound` package (`<module>.application.port.inbound`). Supporting boundary-specific contract types that exist only for that inbound API, such as sync result records, SHOULD live there as well. Implementations remain in the module's `application` package. No `*UseCase` interface SHALL reside in a `application.port.inbound` package.
-
-#### Scenario: Use case interface lives in the inbound application port package
-- **WHEN** a new use case interface is defined for a hexagon module
-- **THEN** it is placed in `<module>.application.port.inbound`
-
-#### Scenario: Supporting inbound contract record lives next to the use case interface
-- **WHEN** a module defines a boundary-specific record that exists only to support an inbound use case contract
-- **THEN** it is placed in `<module>.application.port.inbound`
-
-#### Scenario: No use case interface in application.port.inbound
-- **WHEN** the source tree is examined
-- **THEN** no `*UseCase` interface exists under any `application.port.inbound` package
 
 ### Requirement: Cross-aggregate persistence references remain identifier-based
 Hexagon persistence models MUST represent references to other aggregates with identifiers or identifier collections unless both objects belong to the same aggregate boundary. Code that needs more context for such a reference MUST load the referenced aggregate through that aggregate's own repository boundary. It MUST NOT introduce a feature-specific copy boundary, translation layer or projection type that only restates the referenced aggregate.
@@ -72,17 +57,6 @@ Hexagon persistence models MUST represent references to other aggregates with id
 #### Scenario: Another aggregate's persistence model stays private
 - **WHEN** code outside an aggregate's own persistence adapter needs that aggregate
 - **THEN** it does not use that aggregate's persistence entity or persistence repository directly
-
-### Requirement: Legacy compatibility is isolated from hexagon domain packages
-When the hexagon must temporarily interoperate with legacy application concerns, the compatibility code MUST be isolated behind shared boundary components rather than being copied across hexagon domain packages. New shared hexagon concerns MUST be introduced in hexagon-owned packages instead of depending directly on legacy domain helpers.
-
-#### Scenario: Shared authorization concern is reused by multiple hexagon domains
-- **WHEN** multiple hexagon domains need the same authorization or actor-boundary concern
-- **THEN** the concern is implemented in a shared hexagon-owned boundary component and any legacy bridge is isolated there
-
-#### Scenario: New hexagon feature needs a shared helper already leaking from legacy code
-- **WHEN** a new hexagon feature needs a shared cross-cutting helper that currently lives in legacy code
-- **THEN** the implementation extracts or bridges that concern through a shared hexagon-owned boundary instead of adding another direct legacy import inside the feature domain
 
 ### Requirement: Topics form one application
 The hexagon's topics SHALL be organisational units of one application, not bounded contexts. Any topic MAY use another topic's domain model, repositories and outbound ports directly. No topic SHALL introduce a port, adapter or projection type that only copies another topic's data.
@@ -128,3 +102,18 @@ A failure caused by inconsistent stored data or a broken invariant, which no dif
 #### Scenario: Data inconsistency is not reported as a caller error
 - **WHEN** resolving the authenticated actor finds more than one user with the same email
 - **THEN** the failure surfaces as an unexpected server error, not as "forbidden"
+
+### Requirement: Use cases are inbound ports of the application layer
+Driver port interfaces (`*UseCase`) define how the outside world drives the application. They are application boundary contracts and MUST be declared among the inbound ports of the module's application layer, never in a domain layer. Supporting contract types that exist only for that inbound API, such as sync result records, SHOULD live next to them. Implementations remain in the module's application layer.
+
+#### Scenario: Use case interface is an application-layer inbound port
+- **WHEN** a new use case interface is defined for a module
+- **THEN** it is declared among the inbound ports of that module's application layer
+
+#### Scenario: Supporting inbound contract record lives next to the use case interface
+- **WHEN** a module defines a boundary-specific record that exists only to support an inbound use case contract
+- **THEN** it is declared next to that use case interface
+
+#### Scenario: No use case interface in a domain layer
+- **WHEN** the source tree is examined
+- **THEN** no `*UseCase` interface is declared in any domain layer
