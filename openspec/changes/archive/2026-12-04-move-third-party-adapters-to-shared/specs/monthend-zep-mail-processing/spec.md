@@ -1,0 +1,55 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: ZEP mail webhook triggers clarification creation in the monthend BC`
+- TO: `### Requirement: ZEP mail webhook triggers clarification creation in monthend`
+
+## MODIFIED Requirements
+
+### Requirement: ZEP mail webhook triggers clarification creation in monthend
+The system SHALL provide a `ZepMailWebhookResource` REST adapter in monthend that exposes the `/pubsub/message-received` endpoint. On receipt of a Pub/Sub notification the adapter SHALL invoke `CreateClarificationFromZepMailUseCase`. The adapter SHALL return HTTP 200 on success and HTTP 500 on unhandled exception, preserving the existing contract.
+
+#### Scenario: Webhook invocation triggers clarification creation
+- **WHEN** a POST request is received at `/pubsub/message-received`
+- **THEN** the adapter invokes `CreateClarificationFromZepMailUseCase` and returns HTTP 200
+
+#### Scenario: Unhandled exception returns HTTP 500
+- **WHEN** `CreateClarificationFromZepMailUseCase` throws an unhandled exception
+- **THEN** the adapter returns HTTP 500 with the error message in the response body
+
+### Requirement: CreateClarificationFromZepMailUseCase fetches, parses, and creates clarifications directly
+The system SHALL provide a `CreateClarificationFromZepMailUseCase` in monthend that, when invoked, fetches unread messages from the ZEP mailbox via `ZepMailboxPort`, parses each message via `ZepMailMessageParser`, and for each successfully parsed message calls the monthend domain/repositories directly to create a `MonthEndClarification` with `SourceSystem.ZEP`. No intermediate CDI integration event is used.
+
+On parse failure or processing exception the use case SHALL fire a `ZepMailProcessingFailedEvent` domain event carrying the creator `UserId`, creator email, error message, and raw mail content. Notification observes this event and is responsible for sending the error mail.
+
+The use case SHALL resolve the ZEP creator's user record via `UserRepository.findByZepUsername()` before attempting clarification creation.
+
+#### Scenario: Valid ZEP mail is parsed and persisted as a clarification
+- **WHEN** `CreateClarificationFromZepMailUseCase` is invoked and the mailbox contains one valid unread ZEP message
+- **THEN** the use case parses the message, resolves the creator, and persists one `MonthEndClarification` with `SourceSystem.ZEP`
+
+#### Scenario: Unparseable message fires ZepMailProcessingFailedEvent
+- **WHEN** a message cannot be parsed by `ZepMailMessageParser`
+- **THEN** the use case fires a `ZepMailProcessingFailedEvent` with the error details and raw mail content
+
+#### Scenario: Processing exception fires ZepMailProcessingFailedEvent with creator context
+- **WHEN** an exception occurs after the creator is resolved (e.g. during clarification persistence)
+- **THEN** the use case fires a `ZepMailProcessingFailedEvent` carrying the resolved creator's UserId and email
+
+#### Scenario: Multiple unread messages are each processed independently
+- **WHEN** the mailbox contains multiple unread messages
+- **THEN** each message is processed independently; a failure on one message does not prevent processing of others
+
+## ADDED Requirements
+
+### Requirement: The ZEP mailbox is read over IMAP by one shared mail adapter
+The system SHALL read the ZEP mailbox through a single IMAP adapter that lives with the other mail integrations in the shared outbound adapter. It SHALL be the only place that uses the Jakarta Mail API. It is responsible for the IMAP connection, the inbox search and turning messages into raw ZEP mails.
+
+#### Scenario: Mailbox returns unread ZEP mails as raw mails
+- **WHEN** month-end fetches unread messages from the ZEP mailbox
+- **THEN** the adapter connects to the configured IMAP host, searches for unread messages from the ZEP sender, and returns them as raw ZEP mails
+
+## REMOVED Requirements
+
+### Requirement: ImapZepMailboxAdapter resides in monthend outbound adapters
+**Reason**: All mail integrations move to the shared outbound adapter.
+**Migration**: Replaced by "The ZEP mailbox is read over IMAP by one shared mail adapter". The behaviour is unchanged.

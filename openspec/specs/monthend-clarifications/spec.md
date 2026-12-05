@@ -177,27 +177,10 @@ The system SHALL treat clarification subtasks as independent from the generated 
 - **THEN** the generated task completes successfully
 - **THEN** the clarification remains open until it is resolved through the clarification flow
 
-### Requirement: ZEP mail processing failure fires ZepMailProcessingFailedEvent
-The system SHALL define `ZepMailProcessingFailedEvent` in `hexagon/monthend/domain/event/`. The event SHALL carry the creator `UserId` (optional, populated when the creator could be resolved), creator email (optional), error message, and raw mail content (subject + HTML body). The event SHALL be a Java record.
-
-`CreateClarificationFromZepMailService` SHALL fire this event via CDI whenever a ZEP mail cannot be parsed or its processing raises an exception. The notification BC observes this event to send the `ZEP_CLARIFICATION_PROCESSING_ERROR` mail, consistent with the existing `ClarificationCreated/Updated/Completed/Deleted` event pattern.
-
-#### Scenario: Parse failure fires ZepMailProcessingFailedEvent
-- **WHEN** `CreateClarificationFromZepMailService` processes a message that `ZepMailMessageParser` cannot parse
-- **THEN** a `ZepMailProcessingFailedEvent` is fired via CDI carrying the error message and raw mail content
-
-#### Scenario: Processing exception fires ZepMailProcessingFailedEvent with creator context
-- **WHEN** an exception occurs after the creator user has been resolved
-- **THEN** a `ZepMailProcessingFailedEvent` is fired carrying the resolved creator UserId and email alongside the error details
-
-#### Scenario: ZepMailProcessingFailedEvent is observed by the notification BC
-- **WHEN** a `ZepMailProcessingFailedEvent` is fired
-- **THEN** the notification BC observes the event and sends a `ZEP_CLARIFICATION_PROCESSING_ERROR` mail to the creator if a creator email is present
-
 ### Requirement: Clarification state changes fire domain events
-The system SHALL fire a CDI domain event whenever a `MonthEndClarification` changes state. `ClarificationCreatedEvent`, `ClarificationUpdatedEvent`, `ClarificationCompletedEvent`, and `ClarificationDeletedEvent` SHALL be defined in `hexagon/monthend/domain/event/`. Each event SHALL carry the `MonthEndClarificationId`, `sourceSystem`, creator `UserId`, subject employee `UserId` (optional), `YearMonth`, and `ProjectId`. `ClarificationCompletedEvent` SHALL additionally carry the resolver `UserId`. `ClarificationUpdatedEvent` SHALL carry the `actorId` (editor) and the updated `text`. Events SHALL be Java records.
+The system SHALL fire a CDI domain event whenever a `MonthEndClarification` changes state. `ClarificationCreatedEvent`, `ClarificationUpdatedEvent`, `ClarificationCompletedEvent`, and `ClarificationDeletedEvent` SHALL be defined as month-end domain events. Each event SHALL carry the `MonthEndClarificationId`, `sourceSystem`, creator `UserId`, subject employee `UserId` (optional), `YearMonth`, and `ProjectId`. `ClarificationCompletedEvent` SHALL additionally carry the resolver `UserId`. `ClarificationUpdatedEvent` SHALL carry the `actorId` (editor) and the updated `text`. Events SHALL be Java records.
 
-`ZepMailProcessingFailedEvent` SHALL also be defined in `hexagon/monthend/domain/event/` (see `ZEP mail processing failure fires ZepMailProcessingFailedEvent` requirement above).
+`ZepMailProcessingFailedEvent` SHALL also be defined as a month-end domain event (see `ZEP mail processing failure fires ZepMailProcessingFailedEvent` requirement above).
 
 Events are fired by the application service layer (not the domain model itself) after the repository operation succeeds.
 
@@ -242,3 +225,23 @@ The system SHALL provide a repository query that returns all clarifications in a
 #### Scenario: Controlling capacity scope excludes clarifications from projects the lead does not lead
 - **WHEN** clarifications are queried in the controlling capacity scope
 - **THEN** clarifications from projects where the lead has no eligible-actor role are not returned
+
+### Requirement: ZEP mail processing failures fire a domain event
+The system SHALL define `ZepMailProcessingFailedEvent` as a month-end domain event. The event SHALL carry the creator `UserId` (optional, populated when the creator could be resolved), creator email (optional), error message, and raw mail content (subject + HTML body). The event SHALL be a Java record.
+
+`CreateClarificationFromZepMailService` SHALL fire this event via CDI whenever a ZEP mail cannot be parsed or its processing raises an exception.
+
+#### Scenario: Parse failure fires ZepMailProcessingFailedEvent
+- **WHEN** `CreateClarificationFromZepMailService` processes a message that `ZepMailMessageParser` cannot parse
+- **THEN** a `ZepMailProcessingFailedEvent` is fired via CDI carrying the error message and raw mail content
+
+#### Scenario: Processing exception fires ZepMailProcessingFailedEvent with creator context
+- **WHEN** an exception occurs after the creator user has been resolved
+- **THEN** a `ZepMailProcessingFailedEvent` is fired carrying the resolved creator UserId and email alongside the error details
+
+### Requirement: Notification reports ZEP mail processing failures to the creator
+Notification SHALL observe the ZEP mail processing failure event and send the `ZEP_CLARIFICATION_PROCESSING_ERROR` mail to the creator when a creator email is present.
+
+#### Scenario: ZEP mail processing failure is reported to the creator
+- **WHEN** a `ZepMailProcessingFailedEvent` is fired
+- **THEN** notification sends a `ZEP_CLARIFICATION_PROCESSING_ERROR` mail to the creator if a creator email is present

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the HTTP endpoints exposed by the Project bounded context. Covers the project lead reading the projects they lead and toggling per-project `LEISTUNGSNACHWEIS` month-end task generation, restricted to the `PROJECT_LEAD` role and additionally authorized per target project.
+Defines the HTTP endpoints exposed by the project topic. Covers the project lead reading the projects they lead and toggling per-project `LEISTUNGSNACHWEIS` month-end task generation, restricted to the `PROJECT_LEAD` role and additionally authorized per target project.
 
 ## Requirements
 
@@ -87,11 +87,11 @@ The system SHALL expose `PUT /projects/{projectId}/leistungsnachweis-enabled`, r
 - **THEN** the system returns a not-found error
 
 ### Requirement: Leistungsnachweis cannot be enabled on a non-billable project through the settings endpoint
-Enabling Leistungsnachweis on a non-billable project through `PUT /projects/{projectId}/leistungsnachweis-enabled` SHALL be rejected with `400 Bad Request`, and the flag SHALL stay disabled. Disabling it on a non-billable project SHALL succeed and leave the flag disabled.
+Enabling Leistungsnachweis on a non-billable project through `PUT /projects/{projectId}/leistungsnachweis-enabled` SHALL be rejected with `409 Conflict` and `code: "LEISTUNGSNACHWEIS_NOT_APPLICABLE"`, and the flag SHALL stay disabled. Disabling it on a non-billable project SHALL succeed and leave the flag disabled.
 
 #### Scenario: Enabling Leistungsnachweis on a non-billable project is rejected
 - **WHEN** a project coordinator calls the endpoint for a non-billable project with `enabled=true`
-- **THEN** the system returns `400 Bad Request`
+- **THEN** the system returns `409 Conflict` with `code: "LEISTUNGSNACHWEIS_NOT_APPLICABLE"`
 - **THEN** the project's `leistungsnachweisEnabled` flag remains `false`
 
 #### Scenario: Disabling Leistungsnachweis on a non-billable project succeeds

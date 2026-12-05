@@ -1,0 +1,45 @@
+ClientConfig:
+  type: object
+  additionalProperties: false
+  required:
+    - clientId
+    - issuer
+    - scope
+    - zepOrigin
+    - personioOrigin
+  properties:
+    clientId:
+      type: string
+    issuer:
+      type: string
+    scope:
+      type: string
+      description: Space-separated OIDC scopes.
+    zepOrigin:
+      type: string
+      description: Base URL of ZEP.
+    personioOrigin:
+      type: string
+      description: Base URL of Personio.
+ApplicationInfo:
+  type: object
+  additionalProperties: false
+  required:
+    - version
+    - buildDate
+    - commit
+    - branch
+    - startedAt
+  properties:
+    version:
+      type: string
+    buildDate:
+      type: string
+      format: date-time
+    commit:
+      type: string
+    branch:
+      type: string
+    startedAt:
+      type: string
+      format: date-time

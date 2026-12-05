@@ -14,14 +14,14 @@ For each project in the repository, the system SHALL call `ZepProjectPort.fetchL
 - **THEN** `ZepProjectPort.fetchLeadUsernames(zepId)` is called once per project in the repository
 
 ### Requirement: Lead usernames are resolved to UserId references
-The system SHALL resolve each ZEP username to a `UserId` by calling `UserLookupPort.findUserIdByZepUsername(username)`. If a username cannot be resolved, that username SHALL be silently skipped. Project lead sync SHALL proceed for the remaining leads.
+The system SHALL resolve each ZEP username to the `UserId` of the stored user with that ZEP username. If no stored user has that username, the username SHALL be silently skipped. Project lead sync SHALL proceed for the remaining leads.
 
 #### Scenario: Known username is resolved to UserId
-- **WHEN** `UserLookupPort.findUserIdByZepUsername(username)` returns a UserId
-- **THEN** that UserId is included in the project's leads set
+- **WHEN** a stored user has the lead's ZEP username
+- **THEN** that user's UserId is included in the project's leads set
 
 #### Scenario: Unknown username is skipped silently
-- **WHEN** `UserLookupPort.findUserIdByZepUsername(username)` returns empty
+- **WHEN** no stored user has the lead's ZEP username
 - **THEN** that username is skipped
 - **THEN** project lead sync continues for the remaining leads and projects
 - **THEN** no exception is thrown

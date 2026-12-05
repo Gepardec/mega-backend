@@ -1,0 +1,74 @@
+package com.gepardec.mega.monthend.application;
+
+import com.gepardec.mega.monthend.domain.model.MonthEndEmployeeProjectContext;
+import com.gepardec.mega.monthend.domain.model.MonthEndProjectContext;
+import com.gepardec.mega.project.application.port.outbound.ZepProjectPort;
+import com.gepardec.mega.project.domain.model.Project;
+import com.gepardec.mega.shared.domain.error.DomainException;
+import com.gepardec.mega.shared.domain.error.ErrorCode;
+import com.gepardec.mega.shared.domain.model.ProjectId;
+import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.shared.domain.model.UserRef;
+import com.gepardec.mega.user.domain.model.User;
+import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import java.time.YearMonth;
+
+@ApplicationScoped
+public class MonthEndEmployeeProjectContextService {
+
+    private final MonthEndProjectContextService projectContextService;
+    private final UserRepository userRepository;
+    private final ZepProjectPort zepProjectPort;
+
+    @Inject
+    public MonthEndEmployeeProjectContextService(
+            MonthEndProjectContextService projectContextService,
+            UserRepository userRepository,
+            ZepProjectPort zepProjectPort
+    ) {
+        this.projectContextService = projectContextService;
+        this.userRepository = userRepository;
+        this.zepProjectPort = zepProjectPort;
+    }
+
+    public MonthEndEmployeeProjectContext resolve(YearMonth month, ProjectId projectId, UserId subjectEmployeeId) {
+        return resolve(projectContextService.resolve(month, projectId), subjectEmployeeId);
+    }
+
+    /**
+     * Builds the employee context on top of an already resolved project context, so the project and
+     * its leads are not loaded a second time. Only the subject is looked up.
+     */
+    public MonthEndEmployeeProjectContext resolve(MonthEndProjectContext projectContext, UserId subjectEmployeeId) {
+        YearMonth month = projectContext.month();
+        Project project = projectContext.project();
+
+        UserRef subjectEmployee = userRepository.findById(subjectEmployeeId)
+                .filter(user -> user.isActiveIn(month))
+                .filter(user -> !user.isSystemActor())
+                .map(User::toRef)
+                .orElseThrow(() -> new DomainException(
+                        ErrorCode.EMPLOYEE_NOT_ACTIVE,
+                        "month-end employee context not found for employee %s in %s".formatted(subjectEmployeeId.value(), month)
+                ));
+
+        if (!zepProjectPort.fetchMemberUsernames(project.zepId(), month)
+                .contains(subjectEmployee.zepUsername())) {
+            throw new DomainException(
+                    ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT,
+                    "employee %s is not assigned to project %s in %s"
+                            .formatted(subjectEmployeeId.value(), project.id().value(), month)
+            );
+        }
+
+        return new MonthEndEmployeeProjectContext(
+                month,
+                project,
+                subjectEmployee,
+                projectContext.eligibleProjectLeadIds()
+        );
+    }
+}

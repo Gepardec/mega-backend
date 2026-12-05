@@ -6,38 +6,6 @@ Defines the `Project` aggregate root within the hexagonal domain. A Project repr
 
 ## Requirements
 
-### Requirement: Project aggregate encapsulates identity and master data
-The `Project` aggregate SHALL be modeled as an immutable, record-oriented type holding a stable internal `ProjectId` (UUID), a ZEP numeric id (`zepId`), a unique `name`, a `startDate`, an optional `endDate`, a `billable` boolean flag, a `leistungsnachweisEnabled` boolean flag, and a set of `UserId` references representing project leads. State transitions such as ZEP resync and project lead sync SHALL return new Project instances instead of mutating existing state. The aggregate SHALL NOT hold any workflow state (that is the concern of a future capability).
-
-The `leistungsnachweisEnabled` flag is MEGA-managed (not sourced from ZEP). Its value on creation and its behavior on ZEP resync are governed by the requirement "Leistungsnachweis can only be enabled on billable projects". It SHALL be preserved across project lead sync. A dedicated state transition SHALL return a new Project instance with the flag set to a caller-provided value, subject to the same requirement.
-
-`MonthEndProjectSnapshot` — the monthend-specific read model derived from `Project` — SHALL carry `{ ProjectId id, int zepId, String name, boolean billable, boolean leistungsnachweisEnabled, Set<UserId> leadIds }` only. It SHALL NOT carry `startDate` or `endDate`; activeness filtering for a given month SHALL be enforced in the adapter before returning the snapshot to the application layer.
-
-#### Scenario: Project created from ZEP profile data
-- **WHEN** `Project.create(ProjectId, ZepProjectProfile)` is called
-- **THEN** a new immutable Project instance is returned with name, zepId, startDate, endDate, and billable populated from the profile
-- **THEN** the leads set is empty
-- **THEN** `leistungsnachweisEnabled` equals the profile's billability
-
-#### Scenario: Project reconstituted from persisted state
-- **WHEN** `new Project(id, zepId, name, startDate, endDate, billable, leistungsnachweisEnabled, leads)` is called with values that satisfy the billability rule for Leistungsnachweis
-- **THEN** a new immutable Project instance is returned with all fields set as provided
-
-#### Scenario: Existing project resynced from ZEP
-- **WHEN** `Project.withSyncedZepData(ZepProjectProfile)` is called with updated profile data
-- **THEN** a new Project instance is returned with updated name, startDate, endDate, and billable fields
-- **THEN** the existing `ProjectId` and leads set are preserved
-
-#### Scenario: Leistungsnachweis flag is toggled
-- **WHEN** `Project.withLeistungsnachweisEnabled(false)` is called on a project whose flag is `true`
-- **THEN** a new Project instance is returned with `leistungsnachweisEnabled` set to `false`
-- **THEN** all other fields, including `ProjectId` and leads, are preserved
-
-#### Scenario: MonthEndProjectSnapshot does not carry date range fields
-- **WHEN** `MonthEndProjectSnapshot` is constructed
-- **THEN** it contains `id`, `zepId`, `name`, `billable`, `leistungsnachweisEnabled`, and `leadIds` only
-- **THEN** no `startDate` or `endDate` field exists on `MonthEndProjectSnapshot`
-
 ### Requirement: ZepProjectProfile carries billability
 The `ZepProjectProfile` value object SHALL include a `billable` boolean field derived from the ZEP `billingType.id`. A project is billable when `billingType.id` is 1 (BILLABLE) or 2 (BILLABLE_FIXED). A null `billingType` SHALL be treated as non-billable.
 
@@ -78,11 +46,11 @@ The `leads` field SHALL be a `Set<UserId>` carried directly on the `Project` agg
 - **THEN** the `leistungsnachweisEnabled` flag is preserved on the new instance
 
 ### Requirement: Project is decoupled from Quarkus and JPA infrastructure
-The `Project` aggregate and its supporting value objects (`ZepProjectProfile`) SHALL NOT import or depend on any Quarkus, CDI, or JPA annotations. `ProjectId` is now a shared kernel type and is imported from `com.gepardec.mega.hexagon.shared.domain.model`.
+The `Project` aggregate and its supporting value objects (`ZepProjectProfile`) SHALL NOT import or depend on any Quarkus, CDI, or JPA annotations. `ProjectId` is a shared kernel type.
 
 #### Scenario: Project class has no framework imports
 - **WHEN** `Project.java` is compiled
-- **THEN** it imports only from `com.gepardec.mega.hexagon.project`, `com.gepardec.mega.hexagon.shared.domain.model`, `java.*`, and standard libraries
+- **THEN** it depends only on the project topic's own domain types, the shared kernel, `java.*`, and standard libraries
 
 ### Requirement: Leistungsnachweis can only be enabled on billable projects
 A non-billable project SHALL always have Leistungsnachweis disabled. No project SHALL exist with Leistungsnachweis enabled while it is non-billable, either in memory or in storage.
@@ -160,3 +128,32 @@ The ZEP project status, including whether the project is still bookable, SHALL N
 - **WHEN** a project lead sets the end date of a project in ZEP to 2026-11-30 and the change has been synced
 - **THEN** the project is active in 2026-11
 - **THEN** the project is not active in 2026-12, and no month-end tasks are generated for it for 2026-12
+
+### Requirement: Project aggregate holds identity and master data
+The `Project` aggregate SHALL hold a stable internal `ProjectId` (UUID), a ZEP numeric id (`zepId`), a unique `name`, a `startDate`, an optional `endDate`, a `billable` boolean flag, a `leistungsnachweisEnabled` boolean flag, and a set of `UserId` references representing project leads. The aggregate SHALL NOT hold any workflow state (that is the concern of a future capability).
+
+#### Scenario: Project created from ZEP profile data
+- **WHEN** `Project.create(ProjectId, ZepProjectProfile)` is called
+- **THEN** a new immutable Project instance is returned with name, zepId, startDate, endDate, and billable populated from the profile
+- **THEN** the leads set is empty
+- **THEN** `leistungsnachweisEnabled` equals the profile's billability
+
+#### Scenario: Project reconstituted from persisted state
+- **WHEN** `new Project(id, zepId, name, startDate, endDate, billable, leistungsnachweisEnabled, leads)` is called with values that satisfy the billability rule for Leistungsnachweis
+- **THEN** a new immutable Project instance is returned with all fields set as provided
+
+### Requirement: Project state transitions return new instances
+The `Project` aggregate SHALL be modeled as an immutable, record-oriented type. State transitions such as ZEP resync and project lead sync SHALL return new Project instances instead of mutating existing state.
+
+#### Scenario: Existing project resynced from ZEP
+- **WHEN** `Project.withSyncedZepData(ZepProjectProfile)` is called with updated profile data
+- **THEN** a new Project instance is returned with updated name, startDate, endDate, and billable fields
+- **THEN** the existing `ProjectId` and leads set are preserved
+
+### Requirement: Leistungsnachweis flag is managed by MEGA
+The `leistungsnachweisEnabled` flag is MEGA-managed (not sourced from ZEP). Its value on creation and its behavior on ZEP resync are governed by the requirement "Leistungsnachweis can only be enabled on billable projects". It SHALL be preserved across project lead sync. A dedicated state transition SHALL return a new Project instance with the flag set to a caller-provided value, subject to the same requirement.
+
+#### Scenario: Leistungsnachweis flag is toggled
+- **WHEN** `Project.withLeistungsnachweisEnabled(false)` is called on a project whose flag is `true`
+- **THEN** a new Project instance is returned with `leistungsnachweisEnabled` set to `false`
+- **THEN** all other fields, including `ProjectId` and leads, are preserved

@@ -27,8 +27,12 @@
         $ref: '../responses/common.yaml#/BadRequest'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 '/worktime/warnings/{payrollMonth}':
   get:
     tags:
@@ -52,8 +56,12 @@
         $ref: '../responses/common.yaml#/BadRequest'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 '/worktime/absence-summary/{payrollMonth}':
   get:
     tags:
@@ -77,10 +85,12 @@
         $ref: '../responses/common.yaml#/Unauthorized'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
-      '404':
-        $ref: '../responses/common.yaml#/NotFound'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 '/worktime/office-day-summary/{payrollMonth}':
   get:
     tags:
@@ -104,10 +114,12 @@
         $ref: '../responses/common.yaml#/Unauthorized'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
-      '404':
-        $ref: '../responses/common.yaml#/NotFound'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 '/worktime/hours-summary/{payrollMonth}':
   get:
     tags:
@@ -131,10 +143,12 @@
         $ref: '../responses/common.yaml#/Unauthorized'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
-      '404':
-        $ref: '../responses/common.yaml#/NotFound'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 /worktime/warning-rules:
   get:
     tags:

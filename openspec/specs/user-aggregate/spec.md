@@ -7,11 +7,11 @@ Defines the `User` aggregate root within the hexagonal domain. A User represents
 ## Requirements
 
 ### Requirement: User aggregate stores locally owned user data and stable provider references
-The system SHALL model the hexagon `User` aggregate around locally owned data: internal `UserId`, `Email`, `FullName`, `ZepUsername`, nullable `PersonioId`, `EmploymentPeriods`, and a set of roles. `ZepUsername` and `PersonioId` SHALL be modeled as dedicated value objects. `FullName` and `ZepUsername` SHALL reside in `shared/domain/model/` rather than `user/domain/model/`, as they are shared kernel types used across modules. The aggregate SHALL NOT embed full ZEP or Personio profile snapshots as persisted state.
+The system SHALL model the hexagon `User` aggregate around locally owned data: internal `UserId`, `Email`, `FullName`, `ZepUsername`, nullable `PersonioId`, `EmploymentPeriods`, and a set of roles. `ZepUsername` and `PersonioId` SHALL be modeled as dedicated value objects. `FullName` and `ZepUsername` SHALL reside in the shared kernel rather than the user domain model, as they are shared kernel types used across modules. The aggregate SHALL NOT embed full ZEP or Personio profile snapshots as persisted state.
 
 #### Scenario: New user created from synced provider references
 - **WHEN** a new User is created from synced provider data
-- **THEN** the User stores the synced ZEP username as a `ZepUsername` value object from `shared/domain/model/`
+- **THEN** the User stores the synced ZEP username as the shared kernel's `ZepUsername` value object
 - **THEN** the User stores a nullable `PersonioId` reference without embedding full provider detail objects
 
 #### Scenario: Existing user reconstituted from local persistence
@@ -21,8 +21,8 @@ The system SHALL model the hexagon `User` aggregate around locally owned data: i
 
 #### Scenario: FullName and ZepUsername imported from shared kernel
 - **WHEN** any class in any module references `FullName` or `ZepUsername`
-- **THEN** the import originates from `com.gepardec.mega.hexagon.shared.domain.model`
-- **THEN** no copy of `FullName` or `ZepUsername` exists in `user/domain/model/`
+- **THEN** it uses the type defined in the shared kernel
+- **THEN** no copy of `FullName` or `ZepUsername` exists in the user domain model
 
 ### Requirement: User has a stable domain identity
 The system SHALL assign each User a UUID generated internally (`UserId`) that is independent of any external system identifier. ZEP username and nullable Personio ID SHALL be stored as `ZepUsername` and `PersonioId` value objects on the User aggregate and SHALL NOT replace the User's internal identity.
@@ -126,17 +126,6 @@ When writing a release date to ZEP, the system SHALL send only the release date 
 #### Scenario: ZEP write contains only the release date
 - **WHEN** a release date update is sent to ZEP
 - **THEN** the request body contains only the release date field
-
-### Requirement: User BC queries month-end task completion via an outbound port
-The user BC SHALL access month-end task completion state through a dedicated outbound port that returns the set of employee IDs for whom all tasks in a given month are complete. The port contract SHALL use only shared domain types and SHALL NOT couple the user BC to monthend internals.
-
-#### Scenario: Port returns employees with all tasks done
-- **WHEN** the port is queried for a given month
-- **THEN** only employees whose every task for that month is complete are returned
-
-#### Scenario: Port excludes employees with open tasks
-- **WHEN** an employee has at least one open task in the queried month
-- **THEN** that employee is not included in the result
 
 ### Requirement: User external classification is derived from ZEP username prefix
 The system SHALL classify a `User` as external if their `ZepUsername` starts with the letter "e". This classification SHALL be a pure derivation from the stored `ZepUsername` value — no additional field is persisted. The `ZepUsername` value object SHALL expose an `isExternal()` predicate. The `User` aggregate SHALL expose an `isExternal()` convenience predicate that delegates to its `ZepUsername`.

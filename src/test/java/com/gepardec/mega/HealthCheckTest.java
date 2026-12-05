@@ -1,0 +1,42 @@
+package com.gepardec.mega;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.apache.http.HttpStatus;
+import org.junit.jupiter.api.Test;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+
+@QuarkusTest
+class HealthCheckTest {
+
+    @Test
+    void ready_whenCalled_thenReturnsHttpStatusOK() {
+        given().when()
+                .get("/health/ready")
+                .then().assertThat().statusCode(HttpStatus.SC_OK);
+    }
+
+    @Test
+    void live_whenCalled_thenReturnsHttpStatusOK() {
+        given().when()
+                .get("/health/live")
+                .then().assertThat().statusCode(HttpStatus.SC_OK);
+    }
+
+    @Test
+    void well_whenCalled_thenReturnsUp() {
+        given().when()
+                .get("/health/well")
+                .then().assertThat()
+                .statusCode(HttpStatus.SC_OK)
+                .body("status", equalTo("UP"));
+    }
+
+    @Test
+    void health_whenCalled_thenReturnsHttpStatusOK() {
+        given().when()
+                .get("/health")
+                .then().assertThat().statusCode(HttpStatus.SC_OK);
+    }
+}

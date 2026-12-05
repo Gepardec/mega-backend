@@ -7,18 +7,18 @@ Defines where transaction boundaries are allowed in the hexagon backend and enfo
 ## Requirements
 
 ### Requirement: Transaction boundary owned exclusively by application services
-Within the `com.gepardec.mega.hexagon` package, `@Transactional` SHALL be applied exclusively to classes residing in an `application` sub-package. No class outside an `application` sub-package (including outbound adapters, inbound adapters, and domain classes) SHALL carry a `@Transactional` annotation. This rule SHALL be enforced by an ArchUnit architecture test.
+Across the application code, `@Transactional` SHALL be applied exclusively to classes of a topic's application layer. No class outside an application layer (including outbound adapters, inbound adapters, and domain classes) SHALL carry a `@Transactional` annotation. This rule SHALL be enforced by an ArchUnit architecture test.
 
 #### Scenario: Outbound adapter is not annotated
-- **WHEN** a class resides in `..hexagon..adapter.outbound..`
+- **WHEN** a class is an outbound adapter
 - **THEN** the class SHALL NOT be annotated with `@Transactional` at either class or method level
 
 #### Scenario: Inbound adapter is not annotated
-- **WHEN** a class resides in `..hexagon..adapter.inbound..`
+- **WHEN** a class is an inbound adapter
 - **THEN** the class SHALL NOT be annotated with `@Transactional` at either class or method level
 
 #### Scenario: Domain class is not annotated
-- **WHEN** a class resides in `..hexagon..domain..`
+- **WHEN** a class resides in a domain layer
 - **THEN** the class SHALL NOT be annotated with `@Transactional` at either class or method level
 
 #### Scenario: ArchUnit rule blocks annotation in wrong layer
@@ -26,10 +26,10 @@ Within the `com.gepardec.mega.hexagon` package, `@Transactional` SHALL be applie
 - **THEN** the ArchUnit test SHALL fail, preventing the build from passing
 
 ### Requirement: All hexagon application services must declare a transaction boundary
-Every class in `..hexagon..application..` that implements a `*UseCase` interface SHALL be annotated with `@Transactional`. This ensures no use case implementation silently executes outside a transaction scope.
+Every application-layer class that implements a `*UseCase` interface SHALL be annotated with `@Transactional`. This ensures no use case implementation silently executes outside a transaction scope.
 
 #### Scenario: Application service implements UseCase and is annotated
-- **WHEN** a class in `..hexagon..application..` implements a `*UseCase` interface
+- **WHEN** an application-layer class implements a `*UseCase` interface
 - **THEN** the class SHALL be annotated with `@Transactional`
 
 #### Scenario: ArchUnit rule blocks missing annotation on application service

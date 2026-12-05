@@ -7,7 +7,7 @@ TBD — defines the `RegularWorkingTimes` aggregate that wraps a list of `Regula
 ## Requirements
 
 ### Requirement: RegularWorkingTimes aggregate encapsulates a list of regular working times
-The system SHALL provide a `RegularWorkingTimes` record in `com.gepardec.mega.hexagon.user.domain.model` that wraps a `List<RegularWorkingTime>` and exposes temporal query methods. It SHALL provide a static `empty()` factory and a convenience single-entry constructor. It SHALL NOT depend on `commons-collections4`; standard Java list operations SHALL be used instead.
+The system SHALL provide a `RegularWorkingTimes` record in the user domain model that wraps a `List<RegularWorkingTime>` and exposes temporal query methods. It SHALL provide a static `empty()` factory and a convenience single-entry constructor. It SHALL NOT depend on `commons-collections4`; standard Java list operations SHALL be used instead.
 
 #### Scenario: Empty aggregate is created
 - **WHEN** `RegularWorkingTimes.empty()` is called

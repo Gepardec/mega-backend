@@ -1,0 +1,30 @@
+'/config':
+  get:
+    tags:
+      - Application
+    operationId: getClientConfig
+    summary: Get the configuration the frontend needs at startup
+    security: [ ]
+    responses:
+      '200':
+        description: Client configuration
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/application.yaml#/ClientConfig'
+      '500': { $ref: '../responses/common.yaml#/InternalServerError' }
+'/info':
+  get:
+    tags:
+      - Application
+    operationId: getApplicationInfo
+    summary: Get information about the running build
+    security: [ ]
+    responses:
+      '200':
+        description: Build information and start time of the running instance
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/application.yaml#/ApplicationInfo'
+      '500': { $ref: '../responses/common.yaml#/InternalServerError' }

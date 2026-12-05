@@ -4,6 +4,8 @@ info:
   version: 1.0.0
   description: Spec-first REST API for month-end and worktime flows.
 tags:
+  - name: Application
+    description: Public application metadata for clients, available without authentication.
   - name: MonthEnd
     description: Month-end endpoints for employees and project leads
   - name: Cron
@@ -21,6 +23,10 @@ tags:
   - name: Expense
     description: Expense receipt endpoints for employees
 paths:
+  /config:
+    $ref: './paths/application.yaml#/~1config'
+  /info:
+    $ref: './paths/application.yaml#/~1info'
   /monthend/payroll-month:
     $ref: './paths/monthend.yaml#/~1monthend~1payroll-month'
   /monthend/{month}/status-overview:
@@ -41,6 +47,8 @@ paths:
     $ref: './paths/monthend.yaml#/~1monthend~1clarifications~1{clarificationId}'
   /monthend/clarifications/{clarificationId}/resolve:
     $ref: './paths/monthend.yaml#/~1monthend~1clarifications~1{clarificationId}~1resolve'
+  /monthend/zep-mails/import:
+    $ref: './paths/monthend.yaml#/~1monthend~1zep-mails~1import'
   /monthend/{month}/generate:
     $ref: './paths/monthend.yaml#/~1monthend~1{month}~1generate'
   /users/active:
@@ -77,6 +85,10 @@ paths:
     $ref: './paths/projects.yaml#/~1projects~1{projectId}~1leistungsnachweis-enabled'
 components:
   schemas:
+    ClientConfig:
+      $ref: './schemas/application.yaml#/ClientConfig'
+    ApplicationInfo:
+      $ref: './schemas/application.yaml#/ApplicationInfo'
     ActiveUser:
       $ref: './schemas/user.yaml#/ActiveUser'
     User:
@@ -89,8 +101,12 @@ components:
       $ref: './schemas/user.yaml#/UpdateReleaseDatesRequest'
     UpdateReleaseDatesResponse:
       $ref: './schemas/user.yaml#/UpdateReleaseDatesResponse'
-    InternalRateUploadError:
-      $ref: './schemas/user.yaml#/InternalRateUploadError'
+    InternalRateUploadProblem:
+      $ref: './schemas/user.yaml#/InternalRateUploadProblem'
+    Problem:
+      $ref: './schemas/shared.yaml#/Problem'
+    Violation:
+      $ref: './schemas/shared.yaml#/Violation'
     ProjectSettings:
       $ref: './schemas/projects.yaml#/ProjectSettings'
     LeistungsnachweisToggleRequest:

@@ -7,7 +7,7 @@ TBD — defines the `EmploymentPeriods` aggregate that wraps a list of `Employme
 ## Requirements
 
 ### Requirement: EmploymentPeriods aggregate encapsulates a list of employment periods
-The system SHALL provide an `EmploymentPeriods` record in `com.gepardec.mega.hexagon.user.domain.model` that wraps a `List<EmploymentPeriod>` and exposes temporal query methods. It SHALL provide a static `empty()` factory and a convenience single-period constructor.
+The system SHALL provide an `EmploymentPeriods` record in the user domain model that wraps a `List<EmploymentPeriod>` and exposes temporal query methods. It SHALL provide a static `empty()` factory and a convenience single-period constructor.
 
 #### Scenario: Empty aggregate is created
 - **WHEN** `EmploymentPeriods.empty()` is called

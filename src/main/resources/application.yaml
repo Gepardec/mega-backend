@@ -19,27 +19,12 @@ quarkus:
 
   liquibase:
     change-log: "db/changelog-master.xml"
+    migrate-at-start: true
 
   hibernate-orm:
     mapping:
       format:
         global: ignore
-
-  cache:
-    caffeine:
-      "employee":
-        initial-capacity: 50
-        expire-after-write: 3M
-      "projectentry":
-        expire-after-write: 3M
-      "project":
-        expire-after-write: 3M
-      "zep-liveness":
-        maximum-size: 1
-        expire-after-write: 1M
-      "personio-liveness":
-        maximum-size: 1
-        expire-after-write: 1M
 
   mailer:
     auth-methods: "DIGEST-MD5 CRAM-SHA256 CRAM-SHA1 CRAM-MD5 PLAIN LOGIN"
@@ -68,12 +53,8 @@ quarkus:
   rest-client:
     personio-api-v1:
       url: "https://api.personio.de/v1"
-    personio-health:
-      url: "https://api.personio.de"
     zep:
       url: "${mega.zep.origin}/next/api/v1/"
-    zep-health:
-      url: "${mega.zep.origin}‚"
 
   oidc:
     # for the default client (mega) we verify the access token locally
@@ -102,7 +83,12 @@ quarkus:
 
 mp:
   openapi:
-    filter: com.gepardec.mega.application.filter.MegaCronSecuritySchemaOASFilter
+    filter: com.gepardec.mega.shared.adapter.inbound.rest.MegaCronSecuritySchemaOASFilter
+    # keys must be nested: a dotted key becomes one quoted segment, which SmallRye ignores
+    schema:
+      java:
+        time:
+          YearMonth: '{"name": "YearMonth", "type": "string", "format": "year-month", "example": "2026-09"}'
 
 # disables response sanitizing which caused payload to be removed from response in case of an error.
 # Personio includes a payload in error responses. When the status code is e.g. 404 we need to read the response for accurate error handling.
@@ -115,7 +101,7 @@ mega:
   info:
     build:
       version: "${revision:local}"
-      date: "${timestamp:2007-12-03T10:15:30}"
+      date: "${timestamp:2007-12-03T10:15:30Z}"
 
     git:
       branch: "${BRANCH:local}"
@@ -145,8 +131,6 @@ mega:
       client-id: "mega-cron"
 
   mail:
-    employees:
-      notification: false
     reminder:
       om:
         - "werner.bruckmueller@gepardec.com"
@@ -211,8 +195,6 @@ mega:
 
     mail:
       subject-prefix: "LOCAL: "
-      employees:
-        notification: true
   google:
     gmail:
     pubsub:
@@ -242,8 +224,6 @@ mega:
       password: mega
       jdbc:
         url: 'jdbc:h2:mem:mega;MODE=PostgreSQL;INIT=create schema if not exists mega\;SET SCHEMA mega'
-    liquibase:
-      migrate-at-start: true
     hibernate-orm:
       schema-management:
         strategy: drop-and-create
@@ -268,8 +248,6 @@ mega:
     mail:
       subject-prefix: "UNIT-TEST: "
 
-      employees:
-        notification: true
       reminder:
         om:
           - "blubb"

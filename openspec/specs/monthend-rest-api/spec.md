@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the monthend bounded context is exposed over REST: which endpoints expose which monthend capability (status overview, payroll month, task completion and bulk completion, clarifications, self-service preparation and internal generation), the roles each requires, how the actor and capacity are resolved, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
+Defines how the monthend topic is exposed over REST: which endpoints expose which monthend capability (status overview, payroll month, task completion and bulk completion, clarifications, self-service preparation and internal generation), the roles each requires, how the actor and capacity are resolved, and error responses beyond the shared rules in `rest-api-conventions`. Response shapes are defined by the canonical OpenAPI contract.
 
 ## Requirements
 
@@ -164,11 +164,11 @@ The contract SHALL group monthend endpoints secured by the internal client-crede
 - **THEN** the endpoint carries no tag that any employee-facing or project-lead-facing monthend endpoint also carries
 
 ### Requirement: Project-lead bulk completion rejects invalid requests
-The project-lead bulk completion endpoint SHALL respond with `400` for any `type` other than `LEISTUNGSNACHWEIS` or `PROJECT_LEAD_REVIEW`, and with `403` when the caller is not an eligible actor on at least one task of the requested type of the referenced project in that month, including when the project is unknown or has no tasks of that type. A caller who is eligible on tasks of the requested type but has none of them open SHALL receive `200` with an empty `completed` array.
+The project-lead bulk completion endpoint SHALL respond with `422` and `code: "TASK_TYPE_NOT_BULK_COMPLETABLE"` for any `type` other than `LEISTUNGSNACHWEIS` or `PROJECT_LEAD_REVIEW`, and with `403` when the caller is not an eligible actor on at least one task of the requested type of the referenced project in that month, including when the project is unknown or has no tasks of that type. A caller who is eligible on tasks of the requested type but has none of them open SHALL receive `200` with an empty `completed` array.
 
 #### Scenario: Unsupported task type is rejected
 - **WHEN** a project lead submits the request with `type` set to `EMPLOYEE_TIME_CHECK` or `ABRECHNUNG`
-- **THEN** the API rejects the request with `400`
+- **THEN** the API rejects the request with `422` and `code: "TASK_TYPE_NOT_BULK_COMPLETABLE"`
 
 #### Scenario: Caller who does not lead the project is forbidden
 - **WHEN** an authenticated project lead submits `{ "type": "PROJECT_LEAD_REVIEW" }` for a project they do not lead in that month
@@ -325,3 +325,19 @@ The system SHALL provide `POST /monthend/{month}/my-tasks/complete`, where `mont
 - **THEN** the API completes every open `EMPLOYEE_TIME_CHECK` task in that month whose subject is the caller, across all their projects
 - **THEN** the API returns `200` with a `completed` array containing one entry per newly completed task
 - **THEN** each completed task records the authenticated caller as the completing actor
+
+### Requirement: Internal ZEP mail import is available through the API contract
+The system SHALL provide `POST /monthend/zep-mails/import` in the OpenAPI contract for operational callers. The endpoint SHALL run the same ZEP mail import as the Pub/Sub webhook: it reads the unread ZEP mails and creates clarifications from them. It SHALL return `204 No Content` once the import has finished. The endpoint SHALL require the internal mail cron role of the client-credentials scheme and SHALL carry the `Cron` tag.
+
+#### Scenario: Ops caller triggers the ZEP mail import
+- **WHEN** an internal caller with the mail cron role submits `POST /monthend/zep-mails/import` while the mailbox holds one valid unread ZEP mail
+- **THEN** the API creates a clarification from that mail
+- **THEN** the API returns `204 No Content`
+
+#### Scenario: Caller without the mail cron role cannot trigger the import
+- **WHEN** an authenticated caller without the mail cron role submits `POST /monthend/zep-mails/import`
+- **THEN** the API rejects the request as forbidden
+
+#### Scenario: Import endpoint carries the Cron tag
+- **WHEN** the contract is inspected for the tags carried by `POST /monthend/zep-mails/import`
+- **THEN** the endpoint carries the `Cron` tag

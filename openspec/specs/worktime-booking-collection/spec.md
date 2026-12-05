@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the canonical, immutable collection representation of detailed time bookings within the `worktime` BC: its construction and ordering guarantees, the reusable domain views it exposes (by date, working-time-contributing, project, journey), its aggregate facts (booked dates, total duration), and the boundary that keeps warning decisions out of it.
+Defines the canonical, immutable collection representation of detailed time bookings within the `worktime` topic: its construction and ordering guarantees, the reusable domain views it exposes (by date, working-time-contributing, project, journey), its aggregate facts (booked dates, total duration), and the boundary that keeps warning decisions out of it.
 
 ## Requirements
 

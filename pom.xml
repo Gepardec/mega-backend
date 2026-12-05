@@ -36,7 +36,7 @@
 
         <revision>4.8.0</revision>
         <timestamp>${maven.build.timestamp}</timestamp>
-        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss</maven.build.timestamp.format>
+        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
 
         <!-- 3rd-party version properties -->
         <google-api-client-bom.version>2.9.1</google-api-client-bom.version>
@@ -151,10 +151,6 @@
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-undertow</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
             <artifactId>quarkus-mailer</artifactId>
         </dependency>
         <dependency>
@@ -162,8 +158,8 @@
             <artifactId>quarkus-liquibase</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-cache</artifactId>
+            <groupId>io.quarkiverse.httpproblem</groupId>
+            <artifactId>quarkus-http-problem</artifactId>
         </dependency>
 
         <!-- Quarkus JPA-Extensions -->
@@ -399,8 +395,8 @@
                             <inputSpec>${project.build.directory}/generated-sources/openapi-bundle/openapi/openapi.yaml</inputSpec>
                             <generatorName>jaxrs-spec</generatorName>
                             <output>${project.build.directory}/generated-sources/openapi</output>
-                            <apiPackage>com.gepardec.mega.hexagon.generated.api</apiPackage>
-                            <modelPackage>com.gepardec.mega.hexagon.generated.model</modelPackage>
+                            <apiPackage>com.gepardec.mega.generated.api</apiPackage>
+                            <modelPackage>com.gepardec.mega.generated.model</modelPackage>
                             <generateSupportingFiles>false</generateSupportingFiles>
                             <generateModelTests>false</generateModelTests>
                             <generateApiTests>false</generateApiTests>
@@ -408,6 +404,13 @@
                             <generateApiDocumentation>true</generateApiDocumentation>
                             <addCompileSourceRoot>true</addCompileSourceRoot>
                             <modelNameSuffix>Dto</modelNameSuffix>
+                            <typeMappings>
+                                <typeMapping>string+year-month=YearMonth</typeMapping>
+                                <typeMapping>YearMonth=YearMonth</typeMapping>
+                            </typeMappings>
+                            <importMappings>
+                                <importMapping>YearMonth=java.time.YearMonth</importMapping>
+                            </importMappings>
                             <configOptions>
                                 <interfaceOnly>true</interfaceOnly>
                                 <useJakartaEe>true</useJakartaEe>
@@ -417,6 +420,7 @@
                                 <returnResponse>true</returnResponse>
                                 <dateLibrary>java8</dateLibrary>
                                 <openApiNullable>false</openApiNullable>
+                                <generateJsonCreator>false</generateJsonCreator>
                                 <hideGenerationTimestamp>true</hideGenerationTimestamp>
                                 <useSwaggerAnnotations>false</useSwaggerAnnotations>
                                 <annotationLibrary>none</annotationLibrary>
