@@ -1,9 +1,10 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndProjectContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.user.domain.model.User;
@@ -33,7 +34,8 @@ public class MonthEndProjectContextService {
     public MonthEndProjectContext resolve(YearMonth month, ProjectId projectId) {
         Project project = projectRepository.findById(projectId)
                 .filter(candidate -> candidate.isActiveIn(month))
-                .orElseThrow(() -> new MonthEndProjectContextNotFoundException(
+                .orElseThrow(() -> new DomainException(
+                        ErrorCode.PROJECT_NOT_ACTIVE,
                         "month-end project context not found for project %s in %s".formatted(projectId.value(), month)
                 ));
 

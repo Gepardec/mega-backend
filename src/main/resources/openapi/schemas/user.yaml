@@ -95,25 +95,21 @@ UpdateReleaseDatesResponse:
       items:
         type: string
         format: uuid
-InternalRateUploadError:
-  type: object
-  additionalProperties: false
-  required:
-    - errorCode
-    - lines
-  properties:
-    errorCode:
-      type: string
-      description: >-
-        Why the upload was rejected: EMPTY_FILE (no data rows), BAD_FORMAT (rows with a wrong
-        column count, a non-numeric hourly rate or an unparseable date) or UNKNOWN_USERS (rows
-        naming an unknown ZEP username).
-    lines:
-      description: 1-based line numbers of the offending rows; empty for EMPTY_FILE.
-      type: array
-      items:
-        type: integer
-        format: int32
+InternalRateUploadProblem:
+  description: >-
+    Problem returned when an internal-rate CSV upload is rejected; `code` identifies the reason.
+  allOf:
+    - $ref: './shared.yaml#/Problem'
+    - type: object
+      required:
+        - lines
+      properties:
+        lines:
+          type: array
+          description: 1-based line numbers of the offending CSV rows; empty when the failure concerns no specific row.
+          items:
+            type: integer
+            format: int32
 Leaders:
   type: object
   additionalProperties: false

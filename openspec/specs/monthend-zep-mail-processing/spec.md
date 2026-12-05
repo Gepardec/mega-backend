@@ -7,7 +7,7 @@ Defines how monthend receives ZEP mail webhook notifications, parses them, and c
 ## Requirements
 
 ### Requirement: ZEP mail webhook triggers clarification creation in monthend
-The system SHALL provide a `ZepMailWebhookResource` REST adapter in monthend that exposes the `/pubsub/message-received` endpoint. On receipt of a Pub/Sub notification the adapter SHALL invoke `CreateClarificationFromZepMailUseCase`. The adapter SHALL return HTTP 200 on success and HTTP 500 on unhandled exception, preserving the existing contract.
+The system SHALL provide a `ZepMailWebhookResource` REST adapter in monthend that exposes the `/pubsub/message-received` endpoint. On receipt of a Pub/Sub notification the adapter SHALL invoke `CreateClarificationFromZepMailUseCase`. The adapter SHALL return HTTP 200 on success and HTTP 500 on unhandled exception, so Pub/Sub keeps retrying failed deliveries. The 500 response SHALL be a problem that does not contain the exception message.
 
 #### Scenario: Webhook invocation triggers clarification creation
 - **WHEN** a POST request is received at `/pubsub/message-received`
@@ -15,7 +15,8 @@ The system SHALL provide a `ZepMailWebhookResource` REST adapter in monthend tha
 
 #### Scenario: Unhandled exception returns HTTP 500
 - **WHEN** `CreateClarificationFromZepMailUseCase` throws an unhandled exception
-- **THEN** the adapter returns HTTP 500 with the error message in the response body
+- **THEN** the adapter returns HTTP 500 with a problem body
+- **THEN** the response body does not contain the exception message
 
 ### Requirement: CreateClarificationFromZepMailUseCase fetches, parses, and creates clarifications directly
 The system SHALL provide a `CreateClarificationFromZepMailUseCase` in monthend that, when invoked, fetches unread messages from the ZEP mailbox via `ZepMailboxPort`, parses each message via `ZepMailMessageParser`, and for each successfully parsed message calls the monthend domain/repositories directly to create a `MonthEndClarification` with `SourceSystem.ZEP`. No intermediate CDI integration event is used.

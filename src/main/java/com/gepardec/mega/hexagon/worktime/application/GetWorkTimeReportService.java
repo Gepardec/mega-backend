@@ -3,6 +3,8 @@ package com.gepardec.mega.hexagon.worktime.application;
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -12,8 +14,6 @@ import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetWorkTimeReportUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeValidationException;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookings;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeReport;
@@ -73,7 +73,7 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
         UserRef employee = userRepository.findById(actorId)
                 .filter(user -> user.isActiveIn(month))
                 .map(User::toRef)
-                .orElseThrow(() -> new WorkTimeUserNotFoundException("user not found: " + actorId.value()));
+                .orElseThrow(() -> new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee %s is not active in %s".formatted(actorId.value(), month)));
         ZepUsername zepUsername = requireZepUsername(employee);
 
         return new WorkTimeScope(
@@ -170,7 +170,7 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
 
     private ZepUsername requireZepUsername(UserRef user) {
         if (user.zepUsername() == null || user.zepUsername().value().isBlank()) {
-            throw new WorkTimeValidationException("zep username missing for user: " + user.id().value());
+            throw new IllegalStateException("zep username missing for user: " + user.id().value());
         }
         return user.zepUsername();
     }

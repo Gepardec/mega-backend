@@ -3,10 +3,10 @@ package com.gepardec.mega.hexagon.project.adapter.inbound.rest;
 import com.gepardec.mega.hexagon.generated.model.LeistungsnachweisToggleRequestDto;
 import com.gepardec.mega.hexagon.project.application.port.inbound.GetProjectSettingsUseCase;
 import com.gepardec.mega.hexagon.project.application.port.inbound.SetLeistungsnachweisEnabledUseCase;
-import com.gepardec.mega.hexagon.project.domain.error.LeistungsnachweisNotApplicableException;
-import com.gepardec.mega.hexagon.project.domain.error.ProjectNotFoundException;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -24,8 +24,10 @@ import java.util.Set;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -188,10 +190,10 @@ class ProjectResourceTest {
     }
 
     @Test
-    void setLeistungsnachweisEnabled_shoudlReturnNotFound_whenProjectIsUnknown() {
+    void setLeistungsnachweisEnabled_shouldReturnNotFound_whenProjectIsUnknown() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
-        doThrow(new ProjectNotFoundException("Project not found"))
+        doThrow(new DomainException(ErrorCode.PROJECT_NOT_FOUND, "Project not found"))
                 .when(setLeistungsnachweisEnabledUseCase)
                 .execute(PROJECT_ID, LEAD_ID, false);
 
@@ -201,7 +203,26 @@ class ProjectResourceTest {
                 .body(request)
                 .put("/projects/" + PROJECT_ID.value() + "/leistungsnachweis-enabled")
                 .then()
-                .statusCode(HttpStatus.SC_NOT_FOUND);
+                .statusCode(HttpStatus.SC_NOT_FOUND)
+                .body("code", is("PROJECT_NOT_FOUND"));
+    }
+
+    @Test
+    void setLeistungsnachweisEnabled_shouldReportEnabledViolationInBody_whenBodyIsEmptyObject() {
+        allowRoles(Role.PROJECT_COORDINATOR);
+
+        given()
+                .accept(ContentType.JSON)
+                .contentType(ContentType.JSON)
+                .body("{}")
+                .put("/projects/" + PROJECT_ID.value() + "/leistungsnachweis-enabled")
+                .then()
+                .statusCode(HttpStatus.SC_BAD_REQUEST)
+                .body("code", nullValue())
+                .body("violations.field", hasItem("enabled"))
+                .body("violations.in", hasItem("body"));
+
+        verifyNoInteractions(setLeistungsnachweisEnabledUseCase);
     }
 
     @Test
@@ -235,10 +256,10 @@ class ProjectResourceTest {
     }
 
     @Test
-    void setLeistungsnachweisEnabled_shouldReturnBadRequest_whenUseCaseThrowsNotApplicable() {
+    void setLeistungsnachweisEnabled_shouldReturnConflict_whenUseCaseThrowsNotApplicable() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(true);
-        doThrow(new LeistungsnachweisNotApplicableException("not applicable"))
+        doThrow(new DomainException(ErrorCode.LEISTUNGSNACHWEIS_NOT_APPLICABLE, "not applicable"))
                 .when(setLeistungsnachweisEnabledUseCase)
                 .execute(PROJECT_ID, LEAD_ID, true);
 
@@ -248,6 +269,7 @@ class ProjectResourceTest {
                 .body(request)
                 .put("/projects/" + PROJECT_ID.value() + "/leistungsnachweis-enabled")
                 .then()
-                .statusCode(HttpStatus.SC_BAD_REQUEST);
+                .statusCode(HttpStatus.SC_CONFLICT)
+                .body("code", is("LEISTUNGSNACHWEIS_NOT_APPLICABLE"));
     }
 }

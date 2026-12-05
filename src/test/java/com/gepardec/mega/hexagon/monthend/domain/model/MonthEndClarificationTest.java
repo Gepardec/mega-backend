@@ -1,8 +1,8 @@
 package com.gepardec.mega.hexagon.monthend.domain.model;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationClosedException;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import org.assertj.core.api.ThrowableAssert;
@@ -97,7 +97,47 @@ class MonthEndClarificationTest {
                 createdAt
         );
 
-        assertThatThrownBy(throwingCallable).isInstanceOf(MonthEndActorNotAuthorizedException.class);
+        assertThatThrownBy(throwingCallable).isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    }
+
+    @Test
+    void create_shouldThrowNoEligibleProjectLead_whenProjectHasNoActiveLead() {
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> MonthEndClarification.create(
+                MonthEndClarificationId.generate(),
+                month,
+                projectId,
+                employeeId,
+                employeeId,
+                Set.of(),
+                "Nobody to ask.",
+                createdAt
+        );
+
+        assertThatThrownBy(throwingCallable)
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.NO_ELIGIBLE_PROJECT_LEAD));
+    }
+
+    @Test
+    void constructor_shouldThrowIllegalArgument_whenStoredClarificationBreaksInvariant() {
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> new MonthEndClarification(
+                MonthEndClarificationId.generate(),
+                month,
+                projectId,
+                employeeId,
+                employeeId,
+                SourceSystem.MEGA,
+                Set.of(leadA),
+                MonthEndClarificationStatus.DONE,
+                "Stored text.",
+                null,
+                null,
+                createdAt,
+                null,
+                createdAt
+        );
+
+        assertThatThrownBy(throwingCallable).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -149,7 +189,7 @@ class MonthEndClarificationTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.editText(leadB, "Edited by non-creator", createdAt.plusSeconds(120));
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
 
@@ -160,7 +200,7 @@ class MonthEndClarificationTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.editText(leadA, "Trying to edit", createdAt.plusSeconds(1));
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
 
@@ -194,7 +234,7 @@ class MonthEndClarificationTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.resolve(leadA, null, createdAt.plusSeconds(1));
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
 
@@ -231,7 +271,7 @@ class MonthEndClarificationTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.editText(leadA, "Edited", createdAt.plusSeconds(1));
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
 
@@ -243,7 +283,7 @@ class MonthEndClarificationTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.editText(employeeId, "No longer editable", createdAt.plusSeconds(20));
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndClarificationClosedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_CLOSED))
                 .hasMessageContaining("cannot be edited");
     }
 

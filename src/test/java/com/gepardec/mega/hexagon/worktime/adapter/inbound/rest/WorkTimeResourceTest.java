@@ -1,10 +1,10 @@
 package com.gepardec.mega.hexagon.worktime.adapter.inbound.rest;
 
-import com.gepardec.mega.hexagon.generated.model.ApiErrorDto;
 import com.gepardec.mega.hexagon.generated.model.WorkTimeReportDto;
 import com.gepardec.mega.hexagon.generated.model.WorkTimeWarningDto;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
-import com.gepardec.mega.hexagon.shared.application.security.ForbiddenException;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
@@ -18,7 +18,6 @@ import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeHo
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
 import com.gepardec.mega.hexagon.worktime.application.port.inbound.GetWorkTimeReportUseCase;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.HoursSummary;
 import com.gepardec.mega.hexagon.worktime.domain.model.OfficeDaySummary;
@@ -48,6 +47,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -194,7 +194,8 @@ class WorkTimeResourceTest {
                 .queryParam("capacity", "CONTROLLING")
                 .get("/worktime/" + MONTH)
                 .then()
-                .statusCode(403);
+                .statusCode(403)
+                .body("code", equalTo("FORBIDDEN"));
 
         verifyNoInteractions(getWorkTimeReportUseCase);
     }
@@ -377,21 +378,47 @@ class WorkTimeResourceTest {
     }
 
     @Test
-    void getWorkTimeReport_shouldMapDomainNotFoundExceptionTo404() {
+    void getWorkTimeReport_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
-        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+        doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
                 .when(getWorkTimeReportUseCase).execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
 
-        ApiErrorDto response = given()
+        given()
                 .accept(ContentType.JSON)
                 .queryParam("capacity", "EMPLOYEE")
                 .get("/worktime/" + MONTH)
                 .then()
-                .statusCode(404)
-                .extract()
-                .as(ApiErrorDto.class);
+                .statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"))
+                .body("detail", equalTo("employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"));
+    }
 
-        assertThat(response.getMessage()).isEqualTo("user not found: " + EMPLOYEE_ID.value());
+    @Test
+    void getWorkTimeReport_shouldReturn500WithoutCodeOrDetailWhenZepUsernameIsMissing() {
+        allowRoles(Role.EMPLOYEE);
+        doThrow(new IllegalStateException("zep username missing for user: " + EMPLOYEE_ID.value()))
+                .when(getWorkTimeReportUseCase).execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
+
+        given()
+                .accept(ContentType.JSON)
+                .queryParam("capacity", "EMPLOYEE")
+                .get("/worktime/" + MONTH)
+                .then()
+                .statusCode(500)
+                .body("code", nullValue())
+                .body("detail", nullValue());
+    }
+
+    @Test
+    void getEmployeeWarnings_shouldReturn422WhenEmployeeNotActive() {
+        allowRoles(Role.EMPLOYEE);
+        doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
+                .when(getEmployeeWarningsUseCase).execute(EMPLOYEE_ID, MONTH);
+
+        given().accept(ContentType.JSON).get("/worktime/warnings/" + MONTH)
+                .then()
+                .statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
     }
 
     @Test
@@ -458,12 +485,13 @@ class WorkTimeResourceTest {
     }
 
     @Test
-    void getEmployeeAbsenceSummary_shouldReturn404WhenEmployeeNotActive() {
+    void getEmployeeAbsenceSummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
-        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+        doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
                 .when(getEmployeeAbsenceSummaryUseCase).execute(EMPLOYEE_ID, MONTH);
 
-        given().accept(ContentType.JSON).get("/worktime/absence-summary/" + MONTH).then().statusCode(404);
+        given().accept(ContentType.JSON).get("/worktime/absence-summary/" + MONTH).then().statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
     }
 
     @Test
@@ -501,12 +529,13 @@ class WorkTimeResourceTest {
     }
 
     @Test
-    void getEmployeeOfficeDaySummary_shouldReturn404WhenEmployeeNotActive() {
+    void getEmployeeOfficeDaySummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
-        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+        doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
                 .when(getEmployeeOfficeDaySummaryUseCase).execute(EMPLOYEE_ID, MONTH);
 
-        given().accept(ContentType.JSON).get("/worktime/office-day-summary/" + MONTH).then().statusCode(404);
+        given().accept(ContentType.JSON).get("/worktime/office-day-summary/" + MONTH).then().statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
     }
 
     @Test
@@ -564,13 +593,14 @@ class WorkTimeResourceTest {
     }
 
     @Test
-    void getEmployeeHoursSummary_shouldReturn404WhenEmployeeNotActive() {
+    void getEmployeeHoursSummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         YearMonth notCovered = YearMonth.of(2020, 1);
-        doThrow(new WorkTimeUserNotFoundException("user not found: " + EMPLOYEE_ID.value()))
+        doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
                 .when(getEmployeeHoursSummaryUseCase).execute(EMPLOYEE_ID, notCovered);
 
-        given().accept(ContentType.JSON).get("/worktime/hours-summary/" + notCovered).then().statusCode(404);
+        given().accept(ContentType.JSON).get("/worktime/hours-summary/" + notCovered).then().statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
     }
 
     private Map<String, Object> firstWarningPayload() {
@@ -589,7 +619,7 @@ class WorkTimeResourceTest {
         when(authenticatedActorContext.roles()).thenReturn(roleSet);
         for (Capacity capacity : Capacity.values()) {
             if (!roleSet.contains(capacity.requiredRole())) {
-                doThrow(new ForbiddenException("missing role for capacity " + capacity))
+                doThrow(new DomainException(ErrorCode.FORBIDDEN, "missing role for capacity " + capacity))
                         .when(authenticatedActorContext).requireCapacity(capacity);
             }
         }

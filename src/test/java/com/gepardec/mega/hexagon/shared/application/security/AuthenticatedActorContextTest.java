@@ -1,5 +1,7 @@
 package com.gepardec.mega.hexagon.shared.application.security;
 
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.AuthenticatedActor;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
@@ -93,7 +95,7 @@ class AuthenticatedActorContextTest {
         when(emailClaim.getValue()).thenReturn(" ");
 
         assertThatThrownBy(() -> authenticatedActorContext.authenticatedActor())
-                .isInstanceOf(ForbiddenException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("email is not available");
     }
 
@@ -103,7 +105,7 @@ class AuthenticatedActorContextTest {
         when(userRepository.findByEmail(Email.of(EMAIL))).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authenticatedActorContext.authenticatedActor())
-                .isInstanceOf(ForbiddenException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("actor not found");
     }
 
@@ -127,7 +129,7 @@ class AuthenticatedActorContextTest {
         stubUserWithRoles(Set.of(Role.EMPLOYEE));
 
         assertThatThrownBy(() -> authenticatedActorContext.requireCapacity(Capacity.CONTROLLING))
-                .isInstanceOf(ForbiddenException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("CONTROLLING");
     }
 

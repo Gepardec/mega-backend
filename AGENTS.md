@@ -47,14 +47,12 @@ When working on anything in `com.gepardec.mega.hexagon`, always invoke the **`cl
 10. **Third-party integrations** — only `shared/adapter/outbound` may depend on `de.provantis.zep`, `jakarta.mail`, `io.quarkus.mailer` or the Google clients (`com.google.api..`, `com.google.auth..`)
 11. **Test placement** — a test class sits in the same package as the class it tests
 
-## Architecture (Legacy)
+## Architecture
 
-This is a **Quarkus 3** microservice (JDK 21). Almost everything lives in the hexagon. Outside it, `com.gepardec.mega` keeps only the error-handling leftovers, which `feature/826` removes:
+This is a **Quarkus 3** microservice (JDK 21). All code lives in the hexagon (`com.gepardec.mega.hexagon`).
 
-| Package | Role |
-|---|---|
-| `application/exception/mapper/` | Legacy exception mappers and `ValidationViolation` |
-| `application/producer/` | `LoggerProducer` |
+### Error handling
+- Hexagon failures throw `DomainException` with a constant of the shared `ErrorCode` enum (`shared/domain/error`), one code per reason across topics. One shared mapper in `shared/adapter/inbound/rest` renders them as `application/problem+json`.
 
 ### Persistence
 - Hibernate ORM with **Quarkus Panache** — repositories extend `PanacheRepository<T>`

@@ -1,11 +1,11 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.event.ClarificationUpdatedEvent;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import jakarta.enterprise.event.Event;
@@ -90,7 +90,7 @@ class UpdateMonthEndClarificationServiceTest {
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
         assertThatThrownBy(() -> service.execute(clarification.id(), leadId, "Lead trying to edit"))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
 
@@ -111,7 +111,7 @@ class UpdateMonthEndClarificationServiceTest {
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
         assertThatThrownBy(() -> service.execute(clarification.id(), leadB, "Trying to edit"))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
 
@@ -121,7 +121,7 @@ class UpdateMonthEndClarificationServiceTest {
         when(clarificationRepository.findById(clarificationId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute(clarificationId, employeeId, "Updated text"))
-                .isInstanceOf(MonthEndClarificationNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_NOT_FOUND))
                 .hasMessageContaining("not found");
     }
 }

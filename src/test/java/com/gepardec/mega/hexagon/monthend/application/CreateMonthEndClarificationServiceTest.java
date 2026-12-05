@@ -1,8 +1,5 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeNotAssignedToProjectException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndProjectContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.event.ClarificationCreatedEvent;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
@@ -10,6 +7,8 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.hexagon.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -148,7 +147,7 @@ class CreateMonthEndClarificationServiceTest {
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
         assertThatThrownBy(() -> service.execute(month, projectId, null, employeeId, "Need support."))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
     }
@@ -160,7 +159,7 @@ class CreateMonthEndClarificationServiceTest {
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
         assertThatThrownBy(() -> service.execute(month, projectId, null, otherProjectLead, "Need support."))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
     }
@@ -185,7 +184,7 @@ class CreateMonthEndClarificationServiceTest {
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
         assertThatThrownBy(() -> service.execute(month, projectId, otherEmployee, employeeId, "Not allowed."))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verifyNoInteractions(employeeContextService, clarificationRepository, clarificationCreatedEvent);
     }
@@ -193,10 +192,10 @@ class CreateMonthEndClarificationServiceTest {
     @Test
     void create_shouldThrowProjectContextNotFound_whenProjectIsUnknown() {
         when(projectContextService.resolve(month, projectId))
-                .thenThrow(new MonthEndProjectContextNotFoundException("month-end project context not found"));
+                .thenThrow(new DomainException(ErrorCode.PROJECT_NOT_ACTIVE, "month-end project context not found"));
 
         assertThatThrownBy(() -> service.execute(month, projectId, employeeId, employeeId, "Please check this."))
-                .isInstanceOf(MonthEndProjectContextNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROJECT_NOT_ACTIVE))
                 .hasMessageContaining("context not found");
 
         verifyNoInteractions(employeeContextService, clarificationRepository, clarificationCreatedEvent);
@@ -207,10 +206,10 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(employeeId)))
-                .thenThrow(new MonthEndEmployeeNotAssignedToProjectException("not assigned"));
+                .thenThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT, "not assigned"));
 
         assertThatThrownBy(() -> service.execute(month, projectId, employeeId, leadA, "Not assigned."))
-                .isInstanceOf(MonthEndEmployeeNotAssignedToProjectException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT));
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
     }

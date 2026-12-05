@@ -1,9 +1,10 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndProjectContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriod;
@@ -64,7 +65,7 @@ class MonthEndProjectContextServiceTest {
         when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.resolve(month, projectId))
-                .isInstanceOf(MonthEndProjectContextNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROJECT_NOT_ACTIVE))
                 .hasMessageContaining("project context not found");
     }
 
@@ -74,7 +75,7 @@ class MonthEndProjectContextServiceTest {
                 .thenReturn(Optional.of(project(LocalDate.of(2026, 4, 1), Set.of(activeLeadId))));
 
         assertThatThrownBy(() -> service.resolve(month, projectId))
-                .isInstanceOf(MonthEndProjectContextNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROJECT_NOT_ACTIVE))
                 .hasMessageContaining("project context not found");
     }
 

@@ -3,6 +3,8 @@ package com.gepardec.mega.hexagon.worktime.application;
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
@@ -13,8 +15,6 @@ import com.gepardec.mega.hexagon.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeValidationException;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBooking;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeBookings;
 import com.gepardec.mega.hexagon.worktime.domain.model.WorkTimeReport;
@@ -142,26 +142,26 @@ class GetWorkTimeReportServiceTest {
         }
 
         @Test
-        void getWorkTime_shouldThrowWorkTimeUserNotFoundExceptionWhenUserIsMissing() {
+        void getWorkTime_shouldThrowEmployeeNotActiveWhenUserIsMissing() {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
 
             ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
 
             assertThatThrownBy(throwingCallable)
-                    .isInstanceOf(WorkTimeUserNotFoundException.class)
-                    .hasMessage("user not found: " + employeeId.value());
+                    .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE))
+                    .hasMessage("employee %s is not active in %s".formatted(employeeId.value(), MONTH));
         }
 
         @Test
-        void getWorkTime_shouldThrowWorkTimeValidationExceptionWhenZepUsernameIsMissing() {
+        void getWorkTime_shouldThrowIllegalStateExceptionWhenZepUsernameIsMissing() {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             when(userRepository.findById(employeeId)).thenReturn(Optional.of(userWithoutZepUsername(employeeId)));
 
             ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
 
             assertThatThrownBy(throwingCallable)
-                    .isInstanceOf(WorkTimeValidationException.class)
+                    .isInstanceOf(IllegalStateException.class)
                     .hasMessage("zep username missing for user: " + employeeId.value());
         }
     }

@@ -1,5 +1,7 @@
 package com.gepardec.mega.hexagon.shared.application.security;
 
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
@@ -33,7 +35,8 @@ public class MegaRolesAllowedInterceptor {
             return invocationContext.proceed();
         }
 
-        throw new ForbiddenException(
+        throw new DomainException(
+                ErrorCode.FORBIDDEN,
                 "User has insufficient role " + authenticatedActorContext.roles()
         );
     }

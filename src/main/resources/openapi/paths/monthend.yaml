@@ -85,8 +85,12 @@
         $ref: '../responses/common.yaml#/BadRequest'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 '/monthend/clarifications':
   post:
     tags:
@@ -117,8 +121,12 @@
         $ref: '../responses/common.yaml#/BadRequest'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 '/monthend/tasks/{taskId}/complete':
   post:
     tags:
@@ -161,6 +169,8 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '404':
         $ref: '../responses/common.yaml#/NotFound'
+      '409':
+        $ref: '../responses/common.yaml#/Conflict'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
 '/monthend/clarifications/{clarificationId}/text':
@@ -192,6 +202,8 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '404':
         $ref: '../responses/common.yaml#/NotFound'
+      '409':
+        $ref: '../responses/common.yaml#/Conflict'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
 '/monthend/clarifications/{clarificationId}/resolve':
@@ -223,6 +235,8 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '404':
         $ref: '../responses/common.yaml#/NotFound'
+      '409':
+        $ref: '../responses/common.yaml#/Conflict'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
 '/monthend/{month}/generate':
@@ -255,6 +269,8 @@
         $ref: '../responses/common.yaml#/Forbidden'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
+      '502':
+        $ref: '../responses/common.yaml#/BadGateway'
 /monthend/zep-mails/import:
   post:
     tags:
@@ -311,6 +327,8 @@
         $ref: '../responses/common.yaml#/BadRequest'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
+      '422':
+        $ref: '../responses/common.yaml#/UnprocessableContent'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
 '/monthend/{month}/my-tasks/complete':

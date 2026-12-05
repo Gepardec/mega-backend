@@ -2,6 +2,8 @@ package com.gepardec.mega.hexagon.worktime.application;
 
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.outbound.ZepRegularWorkingTimesPort;
@@ -15,7 +17,6 @@ import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAbsencePo
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepMealEntryPort;
 import com.gepardec.mega.hexagon.worktime.application.port.outbound.ZepProjectTaskPort;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absence;
 import com.gepardec.mega.hexagon.worktime.domain.model.AbsenceType;
 import com.gepardec.mega.hexagon.worktime.domain.model.Absences;
@@ -150,7 +151,7 @@ class GetEmployeeWarningsServiceTest {
     @Test
     void getWarnings_unknownEmployeeThrowsNotFound() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.execute(USER_ID, MONTH)).isInstanceOf(WorkTimeUserNotFoundException.class);
+        assertThatThrownBy(() -> service.execute(USER_ID, MONTH)).isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
     }
 
     @Test

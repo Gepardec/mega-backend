@@ -1,6 +1,5 @@
 package com.gepardec.mega.hexagon.monthend.adapter.inbound.rest;
 
-import com.gepardec.mega.hexagon.generated.model.ApiErrorDto;
 import com.gepardec.mega.hexagon.generated.model.CompleteProjectLeadMonthEndTasksRequestDto;
 import com.gepardec.mega.hexagon.generated.model.CreateClarificationRequestDto;
 import com.gepardec.mega.hexagon.generated.model.GenerateMonthEndPrematurelyRequestDto;
@@ -21,10 +20,6 @@ import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetMonthEndSt
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetPayrollMonthUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationNotFoundException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndTaskNotFoundException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndStatusOverview;
@@ -34,8 +29,9 @@ import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskStatus;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.project.application.port.inbound.GetProjectReferencesUseCase;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
-import com.gepardec.mega.hexagon.shared.application.security.ForbiddenException;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
@@ -66,6 +62,8 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -491,7 +489,6 @@ class MonthEndResourceTest {
 
         given()
                 .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
                 .body(Map.of("month", "2026-13", "clarificationText", "Leaving early."))
                 .post("/monthend/generate-prematurely")
                 .then()
@@ -573,7 +570,6 @@ class MonthEndResourceTest {
 
         given()
                 .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
                 .body(request)
                 .post("/monthend/generate-prematurely")
                 .then()
@@ -588,7 +584,6 @@ class MonthEndResourceTest {
 
         given()
                 .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
                 .body(Map.of("month", MONTH.toString()))
                 .post("/monthend/generate-prematurely")
                 .then()
@@ -603,7 +598,6 @@ class MonthEndResourceTest {
 
         given()
                 .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
                 .body(Map.of(
                         "month", MONTH.toString(),
                         "clarificationText", " "
@@ -671,7 +665,7 @@ class MonthEndResourceTest {
                 null,
                 EMPLOYEE_ID,
                 "Project-level attempt."
-        )).thenThrow(new MonthEndActorNotAuthorizedException("actor not authorized"));
+        )).thenThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized"));
 
         given()
                 .contentType(ContentType.JSON)
@@ -809,7 +803,7 @@ class MonthEndResourceTest {
                 PROJECT_LEAD_ID,
                 EMPLOYEE_ID,
                 "Not allowed."
-        )).thenThrow(new MonthEndActorNotAuthorizedException("actor not authorized"));
+        )).thenThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized"));
 
         given()
                 .contentType(ContentType.JSON)
@@ -824,17 +818,41 @@ class MonthEndResourceTest {
     void completeMonthEndTask_shouldReturnNotFoundErrorBodyWhenUseCaseSignalsMissingTask() {
         allowRoles(Role.EMPLOYEE);
         when(completeMonthEndTaskUseCase.execute(TASK_ID, EMPLOYEE_ID))
-                .thenThrow(new MonthEndTaskNotFoundException("month-end task not found"));
+                .thenThrow(new DomainException(ErrorCode.TASK_NOT_FOUND, "month-end task not found"));
 
-        ApiErrorDto response = given()
+        given()
                 .accept(ContentType.JSON)
                 .post("/monthend/tasks/{taskId}/complete", TASK_ID.value())
                 .then()
                 .statusCode(404)
-                .extract()
-                .as(ApiErrorDto.class);
+                .body("status", equalTo(404))
+                .body("code", equalTo("TASK_NOT_FOUND"))
+                .body("detail", equalTo("month-end task not found"));
+    }
 
-        assertThat(response.getMessage()).isEqualTo("month-end task not found");
+    @Test
+    void completeMonthEndTask_shouldReturnServerErrorWithoutCodeOrDetail_whenStoredTaskBreaksStructuralRule() {
+        allowRoles(Role.EMPLOYEE);
+        // Loading a stored DONE task without a completing actor fails in the record's compact constructor.
+        when(completeMonthEndTaskUseCase.execute(TASK_ID, EMPLOYEE_ID)).thenAnswer(invocation -> new MonthEndTask(
+                TASK_ID,
+                MONTH,
+                MonthEndTaskType.ABRECHNUNG,
+                PROJECT_ID,
+                null,
+                Set.of(EMPLOYEE_ID),
+                MonthEndTaskStatus.DONE,
+                null
+        ));
+
+        given()
+                .accept(ContentType.JSON)
+                .post("/monthend/tasks/{taskId}/complete", TASK_ID.value())
+                .then()
+                .statusCode(500)
+                .contentType("application/problem+json")
+                .body("code", nullValue())
+                .body("detail", nullValue());
     }
 
     @Test
@@ -905,7 +923,7 @@ class MonthEndResourceTest {
         allowRoles(Role.PROJECT_LEAD);
 
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        doThrow(new MonthEndActorNotAuthorizedException("actor not authorized: " + PROJECT_LEAD_ID.value()))
+        doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized: " + PROJECT_LEAD_ID.value()))
                 .when(completeProjectLeadMonthEndTasksUseCase)
                 .execute(MONTH, PROJECT_ID, MonthEndTaskType.LEISTUNGSNACHWEIS, PROJECT_LEAD_ID);
 
@@ -920,10 +938,10 @@ class MonthEndResourceTest {
     }
 
     @Test
-    void completeProjectLeadMonthEndTasks_shouldReturnBadRequest_whenTypeIsEmployeeTimeCheck() {
+    void completeProjectLeadMonthEndTasks_shouldReturnUnprocessable_whenTypeIsEmployeeTimeCheck() {
         allowRoles(Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        doThrow(new MonthEndValidationException("task type EMPLOYEE_TIME_CHECK cannot be bulk completed by a project lead"))
+        doThrow(new DomainException(ErrorCode.TASK_TYPE_NOT_BULK_COMPLETABLE, "task type EMPLOYEE_TIME_CHECK cannot be bulk completed by a project lead"))
                 .when(completeProjectLeadMonthEndTasksUseCase)
                 .execute(MONTH, PROJECT_ID, MonthEndTaskType.EMPLOYEE_TIME_CHECK, PROJECT_LEAD_ID);
 
@@ -934,14 +952,15 @@ class MonthEndResourceTest {
                         .type(MonthEndTaskTypeDto.EMPLOYEE_TIME_CHECK))
                 .post("/monthend/{month}/projects/{projectId}/tasks/complete", MONTH.toString(), PROJECT_ID.value())
                 .then()
-                .statusCode(400);
+                .statusCode(422)
+                .body("code", equalTo("TASK_TYPE_NOT_BULK_COMPLETABLE"));
     }
 
     @Test
-    void completeProjectLeadMonthEndTasks_shouldReturnBadRequest_whenTypeIsAbrechnung() {
+    void completeProjectLeadMonthEndTasks_shouldReturnUnprocessable_whenTypeIsAbrechnung() {
         allowRoles(Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        doThrow(new MonthEndValidationException("task type ABRECHNUNG cannot be bulk completed by a project lead"))
+        doThrow(new DomainException(ErrorCode.TASK_TYPE_NOT_BULK_COMPLETABLE, "task type ABRECHNUNG cannot be bulk completed by a project lead"))
                 .when(completeProjectLeadMonthEndTasksUseCase)
                 .execute(MONTH, PROJECT_ID, MonthEndTaskType.ABRECHNUNG, PROJECT_LEAD_ID);
 
@@ -952,7 +971,8 @@ class MonthEndResourceTest {
                         .type(MonthEndTaskTypeDto.ABRECHNUNG))
                 .post("/monthend/{month}/projects/{projectId}/tasks/complete", MONTH.toString(), PROJECT_ID.value())
                 .then()
-                .statusCode(400);
+                .statusCode(422)
+                .body("code", equalTo("TASK_TYPE_NOT_BULK_COMPLETABLE"));
     }
 
     @Test
@@ -961,7 +981,7 @@ class MonthEndResourceTest {
         ProjectId unknownProjectId = ProjectId.of(Instancio.create(UUID.class));
 
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        doThrow(new MonthEndActorNotAuthorizedException("actor not authorized: " + PROJECT_LEAD_ID.value()))
+        doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized: " + PROJECT_LEAD_ID.value()))
                 .when(completeProjectLeadMonthEndTasksUseCase)
                 .execute(MONTH, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID);
 
@@ -980,7 +1000,7 @@ class MonthEndResourceTest {
         allowRoles(Role.PROJECT_LEAD);
 
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        doThrow(new MonthEndActorNotAuthorizedException("actor not authorized: " + PROJECT_LEAD_ID.value()))
+        doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized: " + PROJECT_LEAD_ID.value()))
                 .when(completeProjectLeadMonthEndTasksUseCase)
                 .execute(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID);
 
@@ -1151,6 +1171,46 @@ class MonthEndResourceTest {
     }
 
     @Test
+    void createMonthEndClarification_shouldRejectBlankText_withViolationOnTextField() {
+        allowRoles(Role.EMPLOYEE);
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(new CreateClarificationRequestDto()
+                        .month(MONTH)
+                        .projectId(PROJECT_ID.value())
+                        .subjectEmployeeId(EMPLOYEE_ID.value())
+                        .text(" "))
+                .post("/monthend/clarifications")
+                .then()
+                .statusCode(400)
+                .body("code", nullValue())
+                .body("violations.field", hasItem("text"))
+                .body("violations.in", hasItem("body"));
+
+        verifyNoInteractions(createMonthEndClarificationUseCase);
+    }
+
+    @Test
+    void updateMonthEndClarificationText_shouldRejectBlankText_withViolationOnTextField() {
+        allowRoles(Role.EMPLOYEE);
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(new UpdateClarificationTextRequestDto().text(""))
+                .put("/monthend/clarifications/{clarificationId}/text", CLARIFICATION_ID.value())
+                .then()
+                .statusCode(400)
+                .body("code", nullValue())
+                .body("violations.field", hasItem("text"))
+                .body("violations.in", hasItem("body"));
+
+        verifyNoInteractions(updateMonthEndClarificationUseCase);
+    }
+
+    @Test
     void deleteMonthEndClarification_shouldReturn204WhenCreatorDeletesOwnClarification() {
         allowRoles(Role.EMPLOYEE);
 
@@ -1165,25 +1225,96 @@ class MonthEndResourceTest {
     @Test
     void deleteMonthEndClarification_shouldReturn403WhenNonCreatorAttemptsDelete() {
         allowRoles(Role.EMPLOYEE);
-        doThrow(new MonthEndActorNotAuthorizedException("actor is not allowed to delete this clarification"))
+        doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor is not allowed to delete this clarification"))
                 .when(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
 
         given()
                 .delete("/monthend/clarifications/{clarificationId}", CLARIFICATION_ID.value())
                 .then()
-                .statusCode(403);
+                .statusCode(403)
+                .body("code", equalTo("FORBIDDEN"));
     }
 
     @Test
     void deleteMonthEndClarification_shouldReturn404WhenClarificationNotFound() {
         allowRoles(Role.EMPLOYEE);
-        doThrow(new MonthEndClarificationNotFoundException("clarification not found: " + CLARIFICATION_ID.value()))
+        doThrow(new DomainException(ErrorCode.CLARIFICATION_NOT_FOUND, "clarification not found: " + CLARIFICATION_ID.value()))
                 .when(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
 
         given()
                 .delete("/monthend/clarifications/{clarificationId}", CLARIFICATION_ID.value())
                 .then()
-                .statusCode(404);
+                .statusCode(404)
+                .body("code", equalTo("CLARIFICATION_NOT_FOUND"));
+    }
+
+    @Test
+    void deleteMonthEndClarification_shouldReturn409WhenClarificationIsClosed() {
+        allowRoles(Role.EMPLOYEE);
+        doThrow(new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be deleted"))
+                .when(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
+
+        given()
+                .delete("/monthend/clarifications/{clarificationId}", CLARIFICATION_ID.value())
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("CLARIFICATION_CLOSED"));
+    }
+
+    @Test
+    void updateMonthEndClarificationText_shouldReturn409WhenClarificationIsClosed() {
+        allowRoles(Role.EMPLOYEE);
+        when(updateMonthEndClarificationUseCase.execute(CLARIFICATION_ID, EMPLOYEE_ID, "Late edit."))
+                .thenThrow(new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be edited"));
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(new UpdateClarificationTextRequestDto().text("Late edit."))
+                .put("/monthend/clarifications/{clarificationId}/text", CLARIFICATION_ID.value())
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("CLARIFICATION_CLOSED"));
+    }
+
+    @Test
+    void createMonthEndClarification_shouldReturn422WhenSubjectEmployeeIsNotAssignedToProject() {
+        allowRoles(Role.EMPLOYEE);
+        when(createMonthEndClarificationUseCase.execute(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support."))
+                .thenThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT, "employee is not assigned"));
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(new CreateClarificationRequestDto()
+                        .month(MONTH)
+                        .projectId(PROJECT_ID.value())
+                        .subjectEmployeeId(EMPLOYEE_ID.value())
+                        .text("Need support."))
+                .post("/monthend/clarifications")
+                .then()
+                .statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ASSIGNED_TO_PROJECT"));
+    }
+
+    @Test
+    void createMonthEndClarification_shouldReturn422WhenProjectHasNoEligibleLead() {
+        allowRoles(Role.EMPLOYEE);
+        when(createMonthEndClarificationUseCase.execute(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support."))
+                .thenThrow(new DomainException(ErrorCode.NO_ELIGIBLE_PROJECT_LEAD, "project has no active project lead"));
+
+        given()
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON)
+                .body(new CreateClarificationRequestDto()
+                        .month(MONTH)
+                        .projectId(PROJECT_ID.value())
+                        .subjectEmployeeId(EMPLOYEE_ID.value())
+                        .text("Need support."))
+                .post("/monthend/clarifications")
+                .then()
+                .statusCode(422)
+                .body("code", equalTo("NO_ELIGIBLE_PROJECT_LEAD"));
     }
 
     private void allowRoles(Role... roles) {
@@ -1191,7 +1322,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.roles()).thenReturn(roleSet);
         for (Capacity capacity : Capacity.values()) {
             if (!roleSet.contains(capacity.requiredRole())) {
-                doThrow(new ForbiddenException("missing role for capacity " + capacity))
+                doThrow(new DomainException(ErrorCode.FORBIDDEN, "missing role for capacity " + capacity))
                         .when(authenticatedActorContext).requireCapacity(capacity);
             }
         }

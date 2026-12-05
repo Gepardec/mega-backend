@@ -112,13 +112,19 @@
       '200':
         description: Internal rates updated successfully
       '400':
-        description: CSV validation failed
+        description: CSV is empty or malformed; `code` is `INTERNAL_RATES_EMPTY_FILE` or `INTERNAL_RATES_BAD_FORMAT`.
         content:
-          application/json:
+          application/problem+json:
             schema:
-              $ref: '../schemas/user.yaml#/InternalRateUploadError'
+              $ref: '../schemas/user.yaml#/InternalRateUploadProblem'
       '403':
         $ref: '../responses/common.yaml#/Forbidden'
+      '422':
+        description: CSV names employees that are unknown; `code` is `INTERNAL_RATES_UNKNOWN_USERS`.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../schemas/user.yaml#/InternalRateUploadProblem'
       '500':
         $ref: '../responses/common.yaml#/InternalServerError'
 '/users/internal-rates/csv-template':

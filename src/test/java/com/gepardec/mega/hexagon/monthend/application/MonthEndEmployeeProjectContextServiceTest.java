@@ -1,14 +1,13 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeNotAssignedToProjectException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndProjectContextNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
@@ -89,7 +88,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.resolve(month, projectId, employeeId))
-                .isInstanceOf(MonthEndProjectContextNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROJECT_NOT_ACTIVE))
                 .hasMessageContaining("project context not found");
     }
 
@@ -100,7 +99,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(inactiveUser(employeeId, "employee")));
 
         assertThatThrownBy(() -> service.resolve(month, projectId, employeeId))
-                .isInstanceOf(MonthEndEmployeeContextNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE))
                 .hasMessageContaining("employee context not found");
     }
 
@@ -114,7 +113,7 @@ class MonthEndEmployeeProjectContextServiceTest {
                 .thenReturn(Set.of(ZepUsername.of("someone-else")));
 
         assertThatThrownBy(() -> service.resolve(month, projectId, employeeId))
-                .isInstanceOf(MonthEndEmployeeNotAssignedToProjectException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT))
                 .hasMessageContaining("not assigned");
     }
 
@@ -142,7 +141,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(inactiveUser(employeeId, "employee")));
 
         assertThatThrownBy(() -> service.resolve(projectContext, employeeId))
-                .isInstanceOf(MonthEndEmployeeContextNotFoundException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
     }
 
     @Test
@@ -151,7 +150,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.resolve(projectContext, employeeId))
-                .isInstanceOf(MonthEndEmployeeContextNotFoundException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
     }
 
     @Test
@@ -162,7 +161,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(userRepository.findById(SystemActor.USER_ID)).thenReturn(Optional.of(systemActor));
 
         assertThatThrownBy(() -> service.resolve(projectContext, SystemActor.USER_ID))
-                .isInstanceOf(MonthEndEmployeeContextNotFoundException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
     }
 
     @Test
@@ -173,7 +172,7 @@ class MonthEndEmployeeProjectContextServiceTest {
         when(zepProjectPort.fetchMemberUsernames(project.zepId(), month)).thenReturn(Set.of(ZepUsername.of("someone-else")));
 
         assertThatThrownBy(() -> service.resolve(projectContext, employeeId))
-                .isInstanceOf(MonthEndEmployeeNotAssignedToProjectException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT));
     }
 
     private Project activeProject(Set<UserId> leads) {

@@ -1,11 +1,12 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.CompleteMonthEndClarificationUseCase;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.event.ClarificationCompletedEvent;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -37,7 +38,8 @@ public class CompleteMonthEndClarificationService implements CompleteMonthEndCla
     @Override
     public MonthEndClarification execute(MonthEndClarificationId clarificationId, UserId actorId, String resolutionNote) {
         MonthEndClarification clarification = monthEndClarificationRepository.findById(clarificationId)
-                .orElseThrow(() -> new MonthEndClarificationNotFoundException(
+                .orElseThrow(() -> new DomainException(
+                        ErrorCode.CLARIFICATION_NOT_FOUND,
                         "month-end clarification not found: " + clarificationId.value()
                 ));
 

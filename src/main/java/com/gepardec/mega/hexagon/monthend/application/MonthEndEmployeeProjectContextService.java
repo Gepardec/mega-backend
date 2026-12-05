@@ -1,11 +1,11 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeNotAssignedToProjectException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
@@ -50,13 +50,15 @@ public class MonthEndEmployeeProjectContextService {
                 .filter(user -> user.isActiveIn(month))
                 .filter(user -> !user.isSystemActor())
                 .map(User::toRef)
-                .orElseThrow(() -> new MonthEndEmployeeContextNotFoundException(
+                .orElseThrow(() -> new DomainException(
+                        ErrorCode.EMPLOYEE_NOT_ACTIVE,
                         "month-end employee context not found for employee %s in %s".formatted(subjectEmployeeId.value(), month)
                 ));
 
         if (!zepProjectPort.fetchMemberUsernames(project.zepId(), month)
                 .contains(subjectEmployee.zepUsername())) {
-            throw new MonthEndEmployeeNotAssignedToProjectException(
+            throw new DomainException(
+                    ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT,
                     "employee %s is not assigned to project %s in %s"
                             .formatted(subjectEmployeeId.value(), project.id().value(), month)
             );

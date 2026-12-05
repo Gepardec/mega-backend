@@ -1,0 +1,46 @@
+# Tasks
+
+Port code from `feature/826` per file with `git show feature/826:<path>`, and read the current 840 file before each edit (design: Risks). The order keeps the build green after every task: errors are reclassified while `ApiError` still exists, and the contract swaps it out once nothing uses it.
+
+## 1. Extension, generator and legacy removal
+
+- [x] 1.1 Add `io.quarkiverse.httpproblem:quarkus-http-problem` to `pom.xml` without a `<version>` (D1). Verify `mvn dependency:tree` shows it managed by `io.quarkus.platform:quarkus-bom` and that `mvn quarkus:dev` starts.
+- [x] 1.2 Delete `com.gepardec.mega.application` (the four mappers, `ValidationViolation`, `LoggerProducer`) and its tests (`application/exception/mapper/*Test`, `LoggerProducerTest`, `LoggerProducerMock`) (D8). Verify `grep -r "com.gepardec.mega.application" src` finds nothing and `mvn test` passes.
+- [x] 1.3 Set `generateJsonCreator` to `false` in the `jaxrs-spec` `configOptions` (D13) and replace required-args constructor calls of generated DTOs with fluent setters. Verify `mvn test` passes.
+
+## 2. Shared error model and rendering
+
+- [x] 2.1 Add `shared/domain/error` `ErrorCategory`, the enum `ErrorCode` (starting with `FORBIDDEN`) and the concrete `DomainException` (D2), and `ErrorCodeTest`, which checks the format of every constant and pins each one with its category; each task in group 3 adds its constants. Verify `mvn test -Dtest=ErrorCodeTest`.
+- [x] 2.2 Add `shared/adapter/inbound/rest/DomainProblemMapper` with `problemOf(ErrorCode)` (D3) and `DomainProblemMapperTest` covering each category's status, title, `code` and `detail`. Replace the throw sites of `ForbiddenException` in `AuthenticatedActorContext` and `MegaRolesAllowedInterceptor` with `DomainException(ErrorCode.FORBIDDEN, …)`, and delete `ForbiddenException` and `ForbiddenExceptionMapper` (`UserRepositoryAdapter`'s use goes in 3.5). Verify `DomainProblemMapperTest`, `AuthenticatedActorContextTest` and the role-interceptor tests pass, and that a REST test of a role rejection sees `403` with `code: "FORBIDDEN"`.
+- [x] 2.3 Add `shared/adapter/inbound/rest/OutboundHttpFailureProblemMapper` (D14) and a unit test showing that a `ClientWebApplicationException` with status `401` or `404` yields `502` without `detail` or `code`. Verify the test passes.
+
+## 3. Topic error migration
+
+Each task replaces the topic's exception classes with `DomainException` and the matching `ErrorCode` constant from the D2 catalogue, adds those constants to `ErrorCode` and pins them in `ErrorCodeTest`, deletes the topic's domain exception mapper, and moves the topic's tests from exception-class and `ApiErrorDto`/`message` assertions to `errorCode()` assertions and JSON-path assertions on `status` and `code`. A constant another topic already added is reused, not duplicated.
+
+- [x] 3.1 `monthend`: delete `MonthEndException`, its eight subclasses and `MonthEndDomainExceptionMapper`. The context lookups raise `EMPLOYEE_NOT_ACTIVE` and `PROJECT_NOT_ACTIVE`, and the eligibility checks raise `FORBIDDEN`. Make the structural checks in `MonthEndTask` and `MonthEndClarification` throw `IllegalArgumentException` (D16). Raise `TASK_TYPE_NOT_BULK_COMPLETABLE` in `CompleteProjectLeadMonthEndTasksService` and `NO_ELIGIBLE_PROJECT_LEAD` in the clarification factory before construction. Turn `PrematureMonthEndPreparationService`'s blank check into an `IllegalArgumentException` guard. Verify with `MonthEndResourceTest` that a closed clarification yields `409` with `CLARIFICATION_CLOSED`; an unassigned subject employee, an unsupported bulk type and a project without an eligible lead yield `422` with their codes; an ineligible actor yields `403` with `FORBIDDEN`; an unknown clarification yields `404` with `CLARIFICATION_NOT_FOUND`; and with a domain test that a stored clarification breaking an invariant fails with `IllegalArgumentException`.
+- [x] 3.2 `worktime`: delete `WorkTimeException`, `WorkTimeUserNotFoundException`, `WorkTimeValidationException` and `WorkTimeDomainExceptionMapper`; `ActiveEmployeeResolver` and `GetWorkTimeReportService` raise `EMPLOYEE_NOT_ACTIVE`, and their missing-ZEP-username checks throw `IllegalStateException`. Verify with `WorkTimeResourceTest` that the report, the warnings and the hours summary for a month the employee isn't active in yield `422` with `EMPLOYEE_NOT_ACTIVE`, and that a user without ZEP username yields `500` without `code` or `detail`.
+- [x] 3.3 `project`: delete `ProjectException`, its two subclasses and `ProjectDomainExceptionMapper`; raise `PROJECT_NOT_FOUND` and `LEISTUNGSNACHWEIS_NOT_APPLICABLE`. Verify with the project REST test that enabling Leistungsnachweis on a non-billable project yields `409` with `LEISTUNGSNACHWEIS_NOT_APPLICABLE` and an unknown project yields `404` with `PROJECT_NOT_FOUND`.
+- [x] 3.4 `expense`: delete `ExpenseException`, `ExpenseEmployeeNotFoundException` and `ExpenseDomainExceptionMapper`; `GetReceiptSummaryService` raises `EMPLOYEE_NOT_ACTIVE`. Verify with the expense REST test that a month the employee isn't active in yields `422` with `EMPLOYEE_NOT_ACTIVE`.
+- [x] 3.5 `user`: make `UnknownUsersException` extend `DomainException` with `INTERNAL_RATES_UNKNOWN_USERS`, and add `INTERNAL_RATES_EMPTY_FILE` and `INTERNAL_RATES_BAD_FORMAT` to `ErrorCode`. Make `UserResource` throw `HttpProblem`s from `problemOf` with `lines` instead of building `InternalRateUploadErrorDto`, and rethrow `IOException` unchecked. Make `UserRepositoryAdapter.findByEmail` throw `IllegalStateException` without the email. Verify with `UserResourceTest` the `400` codes for empty and malformed files, `422` with `lines` for unknown users, no `errorCode` member and the `application/problem+json` media type; and with `UserRepositoryAdapterDuplicateEmailTest` the new exception type and an email-free message.
+- [x] 3.6 Remove the `catch (Exception)` in `ZepMailWebhookResource`. Verify with a REST test that a failing use case yields a `500` problem without `code` and without the exception message.
+
+## 4. OpenAPI contract
+
+- [x] 4.1 Write the contract from D7: replace `ApiError` with `Problem` and `Violation` in `openapi/schemas/shared.yaml`; switch every response in `openapi/responses/common.yaml` to `application/problem+json` and add `Conflict` (409), `UnprocessableContent` (422) and `BadGateway` (502); replace `InternalRateUploadError` with `InternalRateUploadProblem` in `openapi/schemas/user.yaml` and `openapi/paths/user.yaml`; reference the new responses per the D7 table and remove the `404` from the three worktime summaries and the expense receipt summary; add `@NotBlank` to `text` in `CreateClarificationRequest` and `UpdateClarificationTextRequest` (D16). Verify `mvn generate-sources` produces `ProblemDto`, `ViolationDto` and `InternalRateUploadProblemDto` and no `ApiErrorDto` or `InternalRateUploadErrorDto`, that the generated interfaces' responses match the D7 table, and that `mvn test` passes.
+- [x] 4.2 Verify with `MonthEndResourceTest` that a blank clarification text on create and on edit yields `400` with a `violations` entry `field: "text"`, `in: "body"`, and no `code`.
+- [x] 4.3 Add a unit test that every class implementing a `..hexagon.generated.api..` interface uses the interface's parameter names (D12, D15), and rename the resource parameters it flags. Verify the test passes and that `PUT /projects/{projectId}/leistungsnachweis-enabled` and `PUT /worktime/warning-rules/{rule}` with `{}` report `violations` with `field: "enabled"` and `in: "body"`.
+
+## 5. Problem contract test
+
+- [x] 5.1 Add a `@QuarkusTest` in `src/test/java/.../hexagon/shared/adapter/inbound/rest` that deserializes into `ProblemDto` and covers: a domain `404` (media type, `title`, `instance`, `code`, `detail`, no `type`), a malformed month `400` without `code` or `violations`, a missing body field `400` with `violations`, a non-boolean `enabled` `400` without `code` or `violations`, an unknown route `404` without `code`, a `401` without `code`, a `403` role rejection with `FORBIDDEN`, a `500` without `detail`, `code`, `stackTrace` or `cause`, a ZEP `404` answered as `502` without `detail` or `code`, and a success response still served as `application/json`. Verify it passes.
+
+## 6. Architecture rule and documentation
+
+- [x] 6.1 Add the ArchUnit rule that hexagon domain and application classes don't depend on `jakarta.ws.rs..` or `io.quarkiverse.httpproblem..` to `HexagonalArchitectureTest`. Verify with `mvn test -Dtest=HexagonalArchitectureTest`.
+- [x] 6.2 Update AGENTS.md: remove the "Architecture (Legacy)" package table and the reference to `feature/826`, keep the persistence, testing and integration notes, and add one line on error handling (hexagon failures throw `DomainException` with a constant of the shared `ErrorCode` enum, one code per reason; one shared mapper renders them as problems). Verify no mention of `com.gepardec.mega.application` or `feature/826` remains.
+- [x] 6.3 Run `mvn quarkus:dev`, call one endpoint that yields a `4xx` and one that yields a `5xx`, and confirm the extension logs them at INFO and ERROR without email addresses.
+
+## 7. Code hygiene
+
+- [x] 7.1 Run `mvn package -Prewrite-check`. If it reports drift, fix it with `mvn rewrite:run` and re-run the check until the build passes.

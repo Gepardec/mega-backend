@@ -1,8 +1,6 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndEmployeeContextNotFoundException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
@@ -12,6 +10,8 @@ import com.gepardec.mega.hexagon.monthend.domain.services.MonthEndTaskPlanningSe
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserRef;
 import com.gepardec.mega.hexagon.user.domain.model.User;
@@ -81,7 +81,8 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
 
         UserRef actor = activeUsersById.get(actorId);
         if (actor == null) {
-            throw new MonthEndEmployeeContextNotFoundException(
+            throw new DomainException(
+                    ErrorCode.EMPLOYEE_NOT_ACTIVE,
                     "month-end employee context not found for employee %s in %s".formatted(actorId.value(), month)
             );
         }
@@ -132,7 +133,7 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
 
     private String requireNonBlank(String value) {
         if (value == null || value.isBlank()) {
-            throw new MonthEndValidationException("clarificationText must not be blank");
+            throw new IllegalArgumentException("clarificationText must not be blank");
         }
         return value;
     }

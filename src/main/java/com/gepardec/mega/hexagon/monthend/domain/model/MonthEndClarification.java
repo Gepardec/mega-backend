@@ -1,9 +1,8 @@
 package com.gepardec.mega.hexagon.monthend.domain.model;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationClosedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.shared.domain.SystemActor;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 
@@ -82,6 +81,7 @@ public record MonthEndClarification(
             String text,
             Instant createdAt
     ) {
+        requireEligibleLeads(projectId, month, eligibleProjectLeadIds);
         return new MonthEndClarification(
                 id,
                 month,
@@ -111,6 +111,7 @@ public record MonthEndClarification(
             String text,
             Instant createdAt
     ) {
+        requireEligibleLeads(projectId, month, eligibleProjectLeadIds);
         MonthEndClarification clarification = new MonthEndClarification(
                 id,
                 month,
@@ -137,11 +138,11 @@ public record MonthEndClarification(
         Objects.requireNonNull(modifiedAt, "modifiedAt must not be null");
 
         if (status == MonthEndClarificationStatus.DONE) {
-            throw new MonthEndClarificationClosedException("done clarifications cannot be edited");
+            throw new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be edited");
         }
 
         if (!canEditText(actorId)) {
-            throw new MonthEndActorNotAuthorizedException("actor is not allowed to edit clarification text");
+            throw new DomainException(ErrorCode.FORBIDDEN, "actor is not allowed to edit clarification text");
         }
 
         return new MonthEndClarification(
@@ -171,7 +172,7 @@ public record MonthEndClarification(
         }
 
         if (!canBeResolvedBy(actorId)) {
-            throw new MonthEndActorNotAuthorizedException("actor is not allowed to resolve clarification");
+            throw new DomainException(ErrorCode.FORBIDDEN, "actor is not allowed to resolve clarification");
         }
 
         return new MonthEndClarification(
@@ -235,25 +236,37 @@ public record MonthEndClarification(
         return ids;
     }
 
+    // A project without an active lead this month is a business state a request can run into, so it is
+    // reported to the caller here rather than left to the structural invariant in the constructor.
+    private static void requireEligibleLeads(ProjectId projectId, YearMonth month, Set<UserId> eligibleProjectLeadIds) {
+        Objects.requireNonNull(eligibleProjectLeadIds, "eligibleProjectLeadIds must not be null");
+        if (eligibleProjectLeadIds.isEmpty()) {
+            throw new DomainException(
+                    ErrorCode.NO_ELIGIBLE_PROJECT_LEAD,
+                    "project %s has no active project lead in %s".formatted(projectId.value(), month)
+            );
+        }
+    }
+
     private static void validateEligibleLeads(Set<UserId> eligibleProjectLeadIds) {
         if (eligibleProjectLeadIds.isEmpty()) {
-            throw new MonthEndValidationException("eligibleProjectLeadIds must not be empty");
+            throw new IllegalArgumentException("eligibleProjectLeadIds must not be empty");
         }
     }
 
     private static void validateCreator(MonthEndClarification clarification) {
         if (!clarification.isInvolved(clarification.createdBy())) {
-            throw new MonthEndActorNotAuthorizedException("clarification creator must be the subject employee or an eligible lead");
+            throw new DomainException(ErrorCode.FORBIDDEN, "clarification creator must be the subject employee or an eligible lead");
         }
     }
 
     private static void validateTimestamps(Instant createdAt, Instant resolvedAt, Instant lastModifiedAt) {
         if (lastModifiedAt.isBefore(createdAt)) {
-            throw new MonthEndValidationException("lastModifiedAt must not be before createdAt");
+            throw new IllegalArgumentException("lastModifiedAt must not be before createdAt");
         }
 
         if (resolvedAt != null && resolvedAt.isBefore(createdAt)) {
-            throw new MonthEndValidationException("resolvedAt must not be before createdAt");
+            throw new IllegalArgumentException("resolvedAt must not be before createdAt");
         }
     }
 
@@ -265,19 +278,19 @@ public record MonthEndClarification(
     ) {
         if (status == MonthEndClarificationStatus.OPEN) {
             if (resolutionNote != null || resolvedBy != null || resolvedAt != null) {
-                throw new MonthEndValidationException("open clarifications must not have resolution metadata");
+                throw new IllegalArgumentException("open clarifications must not have resolution metadata");
             }
             return;
         }
 
         if (resolvedBy == null || resolvedAt == null) {
-            throw new MonthEndValidationException("done clarifications must have resolver and resolvedAt");
+            throw new IllegalArgumentException("done clarifications must have resolver and resolvedAt");
         }
     }
 
     private static String requireNonBlank(String value, String message) {
         if (value == null || value.isBlank()) {
-            throw new MonthEndValidationException(message);
+            throw new IllegalArgumentException(message);
         }
         return value;
     }

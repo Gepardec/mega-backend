@@ -21,6 +21,7 @@ import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
@@ -84,7 +85,19 @@ class WorkTimeWarningRuleResourceTest {
     void update_shouldRejectMissingEnabledWith400() {
         given().contentType(ContentType.JSON).body("{\"activeFrom\": \"2026-11-01\"}")
                 .put("/worktime/warning-rules/MEAL_ENTRY")
-                .then().statusCode(400);
+                .then().statusCode(400)
+                .body("violations.field", hasItem("enabled"))
+                .body("violations.in", hasItem("body"));
+    }
+
+    @Test
+    void update_shouldReportEnabledViolationInBody_whenBodyIsEmptyObject() {
+        given().contentType(ContentType.JSON).body("{}")
+                .put("/worktime/warning-rules/MEAL_ENTRY")
+                .then().statusCode(400)
+                .body("code", nullValue())
+                .body("violations.field", hasItem("enabled"))
+                .body("violations.in", hasItem("body"));
     }
 
     @Test

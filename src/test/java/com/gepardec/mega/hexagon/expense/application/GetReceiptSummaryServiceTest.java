@@ -1,12 +1,14 @@
 package com.gepardec.mega.hexagon.expense.application;
 
 import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPort;
-import com.gepardec.mega.hexagon.expense.domain.error.ExpenseEmployeeNotFoundException;
 import com.gepardec.mega.hexagon.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.hexagon.expense.domain.model.PaymentMethod;
 import com.gepardec.mega.hexagon.expense.domain.model.Receipt;
 import com.gepardec.mega.hexagon.expense.domain.model.ReceiptSummary;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
+import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.shared.domain.model.ZepUsername;
 import com.gepardec.mega.hexagon.user.application.port.outbound.PersonioEmployeePort;
@@ -26,6 +28,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -83,7 +86,7 @@ class GetReceiptSummaryServiceTest {
         givenEmployee(new EmploymentPeriod(LocalDate.of(2020, 1, 1), LocalDate.of(2026, 9, 30)));
 
         assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
-                .isInstanceOf(ExpenseEmployeeNotFoundException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
         verifyNoInteractions(receiptPort, personioEmployeePort);
     }
 
@@ -92,15 +95,31 @@ class GetReceiptSummaryServiceTest {
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
-                .isInstanceOf(ExpenseEmployeeNotFoundException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
+        verifyNoInteractions(receiptPort, personioEmployeePort);
+    }
+
+    @Test
+    void getReceiptSummary_whenActiveEmployeeHasNoZepUsername_thenIllegalState() {
+        givenEmployee(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null), null, Set.of(Role.SYSTEM));
+
+        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
+                .isExactlyInstanceOf(IllegalStateException.class)
+                .hasMessage("zep username missing for user: " + EMPLOYEE_ID.value());
         verifyNoInteractions(receiptPort, personioEmployeePort);
     }
 
     private void givenEmployee(EmploymentPeriod employment) {
+        givenEmployee(employment, ZEP_USERNAME, Set.of(Role.EMPLOYEE));
+    }
+
+    // User only allows a missing zepUsername for system actors, hence the explicit roles
+    private void givenEmployee(EmploymentPeriod employment, ZepUsername zepUsername, Set<Role> roles) {
         User employee = Instancio.of(User.class)
                 .set(field(User::id), EMPLOYEE_ID)
                 .set(field(User::email), EMAIL)
-                .set(field(User::zepUsername), ZEP_USERNAME)
+                .set(field(User::zepUsername), zepUsername)
+                .set(field(User::roles), roles)
                 .set(field(User::employmentPeriods), new EmploymentPeriods(employment))
                 .create();
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));

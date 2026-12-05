@@ -1,9 +1,10 @@
 package com.gepardec.mega.hexagon.project.application;
 
 import com.gepardec.mega.hexagon.project.application.port.inbound.SetLeistungsnachweisEnabledUseCase;
-import com.gepardec.mega.hexagon.project.domain.error.ProjectNotFoundException;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import io.quarkus.logging.Log;
@@ -27,7 +28,7 @@ public class SetLeistungsnachweisEnabledService implements SetLeistungsnachweisE
     @Override
     public Project execute(ProjectId projectId, UserId actorId, boolean enabled) {
         Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + projectId));
+                .orElseThrow(() -> new DomainException(ErrorCode.PROJECT_NOT_FOUND, "Project not found: " + projectId));
 
         boolean previousValue = project.leistungsnachweisEnabled();
         Project updated = project.withLeistungsnachweisEnabled(enabled);

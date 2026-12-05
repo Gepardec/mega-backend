@@ -2,10 +2,11 @@ package com.gepardec.mega.hexagon.expense.application;
 
 import com.gepardec.mega.hexagon.expense.application.port.inbound.GetReceiptSummaryUseCase;
 import com.gepardec.mega.hexagon.expense.application.port.outbound.ZepReceiptPort;
-import com.gepardec.mega.hexagon.expense.domain.error.ExpenseEmployeeNotFoundException;
 import com.gepardec.mega.hexagon.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.hexagon.expense.domain.model.ReceiptSummary;
 import com.gepardec.mega.hexagon.expense.domain.services.ReceiptSummaryCalculator;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.user.application.port.outbound.PersonioEmployeePort;
 import com.gepardec.mega.hexagon.user.domain.model.User;
@@ -43,8 +44,10 @@ public class GetReceiptSummaryService implements GetReceiptSummaryUseCase {
 
         User employee = userRepository.findById(employeeId)
                 .filter(found -> found.isActiveIn(month))
-                .filter(found -> found.zepUsername() != null)
-                .orElseThrow(() -> new ExpenseEmployeeNotFoundException("employee not found: " + employeeId.value()));
+                .orElseThrow(() -> new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee %s is not active in %s".formatted(employeeId.value(), month)));
+        if (employee.zepUsername() == null) {
+            throw new IllegalStateException("zep username missing for user: " + employeeId.value());
+        }
 
         return ReceiptSummaryCalculator.calculate(
                 receiptPort.fetchReceipts(employee.zepUsername(), month),

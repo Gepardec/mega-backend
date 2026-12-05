@@ -1,10 +1,10 @@
 package com.gepardec.mega.hexagon.worktime.application;
 
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import com.gepardec.mega.hexagon.user.domain.model.User;
 import com.gepardec.mega.hexagon.user.domain.port.outbound.UserRepository;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeUserNotFoundException;
-import com.gepardec.mega.hexagon.worktime.domain.error.WorkTimeValidationException;
 
 import java.time.YearMonth;
 import java.util.Objects;
@@ -23,9 +23,9 @@ final class ActiveEmployeeResolver {
 
         User employee = userRepository.findById(employeeId)
                 .filter(user -> user.isActiveIn(month))
-                .orElseThrow(() -> new WorkTimeUserNotFoundException("user not found: " + employeeId.value()));
+                .orElseThrow(() -> new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee %s is not active in %s".formatted(employeeId.value(), month)));
         if (employee.zepUsername() == null || employee.zepUsername().value().isBlank()) {
-            throw new WorkTimeValidationException("zep username missing for user: " + employeeId.value());
+            throw new IllegalStateException("zep username missing for user: " + employeeId.value());
         }
         return employee;
     }

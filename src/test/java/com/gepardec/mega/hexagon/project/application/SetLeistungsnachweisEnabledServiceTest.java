@@ -1,9 +1,9 @@
 package com.gepardec.mega.hexagon.project.application;
 
-import com.gepardec.mega.hexagon.project.domain.error.LeistungsnachweisNotApplicableException;
-import com.gepardec.mega.hexagon.project.domain.error.ProjectNotFoundException;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.port.outbound.ProjectRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import org.assertj.core.api.ThrowableAssert;
@@ -45,7 +45,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         when(projectRepository.findById(projectId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute(projectId, LEAD_ID, true))
-                .isInstanceOf(ProjectNotFoundException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROJECT_NOT_FOUND));
 
         verify(projectRepository, never()).saveAll(anyList());
     }
@@ -84,7 +84,7 @@ class SetLeistungsnachweisEnabledServiceTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(project.id(), LEAD_ID, true);
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(LeistungsnachweisNotApplicableException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.LEISTUNGSNACHWEIS_NOT_APPLICABLE));
 
         verify(projectRepository, never()).saveAll(anyList());
     }

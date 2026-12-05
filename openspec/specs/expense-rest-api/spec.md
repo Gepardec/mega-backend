@@ -36,7 +36,7 @@ The receipt summary endpoint MUST require the EMPLOYEE role.
 - **THEN** the API returns `401 Unauthorized`
 
 ### Requirement: Expense endpoints report invalid input and unknown employees
-The receipt summary endpoint SHALL reject a malformed payroll month with `400 Bad Request`, and SHALL answer `404 Not Found` when the authenticated employee is not active in the requested payroll month.
+The receipt summary endpoint SHALL reject a malformed payroll month with `400 Bad Request`, and SHALL answer `422 Unprocessable Content` with `code: "EMPLOYEE_NOT_ACTIVE"` when the authenticated employee is not active in the requested payroll month.
 
 #### Scenario: Malformed payroll month
 - **WHEN** an authenticated employee requests `GET /expenses/receipt-summary/not-a-month`
@@ -44,4 +44,4 @@ The receipt summary endpoint SHALL reject a malformed payroll month with `400 Ba
 
 #### Scenario: Employee not active in the requested month
 - **WHEN** an authenticated employee requests the receipt summary for a month their employment does not cover
-- **THEN** the API returns `404 Not Found`
+- **THEN** the API returns `422 Unprocessable Content` with `code: "EMPLOYEE_NOT_ACTIVE"`

@@ -1,12 +1,11 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationClosedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndClarificationNotFoundException;
 import com.gepardec.mega.hexagon.monthend.domain.event.ClarificationDeletedEvent;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndClarificationRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import jakarta.enterprise.event.Event;
@@ -21,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -71,7 +71,7 @@ class DeleteMonthEndClarificationServiceTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(clarification.id(), leadId);
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
 
         verify(clarificationRepository, never()).delete(clarification.id());
@@ -86,7 +86,7 @@ class DeleteMonthEndClarificationServiceTest {
         ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(done.id(), creatorId);
 
         assertThatThrownBy(throwingCallable)
-                .isInstanceOf(MonthEndClarificationClosedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_CLOSED))
                 .hasMessageContaining("cannot be deleted");
 
         verify(clarificationRepository, never()).delete(done.id());
@@ -98,7 +98,7 @@ class DeleteMonthEndClarificationServiceTest {
         when(clarificationRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute(id, creatorId))
-                .isInstanceOf(MonthEndClarificationNotFoundException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_NOT_FOUND))
                 .hasMessageContaining("not found");
     }
 

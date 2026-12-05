@@ -1,6 +1,7 @@
 package com.gepardec.mega.hexagon.project.domain.model;
 
-import com.gepardec.mega.hexagon.project.domain.error.LeistungsnachweisNotApplicableException;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectRef;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
@@ -303,7 +304,7 @@ class ProjectTest {
         Project project = Project.create(ProjectId.generate(), profile(1, "X"));
 
         assertThatThrownBy(() -> project.withLeistungsnachweisEnabled(true))
-                .isInstanceOf(LeistungsnachweisNotApplicableException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.LEISTUNGSNACHWEIS_NOT_APPLICABLE));
     }
 
     @Test

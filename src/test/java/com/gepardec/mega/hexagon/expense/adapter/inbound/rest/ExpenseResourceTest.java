@@ -1,10 +1,11 @@
 package com.gepardec.mega.hexagon.expense.adapter.inbound.rest;
 
 import com.gepardec.mega.hexagon.expense.application.port.inbound.GetReceiptSummaryUseCase;
-import com.gepardec.mega.hexagon.expense.domain.error.ExpenseEmployeeNotFoundException;
 import com.gepardec.mega.hexagon.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.hexagon.expense.domain.model.ReceiptSummary;
 import com.gepardec.mega.hexagon.shared.application.security.AuthenticatedActorContext;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Role;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import io.quarkus.test.InjectMock;
@@ -20,6 +21,7 @@ import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -110,12 +112,13 @@ class ExpenseResourceTest {
     }
 
     @Test
-    void getReceiptSummary_shouldReturn404WhenEmployeeNotActive() {
+    void getReceiptSummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
-        doThrow(new ExpenseEmployeeNotFoundException("employee not found: " + EMPLOYEE_ID.value()))
+        doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
                 .when(getReceiptSummaryUseCase).execute(EMPLOYEE_ID, MONTH);
 
-        given().accept(ContentType.JSON).get("/expenses/receipt-summary/" + MONTH).then().statusCode(404);
+        given().accept(ContentType.JSON).get("/expenses/receipt-summary/" + MONTH).then().statusCode(422)
+                .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
     }
 
     private void allowRoles(Role... roles) {

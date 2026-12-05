@@ -8,7 +8,6 @@ import com.gepardec.mega.hexagon.monthend.application.port.inbound.GenerateMonth
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.GetMonthEndStatusOverviewUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.hexagon.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
@@ -20,6 +19,8 @@ import com.gepardec.mega.hexagon.project.adapter.outbound.ProjectRepositoryAdapt
 import com.gepardec.mega.hexagon.project.application.port.outbound.ZepProjectPort;
 import com.gepardec.mega.hexagon.project.domain.model.Project;
 import com.gepardec.mega.hexagon.project.domain.model.ZepProjectProfile;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
 import com.gepardec.mega.hexagon.shared.domain.model.FullName;
@@ -606,7 +607,7 @@ class MonthEndTest {
                 null,
                 employee.id(),
                 "Project-level attempt."
-        )).isInstanceOf(MonthEndActorNotAuthorizedException.class);
+        )).isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         assertThat(getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE).clarifications())
                 .isEmpty();

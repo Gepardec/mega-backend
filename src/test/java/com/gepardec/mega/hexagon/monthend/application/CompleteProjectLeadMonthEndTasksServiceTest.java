@@ -1,12 +1,12 @@
 package com.gepardec.mega.hexagon.monthend.application;
 
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndActorNotAuthorizedException;
-import com.gepardec.mega.hexagon.monthend.domain.error.MonthEndValidationException;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskStatus;
 import com.gepardec.mega.hexagon.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.hexagon.monthend.domain.port.outbound.MonthEndTaskRepository;
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.ProjectId;
 import com.gepardec.mega.hexagon.shared.domain.model.UserId;
 import org.instancio.Instancio;
@@ -137,7 +137,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.existsEligibleTaskOfType(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadB)).thenReturn(false);
 
         assertThatThrownBy(() -> service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadB))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("actor not authorized: ");
 
         verify(monthEndTaskRepository, never()).findOpenProjectTasksOfType(any(), any(), any());
@@ -150,7 +150,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
         when(monthEndTaskRepository.existsEligibleTaskOfType(month, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA)).thenReturn(false);
 
         assertThatThrownBy(() -> service.execute(month, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, leadA))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verify(monthEndTaskRepository, never()).findOpenProjectTasksOfType(any(), any(), any());
         verify(monthEndTaskRepository, never()).saveAll(any());
@@ -179,7 +179,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
                 .thenReturn(false);
 
         assertThatThrownBy(() -> service.execute(month, projectId, MonthEndTaskType.LEISTUNGSNACHWEIS, leadA))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verify(monthEndTaskRepository, never()).saveAll(any());
     }
@@ -191,7 +191,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
                 .thenReturn(false);
 
         assertThatThrownBy(() -> service.execute(month, projectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, coordinator))
-                .isInstanceOf(MonthEndActorNotAuthorizedException.class);
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verify(monthEndTaskRepository, never()).findOpenProjectTasksOfType(any(), any(), any());
     }
@@ -200,7 +200,7 @@ class CompleteProjectLeadMonthEndTasksServiceTest {
     @EnumSource(value = MonthEndTaskType.class, names = {"EMPLOYEE_TIME_CHECK", "ABRECHNUNG"})
     void complete_shouldRejectType_whenTypeIsNotProjectLeadBulkCompletable(MonthEndTaskType type) {
         assertThatThrownBy(() -> service.execute(month, projectId, type, leadA))
-                .isInstanceOf(MonthEndValidationException.class)
+                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.TASK_TYPE_NOT_BULK_COMPLETABLE))
                 .hasMessageContaining(type.name());
 
         verifyNoInteractions(monthEndTaskRepository);

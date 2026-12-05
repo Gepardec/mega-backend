@@ -1,5 +1,7 @@
 package com.gepardec.mega.hexagon.shared.application.security;
 
+import com.gepardec.mega.hexagon.shared.domain.error.DomainException;
+import com.gepardec.mega.hexagon.shared.domain.error.ErrorCode;
 import com.gepardec.mega.hexagon.shared.domain.model.AuthenticatedActor;
 import com.gepardec.mega.hexagon.shared.domain.model.Capacity;
 import com.gepardec.mega.hexagon.shared.domain.model.Email;
@@ -57,7 +59,8 @@ public class AuthenticatedActorContext {
 
     public void requireCapacity(Capacity capacity) {
         if (!hasRole(capacity.requiredRole())) {
-            throw new ForbiddenException(
+            throw new DomainException(
+                    ErrorCode.FORBIDDEN,
                     "User has insufficient role " + roles() + " for capacity " + capacity
             );
         }
@@ -66,12 +69,10 @@ public class AuthenticatedActorContext {
     private User resolveUser() {
         String value = emailClaim.getValue();
         if (value == null || value.isBlank()) {
-            throw new ForbiddenException("authenticated actor email is not available");
+            throw new DomainException(ErrorCode.FORBIDDEN, "authenticated actor email is not available");
         }
 
         return userRepository.findByEmail(Email.of(value))
-                .orElseThrow(() -> new ForbiddenException(
-                        "authenticated actor not found for email: " + value
-                ));
+                .orElseThrow(() -> new DomainException(ErrorCode.FORBIDDEN, "authenticated actor not found"));
     }
 }

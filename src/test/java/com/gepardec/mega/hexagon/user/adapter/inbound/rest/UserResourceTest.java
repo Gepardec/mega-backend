@@ -1,7 +1,6 @@
 package com.gepardec.mega.hexagon.user.adapter.inbound.rest;
 
 import com.gepardec.mega.hexagon.generated.model.ActiveUserDto;
-import com.gepardec.mega.hexagon.generated.model.InternalRateUploadErrorDto;
 import com.gepardec.mega.hexagon.generated.model.LeadersDto;
 import com.gepardec.mega.hexagon.generated.model.RoleDto;
 import com.gepardec.mega.hexagon.generated.model.UpdateReleaseDateEntryDto;
@@ -386,16 +385,15 @@ class UserResourceTest {
                 #comment
                 """;
 
-        InternalRateUploadErrorDto response = given()
+        given()
                 .multiPart(buildCsvPart(csv))
                 .post("/users/internal-rates")
                 .then()
                 .statusCode(400)
-                .extract()
-                .as(InternalRateUploadErrorDto.class);
-
-        assertThat(response.getErrorCode()).isEqualTo("EMPTY_FILE");
-        assertThat(response.getLines()).isEmpty();
+                .contentType("application/problem+json")
+                .body("code", Matchers.equalTo("INTERNAL_RATES_EMPTY_FILE"))
+                .body("lines", Matchers.empty())
+                .body("$", Matchers.not(Matchers.hasKey("errorCode")));
         verifyNoInteractions(updateInternalRatesUseCase);
     }
 
@@ -410,16 +408,15 @@ class UserResourceTest {
                 gamma,12
                 """;
 
-        InternalRateUploadErrorDto response = given()
+        given()
                 .multiPart(buildCsvPart(csv))
                 .post("/users/internal-rates")
                 .then()
                 .statusCode(400)
-                .extract()
-                .as(InternalRateUploadErrorDto.class);
-
-        assertThat(response.getErrorCode()).isEqualTo("BAD_FORMAT");
-        assertThat(response.getLines()).containsExactly(4, 5);
+                .contentType("application/problem+json")
+                .body("code", Matchers.equalTo("INTERNAL_RATES_BAD_FORMAT"))
+                .body("lines", Matchers.contains(4, 5))
+                .body("$", Matchers.not(Matchers.hasKey("errorCode")));
         verifyNoInteractions(updateInternalRatesUseCase);
     }
 
@@ -436,16 +433,16 @@ class UserResourceTest {
         doThrow(new UnknownUsersException(Set.of(ZepUsername.of("missing"))))
                 .when(updateInternalRatesUseCase).execute(anyList());
 
-        InternalRateUploadErrorDto response = given()
+        given()
                 .multiPart(buildCsvPart(csv))
                 .post("/users/internal-rates")
                 .then()
-                .statusCode(400)
-                .extract()
-                .as(InternalRateUploadErrorDto.class);
-
-        assertThat(response.getErrorCode()).isEqualTo("UNKNOWN_USERS");
-        assertThat(response.getLines()).containsExactly(3, 4);
+                .statusCode(422)
+                .contentType("application/problem+json")
+                .body("code", Matchers.equalTo("INTERNAL_RATES_UNKNOWN_USERS"))
+                .body("lines", Matchers.contains(3, 4))
+                .body("detail", Matchers.nullValue())
+                .body("$", Matchers.not(Matchers.hasKey("errorCode")));
     }
 
     @Test
