@@ -21,7 +21,8 @@ public class MonthEndTaskPlanningService {
             MonthEndProjectSnapshot project,
             Set<UserId> activeLeadIds,
             Set<UserId> activeCoordinatorIds,
-            Set<UserRef> assignedUsers
+            Set<UserRef> assignedUsers,
+            boolean hasAnyAssignment
     ) {
         List<MonthEndTask> tasks = new ArrayList<>();
 
@@ -51,7 +52,7 @@ public class MonthEndTaskPlanningService {
             }
         }
 
-        if (project.billable() && !activeLeadIds.isEmpty()) {
+        if (project.billable() && !activeLeadIds.isEmpty() && hasAnyAssignment) {
             tasks.add(MonthEndTask.create(
                     MonthEndTaskId.generate(),
                     month,

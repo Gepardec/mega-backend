@@ -88,13 +88,14 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
                     .filter(activeUserIds::contains)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
 
-            Set<UserRef> assignedUsers = monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month).stream()
+            Set<String> assignedUsernames = monthEndProjectAssignmentPort.findAssignedUsernames(project.zepId(), month);
+            Set<UserRef> assignedUsers = assignedUsernames.stream()
                     .map(activeUsersByUsername::get)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
 
             for (MonthEndTask candidate : monthEndTaskPlanningService.planProjectTasks(
-                    month, project, activeLeadIds, activeCoordinatorIds, assignedUsers)) {
+                    month, project, activeLeadIds, activeCoordinatorIds, assignedUsers, !assignedUsernames.isEmpty())) {
                 skipped += addTaskIfMissing(existingKeys, tasksToCreate, candidate);
             }
         }
