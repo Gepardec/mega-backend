@@ -12,7 +12,7 @@ public record ZepProject(
         LocalDateTime startDate,
         LocalDateTime endDate,
         ZepBillingType billingType,
-        Integer customerId
+        String customerId
 ) {
 
     public static Builder builder() {
@@ -47,7 +47,7 @@ public record ZepProject(
         private ZepBillingType billingType;
 
         @JsonProperty("customer_id")
-        private Integer customerId;
+        private String customerId;
 
         private Builder() {
         }
@@ -81,7 +81,7 @@ public record ZepProject(
             return this;
         }
 
-        public Builder customerId(Integer customerId) {
+        public Builder customerId(String customerId) {
             this.customerId = customerId;
             return this;
         }
