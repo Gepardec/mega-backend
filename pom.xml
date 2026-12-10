@@ -232,7 +232,7 @@
         <dependency>
             <groupId>io.quarkiverse.mapstruct</groupId>
             <artifactId>quarkus-mapstruct</artifactId>
-            <version>1.1.0</version>
+            <version>4.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.mapstruct</groupId>
