@@ -136,6 +136,30 @@ class PrematureMonthEndPreparationServiceTest {
     }
 
     @Test
+    void prepare_shouldPrepareTasksWithoutClarification_whenProjectHasNoActiveLead() {
+        User employee = activeUser(employeeId, "employee");
+        Project projectWithInactiveLead = project(101, true, inactiveLeadId);
+        Project projectWithoutLeads = project(102, true);
+
+        when(userRepository.findActiveIn(month)).thenReturn(List.of(employee));
+        when(projectRepository.findActiveIn(month)).thenReturn(List.of(projectWithInactiveLead, projectWithoutLeads));
+        when(zepProjectPort.fetchMemberUsernames(101, month)).thenReturn(Set.of(ZepUsername.of("employee")));
+        when(zepProjectPort.fetchMemberUsernames(102, month)).thenReturn(Set.of(ZepUsername.of("employee")));
+
+        service.execute(month, employeeId, "Vacation.");
+
+        ArgumentCaptor<MonthEndTask> taskCaptor = ArgumentCaptor.forClass(MonthEndTask.class);
+        verify(monthEndTaskRepository, times(2)).save(taskCaptor.capture());
+        assertThat(taskCaptor.getAllValues())
+                .extracting(MonthEndTask::projectId, MonthEndTask::type)
+                .containsExactly(
+                        tuple(projectWithInactiveLead.id(), MonthEndTaskType.EMPLOYEE_TIME_CHECK),
+                        tuple(projectWithoutLeads.id(), MonthEndTaskType.EMPLOYEE_TIME_CHECK)
+                );
+        verifyNoInteractions(monthEndClarificationRepository);
+    }
+
+    @Test
     void prepare_shouldThrow_whenActorIsNotActiveInMonth() {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(activeUser(leadAId, "lead-a")));
 
