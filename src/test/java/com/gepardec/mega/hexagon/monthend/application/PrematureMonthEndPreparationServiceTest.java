@@ -130,6 +130,31 @@ class PrematureMonthEndPreparationServiceTest {
     }
 
     @Test
+    void prepare_shouldPrepareTasksWithoutClarification_whenProjectHasNoActiveLead() {
+        UserRef employee = userRef(employeeId, "employee");
+        MonthEndProjectSnapshot projectWithInactiveLead = project(101, true, inactiveLeadId);
+        MonthEndProjectSnapshot projectWithoutLeads = project(102, true);
+
+        when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(employee));
+        when(monthEndProjectSnapshotPort.findActiveIn(month))
+                .thenReturn(List.of(projectWithInactiveLead, projectWithoutLeads));
+        when(monthEndProjectAssignmentPort.findAssignedUsernames(101, month)).thenReturn(Set.of("employee"));
+        when(monthEndProjectAssignmentPort.findAssignedUsernames(102, month)).thenReturn(Set.of("employee"));
+
+        service.prepare(month, employeeId, "Vacation.");
+
+        ArgumentCaptor<MonthEndTask> taskCaptor = ArgumentCaptor.forClass(MonthEndTask.class);
+        verify(monthEndTaskRepository, times(2)).save(taskCaptor.capture());
+        assertThat(taskCaptor.getAllValues())
+                .extracting(MonthEndTask::projectId, MonthEndTask::type)
+                .containsExactly(
+                        tuple(projectWithInactiveLead.id(), MonthEndTaskType.EMPLOYEE_TIME_CHECK),
+                        tuple(projectWithoutLeads.id(), MonthEndTaskType.EMPLOYEE_TIME_CHECK)
+                );
+        verifyNoInteractions(monthEndClarificationRepository);
+    }
+
+    @Test
     void prepare_shouldThrow_whenActorIsNotActiveInMonth() {
         when(monthEndUserSnapshotPort.findActiveIn(month)).thenReturn(List.of(userRef(leadAId, "lead-a")));
 

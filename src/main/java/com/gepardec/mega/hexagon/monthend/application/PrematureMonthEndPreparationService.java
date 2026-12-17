@@ -99,16 +99,24 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
             Set<UserId> eligibleLeadIds = project.leadIds().stream()
                     .filter(activeUsersById::containsKey)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
-            monthEndClarificationRepository.save(MonthEndClarification.create(
-                    MonthEndClarificationId.generate(),
-                    month,
-                    project.id(),
-                    actorId,
-                    actorId,
-                    eligibleLeadIds,
-                    requiredClarificationText,
-                    clock.instant()
-            ));
+            if (eligibleLeadIds.isEmpty()) {
+                Log.warnf(
+                        "Project %s has no active project lead in %s; premature month-end clarification skipped",
+                        project.id().value(),
+                        month
+                );
+            } else {
+                monthEndClarificationRepository.save(MonthEndClarification.create(
+                        MonthEndClarificationId.generate(),
+                        month,
+                        project.id(),
+                        actorId,
+                        actorId,
+                        eligibleLeadIds,
+                        requiredClarificationText,
+                        clock.instant()
+                ));
+            }
 
             totalTasks += tasks.size();
             projectsNewlyPrepared++;
