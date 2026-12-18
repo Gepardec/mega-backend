@@ -21,6 +21,8 @@ Prefix for the current branch: **[Gepardec/mega#!`git branch --show-current | gr
 - **Summary**: imperative, lowercase, no trailing period.
 - **Body**: optional for small commits. When there is one, say why and what, wrapped at 72 columns.
 
+The `commit-msg` hook runs commitlint, which rejects a header without the prefix or longer than 120 characters. When it fails, fix the message and commit again; never bypass it with `--no-verify`.
+
 ## When to commit
 
 Commit as you go, so that the history mirrors the work and "prepare for merge" can group it later:

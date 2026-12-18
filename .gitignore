@@ -248,3 +248,6 @@ $RECYCLE.BIN/
 *.http
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,linux,macos,intellij+all,maven,git,patch,vim,notepadpp,java
+
+# Node (git hooks tooling)
+/node_modules

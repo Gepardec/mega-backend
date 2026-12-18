@@ -21,6 +21,14 @@ When `main` has moved on since the last deployment, a hotfix must be based on th
 
 Pull request builds never release an image: they build the merge result with `main`, which would contain the newer changes.
 
+## Commit messages
+
+Commit messages start with the issue, followed by a [Conventional Commits](https://www.conventionalcommits.org/) header,
+for example `[Gepardec/mega#817] feat: add clarification kinds`. A `commit-msg` hook checks this with
+[commitlint](https://commitlint.js.org/) ([`commitlint.config.mjs`](commitlint.config.mjs)), run by
+[lefthook](https://lefthook.dev/) ([`lefthook.yml`](lefthook.yml)). Run `pnpm install` once after cloning to install
+the hook; the `package.json` exists only for this tooling.
+
 ## Code hygiene (OpenRewrite)
 
 [OpenRewrite](https://docs.openrewrite.org/) keeps the code from drifting away from agreed conventions: imports,
