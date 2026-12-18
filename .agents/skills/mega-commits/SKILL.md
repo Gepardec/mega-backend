@@ -17,7 +17,7 @@ Never push. Not after a commit, not after a rewrite. If a push would be the next
 Prefix for the current branch: **[Gepardec/mega#!`git branch --show-current | grep -oE '[0-9]+' | head -1 | grep . || echo 000`]**
 
 - **Issue number**: the first run of digits in the current branch name (`feature/817` and `feature/817-mail-kinds` give `817`), or `000` if the branch has none. The prefix above was computed when this skill loaded. If the branch has changed since, work it out again. Don't take it from earlier commits.
-- **Type**: a Conventional Commits type (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, ...). Pick it from what the commit does, lowercase. No scope, except `chore(deps)` for dependency updates.
+- **Type**: a Conventional Commits type (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, ...). Pick it from what the commit does, lowercase. A scope is optional (`chore(deps)`, `fix(worktime)`).
 - **Summary**: imperative, lowercase, no trailing period.
 - **Body**: optional for small commits. When there is one, say why and what, wrapped at 72 columns.
 
