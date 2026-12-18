@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.DeleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.domain.event.ClarificationDeletedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
@@ -54,7 +55,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarification clarification = openEmployeeClarification();
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        service.execute(clarification.id(), creatorId);
+        service.execute(new DeleteMonthEndClarificationCommand(clarification.id(), creatorId));
 
         verify(clarificationRepository).delete(clarification.id());
         verify(clarificationDeletedEvent).fire(argThat(event ->
@@ -75,7 +76,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarification note = infoNote();
         when(clarificationRepository.findById(note.id())).thenReturn(Optional.of(note));
 
-        service.execute(note.id(), creatorId);
+        service.execute(new DeleteMonthEndClarificationCommand(note.id(), creatorId));
 
         verify(clarificationRepository).delete(note.id());
         verify(clarificationDeletedEvent).fire(argThat(event -> event.clarification().kind() == MonthEndClarificationKind.INFO));
@@ -86,7 +87,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarification clarification = openEmployeeClarification();
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(clarification.id(), leadId);
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(new DeleteMonthEndClarificationCommand(clarification.id(), leadId));
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
@@ -101,7 +102,7 @@ class DeleteMonthEndClarificationServiceTest {
                 .resolve(leadId, "Resolved", createdAt.plusSeconds(60));
         when(clarificationRepository.findById(done.id())).thenReturn(Optional.of(done));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(done.id(), creatorId);
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(new DeleteMonthEndClarificationCommand(done.id(), creatorId));
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_CLOSED))
@@ -115,7 +116,7 @@ class DeleteMonthEndClarificationServiceTest {
         MonthEndClarificationId id = MonthEndClarificationId.generate();
         when(clarificationRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(id, creatorId))
+        assertThatThrownBy(() -> service.execute(new DeleteMonthEndClarificationCommand(id, creatorId)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_NOT_FOUND))
                 .hasMessageContaining("not found");
     }

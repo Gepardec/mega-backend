@@ -1,5 +1,6 @@
 package com.gepardec.mega.expense.adapter.inbound.rest;
 
+import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryQuery;
 import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryUseCase;
 import com.gepardec.mega.expense.domain.model.ReceiptSummary;
 import com.gepardec.mega.generated.api.ExpenseApi;
@@ -36,8 +37,10 @@ public class ExpenseResource implements ExpenseApi {
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getReceiptSummary(YearMonth payrollMonth) {
         ReceiptSummary summary = getReceiptSummaryUseCase.execute(
-                authenticatedActorContext.userId(),
-                payrollMonth
+                new GetReceiptSummaryQuery(
+                        authenticatedActorContext.userId(),
+                        payrollMonth
+                )
         );
         return Response.ok(expenseRestMapper.toDto(summary)).build();
     }

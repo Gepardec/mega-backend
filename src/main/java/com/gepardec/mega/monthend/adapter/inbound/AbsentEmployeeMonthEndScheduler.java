@@ -1,6 +1,8 @@
 package com.gepardec.mega.monthend.adapter.inbound;
 
+import com.gepardec.mega.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeUseCase;
+import com.gepardec.mega.user.application.port.inbound.GetUsersActiveInMonthQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUsersActiveInMonthUseCase;
 import com.gepardec.mega.user.domain.model.User;
 import io.quarkus.logging.Log;
@@ -36,8 +38,8 @@ public class AbsentEmployeeMonthEndScheduler {
     void completeTasksForAbsentEmployees() {
         YearMonth month = YearMonth.now(clock);
         Log.infof("Starting absent-employee month-end auto-completion for %s", month);
-        for (User activeUser : getUsersActiveInMonthUseCase.execute(month)) {
-            completeTasksForAbsentEmployeeUseCase.execute(activeUser.id(), month)
+        for (User activeUser : getUsersActiveInMonthUseCase.execute(new GetUsersActiveInMonthQuery(month))) {
+            completeTasksForAbsentEmployeeUseCase.execute(new CompleteTasksForAbsentEmployeeCommand(activeUser.id(), month))
                     .ifPresent(result -> Log.infof(
                             "Auto-completed month-end tasks for absent employee %s in %s",
                             result.employeeId().value(),

@@ -9,7 +9,7 @@ import com.gepardec.mega.shared.domain.model.Email;
 import com.gepardec.mega.shared.domain.model.FullName;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
-import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDateCommand;
+import com.gepardec.mega.user.application.port.inbound.ReleaseDateUpdate;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesResult;
 import com.gepardec.mega.user.domain.model.Leaders;
 import com.gepardec.mega.user.domain.model.PersonioId;
@@ -36,7 +36,7 @@ public interface UserRestMapper {
     @Mapping(target = "isExternal", source = "external")
     UserDto toUserDto(User user);
 
-    UpdateReleaseDateCommand toCommand(UpdateReleaseDateEntryDto entry);
+    ReleaseDateUpdate toReleaseDateUpdate(UpdateReleaseDateEntryDto entry);
 
     UpdateReleaseDatesResponseDto toDto(UpdateReleaseDatesResult result);
 

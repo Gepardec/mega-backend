@@ -15,10 +15,12 @@ import com.gepardec.mega.notification.domain.mail.ClarificationMailContext;
 import com.gepardec.mega.notification.domain.mail.MailRecipient;
 import com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail;
 import com.gepardec.mega.notification.domain.service.ClarificationMailRecipientPolicy;
+import com.gepardec.mega.project.application.port.inbound.GetProjectQuery;
 import com.gepardec.mega.project.application.port.inbound.GetProjectUseCase;
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.shared.domain.model.ProjectId;
 import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.user.application.port.inbound.GetUserQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUserUseCase;
 import com.gepardec.mega.user.domain.model.User;
 import io.quarkus.logging.Log;
@@ -118,7 +120,7 @@ public class ClarificationLifecycleNotificationAdapter {
     }
 
     private String projectName(ProjectId projectId) {
-        return getProjectUseCase.execute(projectId)
+        return getProjectUseCase.execute(new GetProjectQuery(projectId))
                 .map(Project::name)
                 .orElseThrow(() -> new IllegalArgumentException("Unable to resolve project %s".formatted(projectId.value())));
     }
@@ -137,7 +139,7 @@ public class ClarificationLifecycleNotificationAdapter {
     }
 
     private User loadUser(UserId userId) {
-        return getUserUseCase.execute(userId)
+        return getUserUseCase.execute(new GetUserQuery(userId))
                 .orElseThrow(() -> new IllegalArgumentException("Unable to resolve user %s".formatted(userId.value())));
     }
 
@@ -155,7 +157,7 @@ public class ClarificationLifecycleNotificationAdapter {
             return event.creatorEmail().value();
         }
 
-        return getUserUseCase.execute(event.creatorUserId())
+        return getUserUseCase.execute(new GetUserQuery(event.creatorUserId()))
                 .map(user -> user.name().firstname())
                 .orElse(event.creatorEmail().value());
     }

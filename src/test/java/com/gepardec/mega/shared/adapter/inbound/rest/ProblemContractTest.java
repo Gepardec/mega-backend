@@ -4,6 +4,7 @@ import com.gepardec.mega.generated.model.LeistungsnachweisToggleRequestDto;
 import com.gepardec.mega.generated.model.ProblemDto;
 import com.gepardec.mega.generated.model.ViolationDto;
 import com.gepardec.mega.project.application.port.inbound.GetProjectSettingsUseCase;
+import com.gepardec.mega.project.application.port.inbound.SetLeistungsnachweisEnabledCommand;
 import com.gepardec.mega.project.application.port.inbound.SetLeistungsnachweisEnabledUseCase;
 import com.gepardec.mega.shared.application.security.AuthenticatedActorContext;
 import com.gepardec.mega.shared.domain.error.DomainException;
@@ -58,7 +59,7 @@ class ProblemContractTest {
     @TestSecurity(user = "test")
     void domainNotFound_shouldBeProblemWithCodeAndDetail() {
         allowRoles(Role.PROJECT_COORDINATOR);
-        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, ACTOR_ID, true))
+        when(setLeistungsnachweisEnabledUseCase.execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, ACTOR_ID, true)))
                 .thenThrow(new DomainException(ErrorCode.PROJECT_NOT_FOUND, "project not found: " + PROJECT_ID.value()));
         String path = "/projects/" + PROJECT_ID.value() + "/leistungsnachweis-enabled";
 

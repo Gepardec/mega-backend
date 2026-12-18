@@ -1,12 +1,19 @@
 package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.adapter.outbound.MonthEndTaskRepositoryAdapter;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
@@ -106,13 +113,13 @@ class MonthEndTest {
         Project project = project(701, Set.of(lead.id()));
         persistFixture(List.of(employee, lead), project, Set.of(employee.zepUsername().value()));
 
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(MONTH);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
         assertThat(result.month()).isEqualTo(MONTH);
         assertThat(result.created()).isEqualTo(4);
         assertThat(result.skipped()).isZero();
 
-        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
         List<MonthEndTask> eligibleOpenItems = employeeOverview.tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(employee.id()))
                 .toList();
@@ -134,9 +141,9 @@ class MonthEndTest {
                 .findFirst()
                 .orElseThrow();
 
-        completeMonthEndTaskUseCase.execute(employeeTimeCheck.id(), employee.id());
+        completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(employeeTimeCheck.id(), employee.id()));
 
-        MonthEndStatusOverview updatedOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview updatedOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
         List<MonthEndTask> updatedEligibleOpenItems = updatedOverview.tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(employee.id()))
                 .toList();
@@ -149,9 +156,9 @@ class MonthEndTest {
         Project project = project(712, Set.of(lead.id()));
         persistFixture(List.of(lead), project, Set.of(lead.zepUsername().value()));
 
-        generateMonthEndTasksUseCase.execute(MONTH);
+        generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
-        MonthEndTask ownReview = getMonthEndStatusOverviewUseCase.execute(lead.id(), MONTH, Capacity.EMPLOYEE).tasks().stream()
+        MonthEndTask ownReview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(lead.id(), MONTH, Capacity.EMPLOYEE)).tasks().stream()
                 .filter(item -> item.type() == MonthEndTaskType.PROJECT_LEAD_REVIEW)
                 .findFirst()
                 .orElseThrow();
@@ -159,11 +166,11 @@ class MonthEndTest {
         assertThat(ownReview.subjectEmployeeId()).isEqualTo(lead.id());
         assertThat(ownReview.isCompletableIn(Capacity.EMPLOYEE, lead.id())).isFalse();
         assertThat(ownReview.isCompletableIn(Capacity.CONTROLLING, lead.id())).isTrue();
-        assertThat(getMonthEndStatusOverviewUseCase.execute(lead.id(), MONTH, Capacity.CONTROLLING).tasks())
+        assertThat(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(lead.id(), MONTH, Capacity.CONTROLLING)).tasks())
                 .extracting(MonthEndTask::id)
                 .contains(ownReview.id());
 
-        MonthEndTask completed = completeMonthEndTaskUseCase.execute(ownReview.id(), lead.id());
+        MonthEndTask completed = completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(ownReview.id(), lead.id()));
 
         assertThat(completed.status()).isEqualTo(MonthEndTaskStatus.DONE);
         assertThat(completed.completedBy()).isEqualTo(lead.id());
@@ -177,13 +184,13 @@ class MonthEndTest {
         Project project = project(711, Set.of(leadA.id(), leadB.id()));
         persistFixture(List.of(employee, leadA, leadB), project, Set.of(employee.zepUsername().value()));
 
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(MONTH);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
         assertThat(result.created()).isEqualTo(4);
         assertThat(result.skipped()).isZero();
 
-        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING);
-        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(leadB.id(), MONTH, Capacity.CONTROLLING);
+        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING));
+        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadB.id(), MONTH, Capacity.CONTROLLING));
         List<MonthEndTask> leadAEligibleOpen = leadAOverview.tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(leadA.id()))
                 .toList();
@@ -205,7 +212,7 @@ class MonthEndTest {
                 );
 
         List<MonthEndTask> coordinatorEligibleOpen = getMonthEndStatusOverviewUseCase
-                .execute(coordinator.id(), MONTH, Capacity.CONTROLLING).tasks().stream()
+                .execute(new GetMonthEndStatusOverviewQuery(coordinator.id(), MONTH, Capacity.CONTROLLING)).tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(coordinator.id()))
                 .toList();
         assertThat(coordinatorEligibleOpen)
@@ -217,10 +224,10 @@ class MonthEndTest {
                 .findFirst()
                 .orElseThrow();
 
-        completeMonthEndTaskUseCase.execute(leadReviewItem.id(), leadA.id());
+        completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(leadReviewItem.id(), leadA.id()));
 
-        MonthEndStatusOverview updatedLeadAOverview = getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING);
-        MonthEndStatusOverview updatedLeadBOverview = getMonthEndStatusOverviewUseCase.execute(leadB.id(), MONTH, Capacity.CONTROLLING);
+        MonthEndStatusOverview updatedLeadAOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING));
+        MonthEndStatusOverview updatedLeadBOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadB.id(), MONTH, Capacity.CONTROLLING));
         List<MonthEndTask> updatedLeadAEligibleOpen = updatedLeadAOverview.tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(leadA.id()))
                 .toList();
@@ -244,9 +251,11 @@ class MonthEndTest {
         persistFixture(List.of(employee, lead), project, Set.of(employee.zepUsername().value()));
 
         prematureMonthEndPreparationUseCase.execute(
-                MONTH,
-                employee.id(),
-                "I am leaving before the scheduled run."
+                new PrematureMonthEndPreparationCommand(
+                        MONTH,
+                        employee.id(),
+                        "I am leaving before the scheduled run."
+                )
         );
 
         List<MonthEndTask> preparedTasks = monthEndTaskRepositoryAdapter.findByMonth(MONTH);
@@ -254,7 +263,7 @@ class MonthEndTest {
                 .extracting(MonthEndTask::type)
                 .containsExactly(MonthEndTaskType.EMPLOYEE_TIME_CHECK);
 
-        MonthEndTaskGenerationResult generationResult = generateMonthEndTasksUseCase.execute(MONTH);
+        MonthEndTaskGenerationResult generationResult = generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
         List<MonthEndTask> allTasks = monthEndTaskRepositoryAdapter.findByMonth(MONTH);
 
         assertThat(generationResult.created()).isEqualTo(3);
@@ -283,17 +292,17 @@ class MonthEndTest {
         Project project = project(712, Set.of(lead.id()));
         persistFixture(List.of(employee, lead), project, Set.of(employee.zepUsername().value()));
 
-        generateMonthEndTasksUseCase.execute(MONTH);
+        generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
-        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
         MonthEndTask employeeTimeCheck = employeeOverview.tasks().stream()
                 .filter(item -> item.type() == MonthEndTaskType.EMPLOYEE_TIME_CHECK)
                 .findFirst()
                 .orElseThrow();
 
-        completeMonthEndTaskUseCase.execute(employeeTimeCheck.id(), employee.id());
+        completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(employeeTimeCheck.id(), employee.id()));
 
-        MonthEndStatusOverview statusOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview statusOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
 
         assertThat(statusOverview.tasks())
                 .extracting(MonthEndTask::type, MonthEndTask::status)
@@ -339,18 +348,18 @@ class MonthEndTest {
         Project project = project(713, Set.of(leadA.id(), leadB.id()));
         persistFixture(List.of(employee, leadA, leadB), project, Set.of(employee.zepUsername().value()));
 
-        generateMonthEndTasksUseCase.execute(MONTH);
+        generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
-        MonthEndStatusOverview leadAInitialOverview = getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING);
+        MonthEndStatusOverview leadAInitialOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING));
         MonthEndTask leadReviewTask = leadAInitialOverview.tasks().stream()
                 .filter(item -> item.type() == MonthEndTaskType.PROJECT_LEAD_REVIEW)
                 .findFirst()
                 .orElseThrow();
 
-        completeMonthEndTaskUseCase.execute(leadReviewTask.id(), leadA.id());
+        completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(leadReviewTask.id(), leadA.id()));
 
-        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING);
-        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(leadB.id(), MONTH, Capacity.CONTROLLING);
+        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING));
+        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadB.id(), MONTH, Capacity.CONTROLLING));
 
         assertThat(leadAOverview.tasks())
                 .filteredOn(item -> item.id().equals(leadReviewTask.id()))
@@ -401,14 +410,16 @@ class MonthEndTest {
         );
 
         prematureMonthEndPreparationUseCase.execute(
-                MONTH,
-                employee.id(),
-                "I am leaving before the scheduled run."
+                new PrematureMonthEndPreparationCommand(
+                        MONTH,
+                        employee.id(),
+                        "I am leaving before the scheduled run."
+                )
         );
 
-        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
-        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING);
-        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(leadB.id(), MONTH, Capacity.CONTROLLING);
+        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
+        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING));
+        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadB.id(), MONTH, Capacity.CONTROLLING));
 
         List<MonthEndTask> employeeEligibleOpen = employeeOverview.tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(employee.id()))
@@ -442,9 +453,9 @@ class MonthEndTest {
                 .filter(item -> item.type() == MonthEndTaskType.EMPLOYEE_TIME_CHECK)
                 .findFirst()
                 .orElseThrow();
-        completeMonthEndTaskUseCase.execute(preparedEmployeeTimeCheck.id(), employee.id());
+        completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(preparedEmployeeTimeCheck.id(), employee.id()));
 
-        MonthEndStatusOverview updatedEmployeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview updatedEmployeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
         List<MonthEndTask> updatedEligibleOpen = updatedEmployeeOverview.tasks().stream()
                 .filter(item -> item.status() == MonthEndTaskStatus.OPEN && item.canBeCompletedBy(employee.id()))
                 .toList();
@@ -471,7 +482,7 @@ class MonthEndTest {
                 )
         );
 
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(MONTH);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
         assertThat(result.month()).isEqualTo(MONTH);
         assertThat(result.created()).isEqualTo(11);
@@ -562,20 +573,22 @@ class MonthEndTest {
         Project project = project(731, Set.of(leadA.id(), leadB.id()));
         persistFixture(List.of(employee, leadA, leadB), project, Set.of(employee.zepUsername().value()));
 
-        generateMonthEndTasksUseCase.execute(MONTH);
+        generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
         MonthEndClarification clarification = createMonthEndClarificationUseCase.execute(
-                MONTH,
-                project.id(),
-                employee.id(),
-                employee.id(),
-                "Please verify the remaining booking.",
-                MonthEndClarificationKind.CLARIFICATION
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        project.id(),
+                        employee.id(),
+                        employee.id(),
+                        "Please verify the remaining booking.",
+                        MonthEndClarificationKind.CLARIFICATION
+                )
         );
 
-        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
-        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING);
-        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(leadB.id(), MONTH, Capacity.CONTROLLING);
+        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
+        MonthEndStatusOverview leadAOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING));
+        MonthEndStatusOverview leadBOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadB.id(), MONTH, Capacity.CONTROLLING));
 
         assertThat(employeeOverview.clarifications()).singleElement()
                 .satisfies(c -> assertThat(c.id()).isEqualTo(clarification.id()));
@@ -584,7 +597,7 @@ class MonthEndTest {
         assertThat(leadBOverview.clarifications()).singleElement()
                 .satisfies(c -> assertThat(c.id()).isEqualTo(clarification.id()));
 
-        completeMonthEndClarificationUseCase.execute(clarification.id(), leadA.id(), "Handled by lead.");
+        completeMonthEndClarificationUseCase.execute(new CompleteMonthEndClarificationCommand(clarification.id(), leadA.id(), "Handled by lead."));
 
         assertThat(monthEndClarificationRepository.findById(clarification.id()))
                 .hasValueSatisfying(saved -> {
@@ -601,20 +614,22 @@ class MonthEndTest {
         Project project = project(733, Set.of(leadA.id(), leadB.id()));
         persistFixture(List.of(employee, leadA, leadB), project, Set.of(employee.zepUsername().value()));
 
-        generateMonthEndTasksUseCase.execute(MONTH);
+        generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
         assertThatThrownBy(() -> createMonthEndClarificationUseCase.execute(
-                MONTH,
-                project.id(),
-                null,
-                employee.id(),
-                "Project-level attempt.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        project.id(),
+                        null,
+                        employee.id(),
+                        "Project-level attempt.",
+                        null
+                )
         )).isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
-        assertThat(getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE).clarifications())
+        assertThat(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE)).clarifications())
                 .isEmpty();
-        assertThat(getMonthEndStatusOverviewUseCase.execute(leadA.id(), MONTH, Capacity.CONTROLLING).clarifications())
+        assertThat(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(leadA.id(), MONTH, Capacity.CONTROLLING)).clarifications())
                 .isEmpty();
     }
 
@@ -626,39 +641,43 @@ class MonthEndTest {
         Project project = project(732, Set.of(leadA.id(), leadB.id()));
         persistFixture(List.of(employee, leadA, leadB), project, Set.of(employee.zepUsername().value()));
 
-        generateMonthEndTasksUseCase.execute(MONTH);
+        generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(MONTH));
 
         MonthEndClarification clarification = createMonthEndClarificationUseCase.execute(
-                MONTH,
-                project.id(),
-                employee.id(),
-                leadA.id(),
-                "Please update the supporting note.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        project.id(),
+                        employee.id(),
+                        leadA.id(),
+                        "Please update the supporting note.",
+                        null
+                )
         );
 
         MonthEndClarification updatedClarification = updateMonthEndClarificationUseCase.execute(
-                clarification.id(),
-                leadA.id(),
-                "Please update the supporting note before close."
+                new UpdateMonthEndClarificationCommand(
+                        clarification.id(),
+                        leadA.id(),
+                        "Please update the supporting note before close."
+                )
         );
 
-        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
         MonthEndTask employeeTimeCheck = employeeOverview.tasks().stream()
                 .filter(item -> item.type() == MonthEndTaskType.EMPLOYEE_TIME_CHECK)
                 .findFirst()
                 .orElseThrow();
 
-        completeMonthEndTaskUseCase.execute(employeeTimeCheck.id(), employee.id());
+        completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(employeeTimeCheck.id(), employee.id()));
 
-        MonthEndStatusOverview updatedEmployeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
+        MonthEndStatusOverview updatedEmployeeOverview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(employee.id(), MONTH, Capacity.EMPLOYEE));
         assertThat(updatedEmployeeOverview.clarifications()).singleElement()
                 .satisfies(c -> {
                     assertThat(c.id()).isEqualTo(clarification.id());
                     assertThat(c.text()).isEqualTo("Please update the supporting note before close.");
                 });
 
-        completeMonthEndClarificationUseCase.execute(updatedClarification.id(), employee.id(), "Updated and resolved.");
+        completeMonthEndClarificationUseCase.execute(new CompleteMonthEndClarificationCommand(updatedClarification.id(), employee.id(), "Updated and resolved."));
 
         assertThat(monthEndClarificationRepository.findById(updatedClarification.id()))
                 .hasValueSatisfying(saved -> assertThat(saved.resolvedBy()).isEqualTo(employee.id()));

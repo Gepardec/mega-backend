@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.domain.event.ClarificationCompletedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
@@ -58,7 +59,7 @@ class CompleteMonthEndClarificationServiceTest {
         MonthEndClarification clarification = employeeCreatedClarification();
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        MonthEndClarification result = service.execute(clarification.id(), leadA, "Handled");
+        MonthEndClarification result = service.execute(new CompleteMonthEndClarificationCommand(clarification.id(), leadA, "Handled"));
 
         assertThat(result.status()).isEqualTo(MonthEndClarificationStatus.DONE);
         assertThat(result.resolvedBy()).isEqualTo(leadA);
@@ -92,7 +93,7 @@ class CompleteMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        MonthEndClarification result = service.execute(clarification.id(), employeeId, "Evidence attached");
+        MonthEndClarification result = service.execute(new CompleteMonthEndClarificationCommand(clarification.id(), employeeId, "Evidence attached"));
 
         assertThat(result.status()).isEqualTo(MonthEndClarificationStatus.DONE);
         assertThat(result.resolvedBy()).isEqualTo(employeeId);
@@ -113,7 +114,7 @@ class CompleteMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        MonthEndClarification result = service.execute(clarification.id(), leadB, "Acknowledged by lead B");
+        MonthEndClarification result = service.execute(new CompleteMonthEndClarificationCommand(clarification.id(), leadB, "Acknowledged by lead B"));
 
         assertThat(result.status()).isEqualTo(MonthEndClarificationStatus.DONE);
         assertThat(result.resolvedBy()).isEqualTo(leadB);
@@ -126,7 +127,7 @@ class CompleteMonthEndClarificationServiceTest {
                 .resolve(leadA, "Handled", Instant.parse("2026-03-31T09:00:00Z"));
         when(clarificationRepository.findById(doneClarification.id())).thenReturn(Optional.of(doneClarification));
 
-        MonthEndClarification result = service.execute(doneClarification.id(), leadB, "Later handler");
+        MonthEndClarification result = service.execute(new CompleteMonthEndClarificationCommand(doneClarification.id(), leadB, "Later handler"));
 
         assertThat(result.resolvedBy()).isEqualTo(leadA);
         verify(clarificationRepository, never()).save(doneClarification);
@@ -138,7 +139,7 @@ class CompleteMonthEndClarificationServiceTest {
         MonthEndClarificationId clarificationId = MonthEndClarificationId.generate();
         when(clarificationRepository.findById(clarificationId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(clarificationId, leadA, "Handled"))
+        assertThatThrownBy(() -> service.execute(new CompleteMonthEndClarificationCommand(clarificationId, leadA, "Handled")))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_NOT_FOUND))
                 .hasMessageContaining("not found");
     }

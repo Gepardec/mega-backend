@@ -5,7 +5,8 @@ import com.gepardec.mega.shared.domain.model.FullName;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
-import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDateCommand;
+import com.gepardec.mega.user.application.port.inbound.ReleaseDateUpdate;
+import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesResult;
 import com.gepardec.mega.user.application.port.outbound.ZepEmployeePort;
 import com.gepardec.mega.user.domain.model.EmploymentPeriod;
@@ -58,8 +59,8 @@ class UpdateReleaseDatesServiceTest {
         User secondUser = user("second");
         LocalDate releaseDate = LocalDate.of(2026, 4, 30);
 
-        UpdateReleaseDateCommand firstCommand = new UpdateReleaseDateCommand(firstUser.id(), releaseDate);
-        UpdateReleaseDateCommand secondCommand = new UpdateReleaseDateCommand(secondUser.id(), releaseDate);
+        ReleaseDateUpdate firstCommand = new ReleaseDateUpdate(firstUser.id(), releaseDate);
+        ReleaseDateUpdate secondCommand = new ReleaseDateUpdate(secondUser.id(), releaseDate);
 
         when(userRepository.findByIds(Set.of(firstUser.id(), secondUser.id()))).thenReturn(List.of(firstUser, secondUser));
         when(zepEmployeePort.updateReleaseDate(firstUser.zepUsername(), releaseDate))
@@ -68,7 +69,7 @@ class UpdateReleaseDatesServiceTest {
                 .thenReturn(Uni.createFrom().voidItem().onItem().delayIt().by(Duration.ofMillis(300)));
 
         long startNanos = System.nanoTime();
-        UpdateReleaseDatesResult result = service.execute(List.of(firstCommand, secondCommand));
+        UpdateReleaseDatesResult result = service.execute(new UpdateReleaseDatesCommand(List.of(firstCommand, secondCommand)));
         long elapsedMillis = Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
 
         assertThat(result.failedUserIds()).isEmpty();
@@ -88,10 +89,10 @@ class UpdateReleaseDatesServiceTest {
         UserId unknownUserId = UserId.of(Instancio.create(UUID.class));
         LocalDate releaseDate = LocalDate.of(2026, 4, 30);
 
-        UpdateReleaseDateCommand successCommand = new UpdateReleaseDateCommand(successfulUser.id(), releaseDate);
-        UpdateReleaseDateCommand zepFailCommand = new UpdateReleaseDateCommand(zepFailUser.id(), releaseDate);
-        UpdateReleaseDateCommand localFailCommand = new UpdateReleaseDateCommand(localFailUser.id(), releaseDate);
-        UpdateReleaseDateCommand unknownCommand = new UpdateReleaseDateCommand(unknownUserId, releaseDate);
+        ReleaseDateUpdate successCommand = new ReleaseDateUpdate(successfulUser.id(), releaseDate);
+        ReleaseDateUpdate zepFailCommand = new ReleaseDateUpdate(zepFailUser.id(), releaseDate);
+        ReleaseDateUpdate localFailCommand = new ReleaseDateUpdate(localFailUser.id(), releaseDate);
+        ReleaseDateUpdate unknownCommand = new ReleaseDateUpdate(unknownUserId, releaseDate);
 
         when(userRepository.findByIds(Set.of(successfulUser.id(), zepFailUser.id(), localFailUser.id(), unknownUserId)))
                 .thenReturn(List.of(successfulUser, zepFailUser, localFailUser));
@@ -109,7 +110,7 @@ class UpdateReleaseDatesServiceTest {
             return null;
         }).when(releaseDatePersister).save(any());
 
-        UpdateReleaseDatesResult result = service.execute(List.of(successCommand, zepFailCommand, localFailCommand, unknownCommand));
+        UpdateReleaseDatesResult result = service.execute(new UpdateReleaseDatesCommand(List.of(successCommand, zepFailCommand, localFailCommand, unknownCommand)));
 
         assertThat(result.failedUserIds()).containsExactlyInAnyOrder(unknownUserId, zepFailUser.id(), localFailUser.id());
         verify(zepEmployeePort, never()).updateReleaseDate(ZepUsername.of("unknown"), releaseDate);

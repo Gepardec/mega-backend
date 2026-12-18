@@ -36,6 +36,10 @@ A port to ZEP, Personio or a mail server lives in the topic whose domain types i
 
 The API is designed in `src/main/resources/openapi/` and generated into `com.gepardec.mega.generated.api` interfaces and `*Dto` models. Change the API in the YAML, then implement the regenerated interface in the topic's `adapter/inbound/rest`. The frontend picks up a change with its `api:sync` run configuration, which reads the bundle from a backend build.
 
+## Use case input
+
+A use case's `Query` only reads; its `Command` may change state.
+
 ## Errors
 
 Every failure is a `DomainException` carrying a constant of the shared `ErrorCode` enum (`shared/domain/error`): one code per reason, across all topics. The shared mapper in `shared/adapter/inbound/rest` renders it as `application/problem+json`; a resource needs no error handling of its own.
@@ -47,6 +51,8 @@ Every object mapping is a MapStruct mapper, declared `@Mapper(componentModel = M
 - domain ↔ JPA entity: the topic's `adapter/outbound`
 - domain ↔ third-party DTO: `shared/adapter/outbound/{zep,personio,mail}`
 - domain ↔ REST DTO: the topic's `adapter/inbound/rest`
+
+An adapter builds a use case's `Command` or `Query` with its constructor; a mapper covers only the request DTOs inside it, such as list elements.
 
 Express transformations with `@Mapping`; a `default` method is for what annotations cannot express.
 

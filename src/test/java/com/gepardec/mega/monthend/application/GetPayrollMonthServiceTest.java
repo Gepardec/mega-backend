@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthQuery;
 import com.gepardec.mega.monthend.domain.model.MonthEndScope;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
@@ -55,7 +56,7 @@ class GetPayrollMonthServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, CURRENT_MONTH)).thenReturn(List.of(openTimeCheck(CURRENT_MONTH)));
         lenient().when(monthEndTaskRepository.findOpenSubjectTasks(actorId, PREVIOUS_MONTH)).thenReturn(List.of(openTimeCheck(PREVIOUS_MONTH)));
 
-        YearMonth payrollMonth = service.execute(actorId, Capacity.EMPLOYEE);
+        YearMonth payrollMonth = service.execute(new GetPayrollMonthQuery(actorId, Capacity.EMPLOYEE));
 
         assertThat(payrollMonth).isEqualTo(CURRENT_MONTH);
         verify(monthEndTaskRepository).findOpenSubjectTasks(actorId, CURRENT_MONTH);
@@ -67,7 +68,7 @@ class GetPayrollMonthServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, CURRENT_MONTH)).thenReturn(List.of());
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, PREVIOUS_MONTH)).thenReturn(List.of(openTimeCheck(PREVIOUS_MONTH)));
 
-        YearMonth payrollMonth = service.execute(actorId, Capacity.EMPLOYEE);
+        YearMonth payrollMonth = service.execute(new GetPayrollMonthQuery(actorId, Capacity.EMPLOYEE));
 
         assertThat(payrollMonth).isEqualTo(PREVIOUS_MONTH);
         verify(monthEndTaskRepository).findOpenSubjectTasks(actorId, CURRENT_MONTH);
@@ -80,7 +81,7 @@ class GetPayrollMonthServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, CURRENT_MONTH)).thenReturn(List.of());
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, PREVIOUS_MONTH)).thenReturn(List.of());
 
-        YearMonth payrollMonth = service.execute(actorId, Capacity.EMPLOYEE);
+        YearMonth payrollMonth = service.execute(new GetPayrollMonthQuery(actorId, Capacity.EMPLOYEE));
 
         assertThat(payrollMonth).isEqualTo(CURRENT_MONTH);
         verify(monthEndTaskRepository).findOpenSubjectTasks(actorId, CURRENT_MONTH);
@@ -93,7 +94,7 @@ class GetPayrollMonthServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, CURRENT_MONTH)).thenReturn(List.of());
         when(monthEndTaskRepository.findOpenSubjectTasks(actorId, PREVIOUS_MONTH)).thenReturn(List.of());
 
-        assertThat(service.execute(actorId, Capacity.EMPLOYEE)).isEqualTo(CURRENT_MONTH);
+        assertThat(service.execute(new GetPayrollMonthQuery(actorId, Capacity.EMPLOYEE))).isEqualTo(CURRENT_MONTH);
     }
 
     @Test
@@ -101,7 +102,7 @@ class GetPayrollMonthServiceTest {
         MonthEndScope scope = new MonthEndScope.LedProjects(actorId);
         when(monthEndTaskRepository.existsTasks(CURRENT_MONTH, scope)).thenReturn(true);
 
-        YearMonth payrollMonth = service.execute(actorId, Capacity.CONTROLLING);
+        YearMonth payrollMonth = service.execute(new GetPayrollMonthQuery(actorId, Capacity.CONTROLLING));
 
         assertThat(payrollMonth).isEqualTo(CURRENT_MONTH);
         verify(monthEndTaskRepository).existsTasks(CURRENT_MONTH, scope);
@@ -113,7 +114,7 @@ class GetPayrollMonthServiceTest {
         MonthEndScope scope = new MonthEndScope.LedProjects(actorId);
         when(monthEndTaskRepository.existsTasks(CURRENT_MONTH, scope)).thenReturn(false);
 
-        YearMonth payrollMonth = service.execute(actorId, Capacity.CONTROLLING);
+        YearMonth payrollMonth = service.execute(new GetPayrollMonthQuery(actorId, Capacity.CONTROLLING));
 
         assertThat(payrollMonth).isEqualTo(PREVIOUS_MONTH);
         verify(monthEndTaskRepository).existsTasks(CURRENT_MONTH, scope);

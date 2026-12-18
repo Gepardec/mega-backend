@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskGenerationResult;
@@ -20,7 +21,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -58,15 +58,14 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
     }
 
     @Override
-    public MonthEndTaskGenerationResult execute(YearMonth month) {
-        Objects.requireNonNull(month, "month must not be null");
-        Log.infof("Generating month-end tasks for %s", month);
+    public MonthEndTaskGenerationResult execute(GenerateMonthEndTasksCommand command) {
+        Log.infof("Generating month-end tasks for %s", command.month());
 
-        Set<MonthEndTaskKey> existingKeys = monthEndTaskRepository.findByMonth(month).stream()
+        Set<MonthEndTaskKey> existingKeys = monthEndTaskRepository.findByMonth(command.month()).stream()
                 .map(MonthEndTask::businessKey)
                 .collect(Collectors.toCollection(HashSet::new));
 
-        List<User> activeUsers = userRepository.findActiveIn(month);
+        List<User> activeUsers = userRepository.findActiveIn(command.month());
         Map<ZepUsername, UserRef> activeUsersByUsername = activeUsers.stream()
                 .map(User::toRef)
                 .collect(Collectors.toMap(
@@ -85,25 +84,25 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
                 .map(User::id)
                 .collect(Collectors.toUnmodifiableSet());
         if (activeCoordinatorIds.isEmpty()) {
-            Log.errorf("No active project coordinator for %s; Leistungsnachweis tasks skipped", month);
+            Log.errorf("No active project coordinator for %s; Leistungsnachweis tasks skipped", command.month());
         }
 
         List<MonthEndTask> tasksToCreate = new ArrayList<>();
         int skipped = 0;
 
-        for (Project project : projectRepository.findActiveIn(month)) {
+        for (Project project : projectRepository.findActiveIn(command.month())) {
             Set<UserId> activeLeadIds = project.leads().stream()
                     .filter(activeUserIds::contains)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
 
-            Set<ZepUsername> assignedUsernames = zepProjectPort.fetchMemberUsernames(project.zepId(), month);
+            Set<ZepUsername> assignedUsernames = zepProjectPort.fetchMemberUsernames(project.zepId(), command.month());
             Set<UserRef> assignedUsers = assignedUsernames.stream()
                     .map(activeUsersByUsername::get)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
 
             for (MonthEndTask candidate : monthEndTaskPlanningService.planProjectTasks(
-                    month, project, activeLeadIds, activeCoordinatorIds, assignedUsers, !assignedUsernames.isEmpty())) {
+                    command.month(), project, activeLeadIds, activeCoordinatorIds, assignedUsers, !assignedUsernames.isEmpty())) {
                 skipped += addTaskIfMissing(existingKeys, tasksToCreate, candidate);
             }
         }
@@ -111,8 +110,8 @@ public class GenerateMonthEndTasksService implements GenerateMonthEndTasksUseCas
         monthEndTaskRepository.saveAll(tasksToCreate);
 
         Log.infof("Generation finished for %s: created=%d skipped=%d",
-                month, tasksToCreate.size(), skipped);
-        return new MonthEndTaskGenerationResult(month, tasksToCreate.size(), skipped);
+                command.month(), tasksToCreate.size(), skipped);
+        return new MonthEndTaskGenerationResult(command.month(), tasksToCreate.size(), skipped);
     }
 
     private int addTaskIfMissing(

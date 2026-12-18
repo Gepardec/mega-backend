@@ -2,10 +2,10 @@ package com.gepardec.mega.worktime.application;
 
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.project.domain.port.outbound.ProjectRepository;
-import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
 import com.gepardec.mega.worktime.application.port.outbound.WarningRuleSettingsPort;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
@@ -81,10 +81,10 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
     }
 
     @Override
-    public List<WorkTimeWarning> execute(UserId employeeId, YearMonth month) {
-        User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
+    public List<WorkTimeWarning> execute(GetEmployeeWarningsQuery query) {
+        User employee = ActiveEmployeeResolver.resolve(userRepository, query.employeeId(), query.month());
 
-        WorkTimeBookings bookings = bookingPort.fetchBookings(employee.zepUsername(), month);
+        WorkTimeBookings bookings = bookingPort.fetchBookings(employee.zepUsername(), query.month());
         LocalDate today = LocalDate.now(clock);
         if (bookings.isEmpty()) {
             return WorkTimeWarnings.noEntries().values();
@@ -92,12 +92,12 @@ public class GetEmployeeWarningsService implements GetEmployeeWarningsUseCase {
         WarningRuleSettings settings = loadRuleSettings();
         return warningEvaluator.evaluate(new WorkTimeEvaluation(
                 bookings,
-                month,
+                query.month(),
                 today,
-                expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month),
-                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
+                expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), query.month()),
+                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), query.month()),
                 billableProjectZepIds(bookings, settings),
-                mealEntryDates(employee, bookings, month, settings),
+                mealEntryDates(employee, bookings, query.month(), settings),
                 travelAllowanceTasks(bookings, settings)), settings).values();
     }
 

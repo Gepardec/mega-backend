@@ -1,5 +1,6 @@
 package com.gepardec.mega.expense.adapter.inbound.rest;
 
+import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryQuery;
 import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryUseCase;
 import com.gepardec.mega.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.expense.domain.model.ReceiptSummary;
@@ -47,7 +48,7 @@ class ExpenseResourceTest {
     @Test
     void getReceiptSummary_shouldReturnSummaryForEmployee() {
         allowRoles(Role.EMPLOYEE);
-        when(getReceiptSummaryUseCase.execute(EMPLOYEE_ID, MONTH))
+        when(getReceiptSummaryUseCase.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH)))
                 .thenReturn(new ReceiptSummary(3, 2, 1, true, CreditCardStatus.NO_CARD));
 
         Map<String, Object> body = given()
@@ -70,7 +71,7 @@ class ExpenseResourceTest {
     @Test
     void getReceiptSummary_shouldReturnNullCreditCardFlagWhenUnknown() {
         allowRoles(Role.EMPLOYEE);
-        when(getReceiptSummaryUseCase.execute(EMPLOYEE_ID, MONTH))
+        when(getReceiptSummaryUseCase.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH)))
                 .thenReturn(new ReceiptSummary(1, 1, 0, false, CreditCardStatus.UNKNOWN));
 
         Map<String, Object> body = given()
@@ -115,7 +116,7 @@ class ExpenseResourceTest {
     void getReceiptSummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
-                .when(getReceiptSummaryUseCase).execute(EMPLOYEE_ID, MONTH);
+                .when(getReceiptSummaryUseCase).execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH));
 
         given().accept(ContentType.JSON).get("/expenses/receipt-summary/" + MONTH).then().statusCode(422)
                 .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));

@@ -1,9 +1,9 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndScope;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndTaskRepository;
-import com.gepardec.mega.shared.domain.model.Capacity;
 import com.gepardec.mega.shared.domain.model.UserId;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -11,7 +11,6 @@ import jakarta.transaction.Transactional;
 
 import java.time.Clock;
 import java.time.YearMonth;
-import java.util.Objects;
 
 @ApplicationScoped
 @Transactional
@@ -27,11 +26,10 @@ public class GetPayrollMonthService implements GetPayrollMonthUseCase {
     }
 
     @Override
-    public YearMonth execute(UserId actorId, Capacity capacity) {
-        Objects.requireNonNull(capacity, "capacity must not be null");
-        return switch (capacity) {
-            case EMPLOYEE -> employeePayrollMonth(actorId);
-            case CONTROLLING -> controllingPayrollMonth(actorId);
+    public YearMonth execute(GetPayrollMonthQuery query) {
+        return switch (query.capacity()) {
+            case EMPLOYEE -> employeePayrollMonth(query.actorId());
+            case CONTROLLING -> controllingPayrollMonth(query.actorId());
         };
     }
 

@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
@@ -28,7 +29,6 @@ import java.time.YearMonth;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -65,40 +65,34 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
     }
 
     @Override
-    public void execute(
-            YearMonth month,
-            UserId actorId,
-            String clarificationText
-    ) {
-        Objects.requireNonNull(month, "month must not be null");
-        Objects.requireNonNull(actorId, "actorId must not be null");
-        String requiredClarificationText = requireNonBlank(clarificationText);
+    public void execute(PrematureMonthEndPreparationCommand command) {
+        String requiredClarificationText = requireNonBlank(command.clarificationText());
 
-        Map<UserId, UserRef> activeUsersById = userRepository.findActiveIn(month).stream()
+        Map<UserId, UserRef> activeUsersById = userRepository.findActiveIn(command.month()).stream()
                 .map(User::toRef)
                 .collect(Collectors.toMap(
                         UserRef::id,
                         Function.identity()
                 ));
 
-        UserRef actor = activeUsersById.get(actorId);
+        UserRef actor = activeUsersById.get(command.actorId());
         if (actor == null) {
             throw new DomainException(
                     ErrorCode.EMPLOYEE_NOT_ACTIVE,
-                    "month-end employee context not found for employee %s in %s".formatted(actorId.value(), month)
+                    "month-end employee context not found for employee %s in %s".formatted(command.actorId().value(), command.month())
             );
         }
 
-        List<Project> relevantProjects = projectRepository.findActiveIn(month).stream()
-                .filter(project -> isAssignedTo(project, month, actor))
-                .filter(project -> !monthEndTaskRepository.existsForSubjectEmployee(month, project.id(), actorId))
+        List<Project> relevantProjects = projectRepository.findActiveIn(command.month()).stream()
+                .filter(project -> isAssignedTo(project, command.month(), actor))
+                .filter(project -> !monthEndTaskRepository.existsForSubjectEmployee(command.month(), project.id(), command.actorId()))
                 .toList();
 
         int totalTasks = 0;
         int projectsNewlyPrepared = 0;
 
         for (Project project : relevantProjects) {
-            List<MonthEndTask> tasks = monthEndTaskPlanningService.planEmployeeOwnedTasks(month, project, actor);
+            List<MonthEndTask> tasks = monthEndTaskPlanningService.planEmployeeOwnedTasks(command.month(), project, actor);
             tasks.forEach(monthEndTaskRepository::save);
 
             Set<UserId> eligibleLeadIds = project.leads().stream()
@@ -108,15 +102,15 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
                 Log.warnf(
                         "Project %s has no active project lead in %s; premature month-end clarification skipped",
                         project.id().value(),
-                        month
+                        command.month()
                 );
             } else {
                 monthEndClarificationRepository.save(MonthEndClarification.create(
                         MonthEndClarificationId.generate(),
-                        month,
+                        command.month(),
                         project.id(),
-                        actorId,
-                        actorId,
+                        command.actorId(),
+                        command.actorId(),
                         SourceSystem.MEGA,
                         MonthEndClarificationKind.INFO,
                         eligibleLeadIds,
@@ -131,10 +125,10 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
 
         Log.infof(
                 "Employee %s prematurely prepared %d tasks across %d projects for month %s",
-                actorId.value(),
+                command.actorId().value(),
                 totalTasks,
                 projectsNewlyPrepared,
-                month
+                command.month()
         );
     }
 

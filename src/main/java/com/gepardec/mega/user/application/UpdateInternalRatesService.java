@@ -1,7 +1,8 @@
 package com.gepardec.mega.user.application;
 
 import com.gepardec.mega.shared.domain.model.ZepUsername;
-import com.gepardec.mega.user.application.port.inbound.InternalRateUpdateCommand;
+import com.gepardec.mega.user.application.port.inbound.InternalRateUpdate;
+import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesUseCase;
 import com.gepardec.mega.user.application.port.outbound.ZepEmployeePort;
 import com.gepardec.mega.user.domain.error.UnknownUsersException;
@@ -33,14 +34,14 @@ public class UpdateInternalRatesService implements UpdateInternalRatesUseCase {
     }
 
     @Override
-    public void execute(List<InternalRateUpdateCommand> commands) {
-        List<InternalRateUpdateCommand> sanitizedCommands = sanitize(commands);
-        if (sanitizedCommands.isEmpty()) {
+    public void execute(UpdateInternalRatesCommand command) {
+        List<InternalRateUpdate> sanitizedUpdates = sanitize(command.updates());
+        if (sanitizedUpdates.isEmpty()) {
             return;
         }
 
-        Set<ZepUsername> requestedUsernames = sanitizedCommands.stream()
-                .map(InternalRateUpdateCommand::zepUsername)
+        Set<ZepUsername> requestedUsernames = sanitizedUpdates.stream()
+                .map(InternalRateUpdate::zepUsername)
                 .collect(Collectors.toSet());
 
         Set<ZepUsername> knownUsernames = userRepository.findByZepUsernames(requestedUsernames).stream()
@@ -56,21 +57,18 @@ public class UpdateInternalRatesService implements UpdateInternalRatesUseCase {
             throw new UnknownUsersException(unknownUsers);
         }
 
-        Multi.createFrom().iterable(sanitizedCommands)
-                .onItem().transformToUniAndMerge(command -> zepEmployeePort.updateHourlyRate(
-                        command.zepUsername(),
-                        command.hourlyRate(),
-                        command.effectiveFrom()
+        Multi.createFrom().iterable(sanitizedUpdates)
+                .onItem().transformToUniAndMerge(update -> zepEmployeePort.updateHourlyRate(
+                        update.zepUsername(),
+                        update.hourlyRate(),
+                        update.effectiveFrom()
                 ))
                 .collect().asList()
                 .await().indefinitely();
     }
 
-    private List<InternalRateUpdateCommand> sanitize(List<InternalRateUpdateCommand> commands) {
-        if (commands == null || commands.isEmpty()) {
-            return List.of();
-        }
-        return commands.stream()
+    private List<InternalRateUpdate> sanitize(List<InternalRateUpdate> updates) {
+        return updates.stream()
                 .filter(Objects::nonNull)
                 .toList();
     }

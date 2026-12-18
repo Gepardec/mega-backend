@@ -1,5 +1,6 @@
 package com.gepardec.mega.notification.application;
 
+import com.gepardec.mega.notification.application.port.inbound.SendScheduledRemindersCommand;
 import com.gepardec.mega.notification.application.port.inbound.SendScheduledRemindersUseCase;
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
 import com.gepardec.mega.notification.domain.ReminderType;
@@ -13,9 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -39,19 +38,18 @@ public class SendScheduledRemindersService implements SendScheduledRemindersUseC
     }
 
     @Override
-    public void execute(LocalDate date) {
-        Objects.requireNonNull(date, "date must not be null");
+    public void execute(SendScheduledRemindersCommand command) {
 
-        Set<ReminderType> dueReminders = reminderSchedulePolicy.getRemindersForDate(date);
+        Set<ReminderType> dueReminders = reminderSchedulePolicy.getRemindersForDate(command.date());
         if (dueReminders.isEmpty()) {
-            Log.infof("No scheduled reminders due on %s", date);
+            Log.infof("No scheduled reminders due on %s", command.date());
             return;
         }
 
         int sentCount = 0;
         for (ReminderType reminderType : dueReminders) {
             List<User> recipients = userRepository.findByRole(reminderType.targetRole()).stream()
-                    .filter(user -> user.isActiveOn(date))
+                    .filter(user -> user.isActiveOn(command.date()))
                     .toList();
             if (recipients.isEmpty()) {
                 Log.warnf("No active users found for reminder %s and role %s", reminderType, reminderType.targetRole());
@@ -70,7 +68,7 @@ public class SendScheduledRemindersService implements SendScheduledRemindersUseC
         Log.infof(
                 "Sent %d scheduled reminder mail(s) on %s for %s",
                 sentCount,
-                date,
+                command.date(),
                 dueReminders.stream().map(ReminderType::name).collect(Collectors.joining(", "))
         );
     }

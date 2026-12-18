@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
@@ -57,7 +58,7 @@ class UpdateMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        MonthEndClarification result = service.execute(clarification.id(), employeeId, "Updated text");
+        MonthEndClarification result = service.execute(new UpdateMonthEndClarificationCommand(clarification.id(), employeeId, "Updated text"));
 
         assertThat(result.text()).isEqualTo("Updated text");
         assertThat(result.lastModifiedAt()).isEqualTo(clock.instant());
@@ -78,7 +79,7 @@ class UpdateMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        assertThatThrownBy(() -> service.execute(clarification.id(), leadId, "Lead trying to edit"))
+        assertThatThrownBy(() -> service.execute(new UpdateMonthEndClarificationCommand(clarification.id(), leadId, "Lead trying to edit")))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
@@ -99,7 +100,7 @@ class UpdateMonthEndClarificationServiceTest {
         );
         when(clarificationRepository.findById(clarification.id())).thenReturn(Optional.of(clarification));
 
-        assertThatThrownBy(() -> service.execute(clarification.id(), leadB, "Trying to edit"))
+        assertThatThrownBy(() -> service.execute(new UpdateMonthEndClarificationCommand(clarification.id(), leadB, "Trying to edit")))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
                 .hasMessageContaining("not allowed");
     }
@@ -109,7 +110,7 @@ class UpdateMonthEndClarificationServiceTest {
         MonthEndClarificationId clarificationId = MonthEndClarificationId.generate();
         when(clarificationRepository.findById(clarificationId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(clarificationId, employeeId, "Updated text"))
+        assertThatThrownBy(() -> service.execute(new UpdateMonthEndClarificationCommand(clarificationId, employeeId, "Updated text")))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_NOT_FOUND))
                 .hasMessageContaining("not found");
     }

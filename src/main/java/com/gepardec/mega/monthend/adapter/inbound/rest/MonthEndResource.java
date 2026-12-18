@@ -10,21 +10,32 @@ import com.gepardec.mega.generated.model.MonthEndTaskCompletionDto;
 import com.gepardec.mega.generated.model.MonthEndTaskDto;
 import com.gepardec.mega.generated.model.ResolveClarificationRequestDto;
 import com.gepardec.mega.generated.model.UpdateClarificationTextRequestDto;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteEmployeeMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteEmployeeMonthEndTasksUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteProjectLeadMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteProjectLeadMonthEndTasksUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.DeleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.DeleteMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
+import com.gepardec.mega.project.application.port.inbound.GetProjectReferencesQuery;
 import com.gepardec.mega.project.application.port.inbound.GetProjectReferencesUseCase;
 import com.gepardec.mega.shared.adapter.inbound.rest.SharedRefRestMapper;
 import com.gepardec.mega.shared.application.security.AuthenticatedActorContext;
@@ -35,6 +46,7 @@ import com.gepardec.mega.shared.domain.model.ProjectRef;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.UserRef;
+import com.gepardec.mega.user.application.port.inbound.GetUserReferencesQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUserReferencesUseCase;
 import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.RequestScoped;
@@ -112,7 +124,7 @@ public class MonthEndResource implements MonthEndApi {
         Capacity domainCapacity = sharedRefRestMapper.toDomain(capacity);
         authenticatedActorContext.requireCapacity(domainCapacity);
 
-        YearMonth payrollMonth = getPayrollMonthUseCase.execute(authenticatedActorContext.userId(), domainCapacity);
+        YearMonth payrollMonth = getPayrollMonthUseCase.execute(new GetPayrollMonthQuery(authenticatedActorContext.userId(), domainCapacity));
 
         return Response.ok(payrollMonth).build();
     }
@@ -125,7 +137,7 @@ public class MonthEndResource implements MonthEndApi {
 
         UserId actorId = authenticatedActorContext.userId();
 
-        MonthEndStatusOverview overview = getMonthEndStatusOverviewUseCase.execute(actorId, month, domainCapacity);
+        MonthEndStatusOverview overview = getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(actorId, month, domainCapacity));
 
         return Response.ok(toOverviewResponse(overview, actorId, domainCapacity)).build();
     }
@@ -139,12 +151,14 @@ public class MonthEndResource implements MonthEndApi {
                 : null;
 
         MonthEndClarification clarification = createMonthEndClarificationUseCase.execute(
-                createClarificationRequestDto.getMonth(),
-                ProjectId.of(createClarificationRequestDto.getProjectId()),
-                subjectEmployeeId,
-                actorId,
-                createClarificationRequestDto.getText(),
-                monthEndRestMapper.toDomain(createClarificationRequestDto.getKind())
+                new CreateMonthEndClarificationCommand(
+                        createClarificationRequestDto.getMonth(),
+                        ProjectId.of(createClarificationRequestDto.getProjectId()),
+                        subjectEmployeeId,
+                        actorId,
+                        createClarificationRequestDto.getText(),
+                        monthEndRestMapper.toDomain(createClarificationRequestDto.getKind())
+                )
         );
 
         Map<UserId, UserRef> userRefs = resolveUserRefs(clarification.referencedUserIds(), clarification.month());
@@ -159,9 +173,11 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         prematureMonthEndPreparationUseCase.execute(
-                generateMonthEndPrematurelyRequestDto.getMonth(),
-                actorId,
-                generateMonthEndPrematurelyRequestDto.getClarificationText()
+                new PrematureMonthEndPreparationCommand(
+                        generateMonthEndPrematurelyRequestDto.getMonth(),
+                        actorId,
+                        generateMonthEndPrematurelyRequestDto.getClarificationText()
+                )
         );
 
         return Response.noContent().build();
@@ -173,8 +189,10 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         MonthEndTask task = completeMonthEndTaskUseCase.execute(
-                MonthEndTaskId.of(taskId),
-                actorId
+                new CompleteMonthEndTaskCommand(
+                        MonthEndTaskId.of(taskId),
+                        actorId
+                )
         );
 
         return Response.ok(monthEndRestMapper.toDto(task)).build();
@@ -186,10 +204,12 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         List<MonthEndTask> tasks = completeProjectLeadMonthEndTasksUseCase.execute(
-                month,
-                ProjectId.of(projectId),
-                monthEndRestMapper.toDomain(completeProjectLeadMonthEndTasksRequestDto.getType()),
-                actorId
+                new CompleteProjectLeadMonthEndTasksCommand(
+                        month,
+                        ProjectId.of(projectId),
+                        monthEndRestMapper.toDomain(completeProjectLeadMonthEndTasksRequestDto.getType()),
+                        actorId
+                )
         );
 
         return Response.ok(toCompletionResponse(tasks)).build();
@@ -201,8 +221,10 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         List<MonthEndTask> tasks = completeEmployeeMonthEndTasksUseCase.execute(
-                month,
-                actorId
+                new CompleteEmployeeMonthEndTasksCommand(
+                        month,
+                        actorId
+                )
         );
 
         return Response.ok(toCompletionResponse(tasks)).build();
@@ -214,9 +236,11 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         MonthEndClarification clarification = completeMonthEndClarificationUseCase.execute(
-                MonthEndClarificationId.of(clarificationId),
-                actorId,
-                resolveClarificationRequestDto.getResolutionNote()
+                new CompleteMonthEndClarificationCommand(
+                        MonthEndClarificationId.of(clarificationId),
+                        actorId,
+                        resolveClarificationRequestDto.getResolutionNote()
+                )
         );
 
         Map<UserId, UserRef> userRefs = resolveUserRefs(clarification.referencedUserIds(), clarification.month());
@@ -229,8 +253,10 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         deleteMonthEndClarificationUseCase.execute(
-                MonthEndClarificationId.of(clarificationId),
-                actorId
+                new DeleteMonthEndClarificationCommand(
+                        MonthEndClarificationId.of(clarificationId),
+                        actorId
+                )
         );
 
         return Response.noContent().build();
@@ -242,9 +268,11 @@ public class MonthEndResource implements MonthEndApi {
         UserId actorId = authenticatedActorContext.userId();
 
         MonthEndClarification clarification = updateMonthEndClarificationUseCase.execute(
-                MonthEndClarificationId.of(clarificationId),
-                actorId,
-                updateClarificationTextRequestDto.getText()
+                new UpdateMonthEndClarificationCommand(
+                        MonthEndClarificationId.of(clarificationId),
+                        actorId,
+                        updateClarificationTextRequestDto.getText()
+                )
         );
 
         Map<UserId, UserRef> userRefs = resolveUserRefs(clarification.referencedUserIds(), clarification.month());
@@ -258,7 +286,7 @@ public class MonthEndResource implements MonthEndApi {
         Set<ProjectId> projectIds = tasks.stream()
                 .map(MonthEndTask::projectId)
                 .collect(Collectors.toSet());
-        return getProjectReferencesUseCase.execute(projectIds, month).stream()
+        return getProjectReferencesUseCase.execute(new GetProjectReferencesQuery(projectIds, month)).stream()
                 .collect(Collectors.toMap(ProjectRef::id, Function.identity()));
     }
 
@@ -266,7 +294,7 @@ public class MonthEndResource implements MonthEndApi {
         if (ids.isEmpty()) {
             return Map.of();
         }
-        return getUserReferencesUseCase.execute(ids, month).stream()
+        return getUserReferencesUseCase.execute(new GetUserReferencesQuery(ids, month)).stream()
                 .collect(Collectors.toMap(UserRef::id, Function.identity()));
     }
 

@@ -13,10 +13,15 @@ import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.UserRef;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportUseCase;
 import com.gepardec.mega.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.worktime.domain.model.HoursSummary;
@@ -100,7 +105,7 @@ class WorkTimeResourceTest {
                         20.0d
                 ))
         );
-        when(getWorkTimeReportUseCase.execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE)).thenReturn(report);
+        when(getWorkTimeReportUseCase.execute(new GetWorkTimeReportQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))).thenReturn(report);
 
         WorkTimeReportDto response = given()
                 .accept(ContentType.JSON)
@@ -119,13 +124,13 @@ class WorkTimeResourceTest {
             assertThat(entry.getProject().getZepUrl()).isNotNull();
             assertThat(entry.getEmployeeMonthTotalHours()).isEqualTo(20.0d);
         });
-        verify(getWorkTimeReportUseCase).execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
+        verify(getWorkTimeReportUseCase).execute(new GetWorkTimeReportQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE));
     }
 
     @Test
     void getWorkTimeReport_shouldWritePayrollMonthAsYearMonthString() {
         allowRoles(Role.EMPLOYEE);
-        when(getWorkTimeReportUseCase.execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))
+        when(getWorkTimeReportUseCase.execute(new GetWorkTimeReportQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE)))
                 .thenReturn(new WorkTimeReport(MONTH, List.of()));
 
         given()
@@ -151,7 +156,7 @@ class WorkTimeResourceTest {
                         20.0d
                 ))
         );
-        when(getWorkTimeReportUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING)).thenReturn(report);
+        when(getWorkTimeReportUseCase.execute(new GetWorkTimeReportQuery(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING))).thenReturn(report);
 
         WorkTimeReportDto response = given()
                 .accept(ContentType.JSON)
@@ -169,16 +174,16 @@ class WorkTimeResourceTest {
             assertThat(entry.getBillableHours()).isEqualTo(8.0d);
             assertThat(entry.getNonBillableHours()).isEqualTo(2.0d);
         });
-        verify(getWorkTimeReportUseCase).execute(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING);
+        verify(getWorkTimeReportUseCase).execute(new GetWorkTimeReportQuery(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING));
     }
 
     @Test
     void getWorkTimeReport_shouldServeProjectLeadInBothCapacities() {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        when(getWorkTimeReportUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE))
+        when(getWorkTimeReportUseCase.execute(new GetWorkTimeReportQuery(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE)))
                 .thenReturn(new WorkTimeReport(MONTH, List.of()));
-        when(getWorkTimeReportUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING))
+        when(getWorkTimeReportUseCase.execute(new GetWorkTimeReportQuery(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING)))
                 .thenReturn(new WorkTimeReport(MONTH, List.of()));
 
         given().queryParam("capacity", "EMPLOYEE").get("/worktime/" + MONTH).then().statusCode(200);
@@ -264,7 +269,7 @@ class WorkTimeResourceTest {
     void getEmployeeWarnings_shouldReturnFlatWarningsForEmployeeRole() {
         allowRoles(Role.EMPLOYEE);
         LocalDate date = LocalDate.of(2026, 3, 2);
-        when(getEmployeeWarningsUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(List.of(
+        when(getEmployeeWarningsUseCase.execute(new GetEmployeeWarningsQuery(EMPLOYEE_ID, MONTH))).thenReturn(List.of(
                 new WorkTimeWarning(date, WorkTimeWarningType.MISSING_BREAK_TIME, 0.5d)));
 
         WorkTimeWarningDto[] response = given().accept(ContentType.JSON)
@@ -281,7 +286,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeWarnings_shouldSendExplicitNullHoursForWarningWithoutQuantity() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeWarningsUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(List.of(
+        when(getEmployeeWarningsUseCase.execute(new GetEmployeeWarningsQuery(EMPLOYEE_ID, MONTH))).thenReturn(List.of(
                 new WorkTimeWarning(LocalDate.of(2026, 3, 2), WorkTimeWarningType.NO_TIME_ENTRY, null)));
 
         Map<String, Object> warning = firstWarningPayload();
@@ -298,7 +303,7 @@ class WorkTimeResourceTest {
         allowRoles(Role.EMPLOYEE);
         YearMonth october = YearMonth.of(2026, 10);
         LocalDate date = LocalDate.of(2026, 10, 5);
-        when(getEmployeeWarningsUseCase.execute(EMPLOYEE_ID, october)).thenReturn(List.of(
+        when(getEmployeeWarningsUseCase.execute(new GetEmployeeWarningsQuery(EMPLOYEE_ID, october))).thenReturn(List.of(
                 new WorkTimeWarning(date, WorkTimeWarningType.INTERNAL_NOTE_BILLABLE, null)));
 
         Map<String, Object> warning = given()
@@ -322,7 +327,7 @@ class WorkTimeResourceTest {
         allowRoles(Role.EMPLOYEE);
         YearMonth october = YearMonth.of(2026, 10);
         LocalDate date = LocalDate.of(2026, 10, 5);
-        when(getEmployeeWarningsUseCase.execute(EMPLOYEE_ID, october)).thenReturn(List.of(
+        when(getEmployeeWarningsUseCase.execute(new GetEmployeeWarningsQuery(EMPLOYEE_ID, october))).thenReturn(List.of(
                 new WorkTimeWarning(date, WorkTimeWarningType.TRAVEL_ALLOWANCE_EXCEEDED, 0.25d)));
 
         Map<String, Object> warning = given()
@@ -344,7 +349,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeWarnings_shouldSendExplicitNullDateForMonthLevelWarning() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeWarningsUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(List.of(
+        when(getEmployeeWarningsUseCase.execute(new GetEmployeeWarningsQuery(EMPLOYEE_ID, MONTH))).thenReturn(List.of(
                 new WorkTimeWarning(null, WorkTimeWarningType.EMPTY_ENTRY_LIST, null)));
 
         Map<String, Object> warning = firstWarningPayload();
@@ -381,7 +386,7 @@ class WorkTimeResourceTest {
     void getWorkTimeReport_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
-                .when(getWorkTimeReportUseCase).execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
+                .when(getWorkTimeReportUseCase).execute(new GetWorkTimeReportQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE));
 
         given()
                 .accept(ContentType.JSON)
@@ -397,7 +402,7 @@ class WorkTimeResourceTest {
     void getWorkTimeReport_shouldReturn500WithoutCodeOrDetailWhenZepUsernameIsMissing() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new IllegalStateException("zep username missing for user: " + EMPLOYEE_ID.value()))
-                .when(getWorkTimeReportUseCase).execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
+                .when(getWorkTimeReportUseCase).execute(new GetWorkTimeReportQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE));
 
         given()
                 .accept(ContentType.JSON)
@@ -413,7 +418,7 @@ class WorkTimeResourceTest {
     void getEmployeeWarnings_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
-                .when(getEmployeeWarningsUseCase).execute(EMPLOYEE_ID, MONTH);
+                .when(getEmployeeWarningsUseCase).execute(new GetEmployeeWarningsQuery(EMPLOYEE_ID, MONTH));
 
         given().accept(ContentType.JSON).get("/worktime/warnings/" + MONTH)
                 .then()
@@ -424,7 +429,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeAbsenceSummary_shouldReturnAllFieldsForEmployee() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeAbsenceSummaryUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(new AbsenceSummary(
+        when(getEmployeeAbsenceSummaryUseCase.execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH))).thenReturn(new AbsenceSummary(
                 5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, Duration.ofMinutes(210), new BigDecimal("12.5")));
 
         Map<String, Object> body = given()
@@ -455,7 +460,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeAbsenceSummary_shouldReturnNullAvailableVacationDaysWhenUnknown() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeAbsenceSummaryUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(new AbsenceSummary(
+        when(getEmployeeAbsenceSummaryUseCase.execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH))).thenReturn(new AbsenceSummary(
                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Duration.ZERO, null));
 
         Map<String, Object> body = given()
@@ -488,7 +493,7 @@ class WorkTimeResourceTest {
     void getEmployeeAbsenceSummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
-                .when(getEmployeeAbsenceSummaryUseCase).execute(EMPLOYEE_ID, MONTH);
+                .when(getEmployeeAbsenceSummaryUseCase).execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH));
 
         given().accept(ContentType.JSON).get("/worktime/absence-summary/" + MONTH).then().statusCode(422)
                 .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
@@ -497,7 +502,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeOfficeDaySummary_shouldReturnSummaryForEmployee() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeOfficeDaySummaryUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(new OfficeDaySummary(14, 2, 3));
+        when(getEmployeeOfficeDaySummaryUseCase.execute(new GetEmployeeOfficeDaySummaryQuery(EMPLOYEE_ID, MONTH))).thenReturn(new OfficeDaySummary(14, 2, 3));
 
         Map<String, Object> body = given()
                 .accept(ContentType.JSON)
@@ -532,7 +537,7 @@ class WorkTimeResourceTest {
     void getEmployeeOfficeDaySummary_shouldReturn422WhenEmployeeNotActive() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
-                .when(getEmployeeOfficeDaySummaryUseCase).execute(EMPLOYEE_ID, MONTH);
+                .when(getEmployeeOfficeDaySummaryUseCase).execute(new GetEmployeeOfficeDaySummaryQuery(EMPLOYEE_ID, MONTH));
 
         given().accept(ContentType.JSON).get("/worktime/office-day-summary/" + MONTH).then().statusCode(422)
                 .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));
@@ -541,7 +546,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeHoursSummary_shouldReturnSummaryForEmployee() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeHoursSummaryUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(new HoursSummary(
+        when(getEmployeeHoursSummaryUseCase.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, MONTH))).thenReturn(new HoursSummary(
                 Duration.ofHours(146), Duration.ofHours(100), new BigDecimal("68.49"), Duration.ofMinutes(-450)));
 
         Map<String, Object> body = given()
@@ -563,7 +568,7 @@ class WorkTimeResourceTest {
     @Test
     void getEmployeeHoursSummary_shouldReturnNullOvertimeWhenUnknown() {
         allowRoles(Role.EMPLOYEE);
-        when(getEmployeeHoursSummaryUseCase.execute(EMPLOYEE_ID, MONTH)).thenReturn(new HoursSummary(
+        when(getEmployeeHoursSummaryUseCase.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, MONTH))).thenReturn(new HoursSummary(
                 Duration.ofHours(4), Duration.ZERO, BigDecimal.ZERO, null));
 
         Map<String, Object> body = given()
@@ -597,7 +602,7 @@ class WorkTimeResourceTest {
         allowRoles(Role.EMPLOYEE);
         YearMonth notCovered = YearMonth.of(2020, 1);
         doThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee " + EMPLOYEE_ID.value() + " is not active in 2020-01"))
-                .when(getEmployeeHoursSummaryUseCase).execute(EMPLOYEE_ID, notCovered);
+                .when(getEmployeeHoursSummaryUseCase).execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, notCovered));
 
         given().accept(ContentType.JSON).get("/worktime/hours-summary/" + notCovered).then().statusCode(422)
                 .body("code", equalTo("EMPLOYEE_NOT_ACTIVE"));

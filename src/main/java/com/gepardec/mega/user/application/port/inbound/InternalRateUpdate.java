@@ -6,13 +6,13 @@ import com.gepardec.mega.user.domain.model.HourlyRate;
 import java.time.LocalDate;
 import java.util.Objects;
 
-public record InternalRateUpdateCommand(
+public record InternalRateUpdate(
         ZepUsername zepUsername,
         HourlyRate hourlyRate,
         LocalDate effectiveFrom
 ) {
 
-    public InternalRateUpdateCommand {
+    public InternalRateUpdate {
         Objects.requireNonNull(zepUsername, "zepUsername must not be null");
         Objects.requireNonNull(hourlyRate, "hourlyRate must not be null");
         Objects.requireNonNull(effectiveFrom, "effectiveFrom must not be null");

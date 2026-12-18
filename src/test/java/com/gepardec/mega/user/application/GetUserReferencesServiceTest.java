@@ -3,6 +3,7 @@ package com.gepardec.mega.user.application;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.UserRef;
+import com.gepardec.mega.user.application.port.inbound.GetUserReferencesQuery;
 import com.gepardec.mega.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.user.domain.model.User;
@@ -42,7 +43,7 @@ class GetUserReferencesServiceTest {
         Set<UserId> ids = Set.of(active.id(), inactive.id());
         when(userRepository.findByIds(ids)).thenReturn(List.of(active, inactive));
 
-        List<UserRef> result = service.execute(ids, MONTH);
+        List<UserRef> result = service.execute(new GetUserReferencesQuery(ids, MONTH));
 
         assertThat(result).containsExactly(active.toRef());
     }
@@ -52,14 +53,14 @@ class GetUserReferencesServiceTest {
         User systemActor = user(Set.of(Role.SYSTEM), new EmploymentPeriods(List.of()));
         when(userRepository.findByIds(Set.of(systemActor.id()))).thenReturn(List.of(systemActor));
 
-        List<UserRef> result = service.execute(Set.of(systemActor.id()), MONTH);
+        List<UserRef> result = service.execute(new GetUserReferencesQuery(Set.of(systemActor.id()), MONTH));
 
         assertThat(result).containsExactly(systemActor.toRef());
     }
 
     @Test
     void getReferences_shouldReturnEmptyWithoutLookup_whenNoIdsGiven() {
-        List<UserRef> result = service.execute(Set.of(), MONTH);
+        List<UserRef> result = service.execute(new GetUserReferencesQuery(Set.of(), MONTH));
 
         assertThat(result).isEmpty();
         verifyNoInteractions(userRepository);

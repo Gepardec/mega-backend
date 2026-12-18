@@ -10,6 +10,7 @@ import com.gepardec.mega.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryQuery;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.worktime.domain.model.Absence;
 import com.gepardec.mega.worktime.domain.model.AbsenceType;
@@ -72,7 +73,7 @@ class GetEmployeeOfficeDaySummaryServiceTest {
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingDays(any(User.class), eq(REGULAR_WORKING_TIMES), eq(MONTH))).thenReturn(Set.of(thursday, friday));
 
-        OfficeDaySummary summary = service.execute(EMPLOYEE_ID, MONTH);
+        OfficeDaySummary summary = service.execute(new GetEmployeeOfficeDaySummaryQuery(EMPLOYEE_ID, MONTH));
 
         assertThat(summary).isEqualTo(new OfficeDaySummary(1, 1, 1));
     }
@@ -81,7 +82,7 @@ class GetEmployeeOfficeDaySummaryServiceTest {
     void getOfficeDaySummary_whenEmployeeNotActiveInMonth_thenUserNotFound() {
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee(LocalDate.of(2026, 9, 30))));
 
-        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
+        assertThatThrownBy(() -> service.execute(new GetEmployeeOfficeDaySummaryQuery(EMPLOYEE_ID, MONTH)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
         verifyNoInteractions(absencePort, regularWorkingTimesPort, expectedWorkingTime);
     }

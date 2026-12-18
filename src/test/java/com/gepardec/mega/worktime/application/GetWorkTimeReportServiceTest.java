@@ -14,6 +14,7 @@ import com.gepardec.mega.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportQuery;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.worktime.domain.model.WorkTimeBooking;
 import com.gepardec.mega.worktime.domain.model.WorkTimeBookings;
@@ -90,7 +91,7 @@ class GetWorkTimeReportServiceTest {
             when(projectRepository.findByZepId(11)).thenReturn(Optional.of(project(projectId, 11, "Alpha")));
             when(projectRepository.findByZepId(22)).thenReturn(Optional.of(project(secondProjectId, 22, "Beta")));
 
-            WorkTimeReport report = service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
+            WorkTimeReport report = service.execute(new GetWorkTimeReportQuery(employeeId, MONTH, Capacity.EMPLOYEE));
 
             assertThat(report.payrollMonth()).isEqualTo(MONTH);
             assertThat(report.entries()).extracting(entry -> entry.project().id())
@@ -121,7 +122,7 @@ class GetWorkTimeReportServiceTest {
             when(projectRepository.findByZepId(11)).thenReturn(Optional.of(project(projectId, 11, "Alpha")));
             when(projectRepository.findByZepId(99)).thenReturn(Optional.empty());
 
-            WorkTimeReport report = service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
+            WorkTimeReport report = service.execute(new GetWorkTimeReportQuery(employeeId, MONTH, Capacity.EMPLOYEE));
 
             assertThat(report.entries()).singleElement().satisfies(entry -> {
                 assertThat(entry.project().id()).isEqualTo(projectId);
@@ -135,7 +136,7 @@ class GetWorkTimeReportServiceTest {
             when(userRepository.findById(employeeId)).thenReturn(Optional.of(user(employeeId, "ada", "Ada Lovelace")));
             when(zepAttendancePort.fetchBookingsAsync(ZepUsername.of("ada"), MONTH)).thenReturn(Uni.createFrom().item(new WorkTimeBookings(List.of())));
 
-            WorkTimeReport report = service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
+            WorkTimeReport report = service.execute(new GetWorkTimeReportQuery(employeeId, MONTH, Capacity.EMPLOYEE));
 
             assertThat(report.payrollMonth()).isEqualTo(MONTH);
             assertThat(report.entries()).isEmpty();
@@ -146,7 +147,7 @@ class GetWorkTimeReportServiceTest {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             when(userRepository.findById(employeeId)).thenReturn(Optional.empty());
 
-            ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
+            ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(new GetWorkTimeReportQuery(employeeId, MONTH, Capacity.EMPLOYEE));
 
             assertThatThrownBy(throwingCallable)
                     .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE))
@@ -158,7 +159,7 @@ class GetWorkTimeReportServiceTest {
             UserId employeeId = UserId.of(Instancio.create(UUID.class));
             when(userRepository.findById(employeeId)).thenReturn(Optional.of(userWithoutZepUsername(employeeId)));
 
-            ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(employeeId, MONTH, Capacity.EMPLOYEE);
+            ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(new GetWorkTimeReportQuery(employeeId, MONTH, Capacity.EMPLOYEE));
 
             assertThatThrownBy(throwingCallable)
                     .isInstanceOf(IllegalStateException.class)
@@ -192,7 +193,7 @@ class GetWorkTimeReportServiceTest {
                     user(secondEmployeeId, "grace", "Grace Hopper")
             ));
 
-            WorkTimeReport report = service.execute(projectLeadId, MONTH, Capacity.CONTROLLING);
+            WorkTimeReport report = service.execute(new GetWorkTimeReportQuery(projectLeadId, MONTH, Capacity.CONTROLLING));
 
             assertThat(report.payrollMonth()).isEqualTo(MONTH);
             // The booking on non-lead project 33 is filtered out, but still counts towards the employee total.
@@ -232,7 +233,7 @@ class GetWorkTimeReportServiceTest {
             UserId projectLeadId = UserId.of(Instancio.create(UUID.class));
             when(projectRepository.findAllByLead(projectLeadId)).thenReturn(List.of());
 
-            WorkTimeReport report = service.execute(projectLeadId, MONTH, Capacity.CONTROLLING);
+            WorkTimeReport report = service.execute(new GetWorkTimeReportQuery(projectLeadId, MONTH, Capacity.CONTROLLING));
 
             assertThat(report.payrollMonth()).isEqualTo(MONTH);
             assertThat(report.entries()).isEmpty();
@@ -245,7 +246,7 @@ class GetWorkTimeReportServiceTest {
             when(projectRepository.findAllByLead(projectLeadId)).thenReturn(List.of(alpha));
             when(zepProjectPort.fetchMemberUsernamesAsync(11, MONTH)).thenReturn(Uni.createFrom().item(Set.of()));
 
-            WorkTimeReport report = service.execute(projectLeadId, MONTH, Capacity.CONTROLLING);
+            WorkTimeReport report = service.execute(new GetWorkTimeReportQuery(projectLeadId, MONTH, Capacity.CONTROLLING));
 
             assertThat(report.payrollMonth()).isEqualTo(MONTH);
             assertThat(report.entries()).isEmpty();
@@ -270,8 +271,8 @@ class GetWorkTimeReportServiceTest {
         when(userRepository.findByZepUsernames(Set.of(ZepUsername.of("ada")))).thenReturn(List.of(lead));
         when(zepAttendancePort.fetchBookingsAsync(ZepUsername.of("ada"), MONTH)).thenReturn(Uni.createFrom().item(new WorkTimeBookings(bookings)));
 
-        WorkTimeReport employeeReport = service.execute(leadId, MONTH, Capacity.EMPLOYEE);
-        WorkTimeReport controllingReport = service.execute(leadId, MONTH, Capacity.CONTROLLING);
+        WorkTimeReport employeeReport = service.execute(new GetWorkTimeReportQuery(leadId, MONTH, Capacity.EMPLOYEE));
+        WorkTimeReport controllingReport = service.execute(new GetWorkTimeReportQuery(leadId, MONTH, Capacity.CONTROLLING));
 
         assertThat(employeeReport.entries()).extracting(entry -> entry.project().id())
                 .containsExactly(led.id(), notLed.id());

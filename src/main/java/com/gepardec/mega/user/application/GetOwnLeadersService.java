@@ -1,6 +1,6 @@
 package com.gepardec.mega.user.application;
 
-import com.gepardec.mega.shared.domain.model.Email;
+import com.gepardec.mega.user.application.port.inbound.GetOwnLeadersQuery;
 import com.gepardec.mega.user.application.port.inbound.GetOwnLeadersUseCase;
 import com.gepardec.mega.user.application.port.outbound.PersonioEmployeePort;
 import com.gepardec.mega.user.domain.model.Leaders;
@@ -20,8 +20,8 @@ public class GetOwnLeadersService implements GetOwnLeadersUseCase {
     }
 
     @Override
-    public Leaders execute(Email email) {
-        return personioEmployeePort.findProfileByEmail(email)
+    public Leaders execute(GetOwnLeadersQuery query) {
+        return personioEmployeePort.findProfileByEmail(query.email())
                 .map(Leaders::of)
                 .orElseGet(Leaders::none);
     }

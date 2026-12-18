@@ -4,6 +4,7 @@ import com.gepardec.mega.generated.api.ProjectApi;
 import com.gepardec.mega.generated.model.LeistungsnachweisToggleRequestDto;
 import com.gepardec.mega.generated.model.ProjectSettingsDto;
 import com.gepardec.mega.project.application.port.inbound.GetProjectSettingsUseCase;
+import com.gepardec.mega.project.application.port.inbound.SetLeistungsnachweisEnabledCommand;
 import com.gepardec.mega.project.application.port.inbound.SetLeistungsnachweisEnabledUseCase;
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.shared.application.security.AuthenticatedActorContext;
@@ -55,9 +56,11 @@ public class ProjectResource implements ProjectApi {
             LeistungsnachweisToggleRequestDto leistungsnachweisToggleRequestDto) {
 
         Project updated = setLeistungsnachweisEnabledUseCase.execute(
-                ProjectId.of(projectId),
-                authenticatedActorContext.userId(),
-                leistungsnachweisToggleRequestDto.getEnabled()
+                new SetLeistungsnachweisEnabledCommand(
+                        ProjectId.of(projectId),
+                        authenticatedActorContext.userId(),
+                        leistungsnachweisToggleRequestDto.getEnabled()
+                )
         );
 
         return Response.ok(projectRestMapper.toDto(updated)).build();

@@ -1,6 +1,7 @@
 package com.gepardec.mega.user.application;
 
 import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.user.application.port.inbound.GetUserQuery;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
 import org.instancio.Instancio;
@@ -29,7 +30,7 @@ class GetUserServiceTest {
         User user = Instancio.create(User.class);
         when(userRepository.findById(user.id())).thenReturn(Optional.of(user));
 
-        assertThat(service.execute(user.id())).hasValue(user);
+        assertThat(service.execute(new GetUserQuery(user.id()))).hasValue(user);
     }
 
     @Test
@@ -37,6 +38,6 @@ class GetUserServiceTest {
         UserId id = UserId.generate();
         when(userRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThat(service.execute(id)).isEmpty();
+        assertThat(service.execute(new GetUserQuery(id))).isEmpty();
     }
 }

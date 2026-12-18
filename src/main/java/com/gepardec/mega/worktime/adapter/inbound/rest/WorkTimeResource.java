@@ -8,10 +8,15 @@ import com.gepardec.mega.shared.application.security.MegaRolesAllowed;
 import com.gepardec.mega.shared.domain.model.Capacity;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeOfficeDaySummaryUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeWarningsUseCase;
+import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportUseCase;
 import com.gepardec.mega.worktime.domain.model.AbsenceSummary;
 import com.gepardec.mega.worktime.domain.model.HoursSummary;
@@ -74,9 +79,11 @@ public class WorkTimeResource implements WorkTimeApi {
 
         UserId actorId = authenticatedActorContext.userId();
         WorkTimeReport report = getWorkTimeReportUseCase.execute(
-                actorId,
-                payrollMonth,
-                domainCapacity
+                new GetWorkTimeReportQuery(
+                        actorId,
+                        payrollMonth,
+                        domainCapacity
+                )
         );
         return Response.ok(workTimeRestMapper.toDto(report)).build();
     }
@@ -86,8 +93,10 @@ public class WorkTimeResource implements WorkTimeApi {
     public Response getEmployeeWarnings(YearMonth payrollMonth) {
         UserId actorId = authenticatedActorContext.userId();
         List<WorkTimeWarning> warnings = getEmployeeWarningsUseCase.execute(
-                actorId,
-                payrollMonth
+                new GetEmployeeWarningsQuery(
+                        actorId,
+                        payrollMonth
+                )
         );
         return Response.ok(workTimeWarningRestMapper.toDto(warnings)).build();
     }
@@ -96,8 +105,10 @@ public class WorkTimeResource implements WorkTimeApi {
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeAbsenceSummary(YearMonth payrollMonth) {
         AbsenceSummary summary = getEmployeeAbsenceSummaryUseCase.execute(
-                authenticatedActorContext.userId(),
-                payrollMonth
+                new GetEmployeeAbsenceSummaryQuery(
+                        authenticatedActorContext.userId(),
+                        payrollMonth
+                )
         );
         return Response.ok(workTimeSummaryRestMapper.toDto(summary)).build();
     }
@@ -106,8 +117,10 @@ public class WorkTimeResource implements WorkTimeApi {
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeOfficeDaySummary(YearMonth payrollMonth) {
         OfficeDaySummary summary = getEmployeeOfficeDaySummaryUseCase.execute(
-                authenticatedActorContext.userId(),
-                payrollMonth
+                new GetEmployeeOfficeDaySummaryQuery(
+                        authenticatedActorContext.userId(),
+                        payrollMonth
+                )
         );
         return Response.ok(workTimeSummaryRestMapper.toDto(summary)).build();
     }
@@ -116,8 +129,10 @@ public class WorkTimeResource implements WorkTimeApi {
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getEmployeeHoursSummary(YearMonth payrollMonth) {
         HoursSummary summary = getEmployeeHoursSummaryUseCase.execute(
-                authenticatedActorContext.userId(),
-                payrollMonth
+                new GetEmployeeHoursSummaryQuery(
+                        authenticatedActorContext.userId(),
+                        payrollMonth
+                )
         );
         return Response.ok(workTimeSummaryRestMapper.toDto(summary)).build();
     }
