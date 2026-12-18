@@ -2,6 +2,7 @@ package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.application.port.inbound.AbsentEmployeeAutoCompletion;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskStatus;
@@ -119,6 +120,7 @@ class CompleteTasksForAbsentEmployeeServiceTest {
         assertThat(clarificationCaptor.getAllValues())
                 .allSatisfy(clarification -> {
                     assertThat(clarification.createdBy()).isEqualTo(SystemActor.USER_ID);
+                    assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.CLARIFICATION);
                     assertThat(clarification.text()).isEqualTo(CompleteTasksForAbsentEmployeeService.SYSTEM_CLARIFICATION_TEXT);
                     assertThat(clarification.createdAt()).isEqualTo(NOW);
                 });

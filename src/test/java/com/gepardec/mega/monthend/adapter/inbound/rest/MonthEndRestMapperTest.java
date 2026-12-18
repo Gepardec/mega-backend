@@ -1,13 +1,17 @@
 package com.gepardec.mega.monthend.adapter.inbound.rest;
 
+import com.gepardec.mega.generated.model.MonthEndClarificationKindDto;
+import com.gepardec.mega.generated.model.MonthEndClarificationStatusDto;
 import com.gepardec.mega.generated.model.MonthEndOverviewClarificationEntryDto;
 import com.gepardec.mega.generated.model.MonthEndStatusOverviewDto;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskType;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.shared.adapter.inbound.rest.SharedRefRestMapper;
 import com.gepardec.mega.shared.application.configuration.ZepConfig;
 import com.gepardec.mega.shared.domain.SystemActor;
@@ -74,6 +78,8 @@ class MonthEndRestMapperTest {
                 projectId,
                 employeeId,
                 employeeId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadId),
                 "Please update the proof.",
                 createdAt
@@ -216,7 +222,7 @@ class MonthEndRestMapperTest {
     }
 
     @Test
-    void toClarificationEntry_asCreator_shouldAllowEditAndDeleteButNotResolve() {
+    void toClarificationEntry_asCreator_shouldAllowEditDeleteAndResolve() {
         Instant createdAt = Instant.parse("2026-03-25T09:00:00Z");
         MonthEndClarification clarification = MonthEndClarification.create(
                 MonthEndClarificationId.of(Instancio.create(UUID.class)),
@@ -224,6 +230,8 @@ class MonthEndRestMapperTest {
                 projectId,
                 employeeId,
                 employeeId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadId),
                 "Please clarify these hours.",
                 createdAt
@@ -241,11 +249,62 @@ class MonthEndRestMapperTest {
 
         assertThat(entry.getCanEditText()).isTrue();
         assertThat(entry.getCanDelete()).isTrue();
-        assertThat(entry.getCanResolve()).isFalse();
+        assertThat(entry.getCanResolve()).isTrue();
+        assertThat(entry.getKind()).isEqualTo(MonthEndClarificationKindDto.CLARIFICATION);
+        assertThat(entry.getStatus()).isEqualTo(MonthEndClarificationStatusDto.OPEN);
         assertThat(entry.getCreatedBy().getId()).isEqualTo(employeeId.value());
         assertThat(entry.getSubjectEmployee().getId()).isEqualTo(employeeId.value());
         assertThat(entry.getResolvedBy()).isNull();
         assertThat(entry.getCreatedAt()).isEqualTo(OffsetDateTime.ofInstant(createdAt, ZoneOffset.UTC));
+    }
+
+    @Test
+    void toClarificationEntry_forInfoNote_shouldMapKindWithoutStatusAndDisableResolve() {
+        MonthEndClarification note = MonthEndClarification.create(
+                MonthEndClarificationId.of(Instancio.create(UUID.class)),
+                month,
+                projectId,
+                employeeId,
+                employeeId, SourceSystem.MEGA, null,
+                Set.of(leadId),
+                "Waiting for feedback.",
+                Instant.parse("2026-03-25T09:00:00Z")
+        );
+        Map<UserId, UserRef> userRefs = Map.of(employeeId, employeeRef(), leadId, leadRef());
+
+        MonthEndOverviewClarificationEntryDto asCreator = mapper.toClarificationEntry(note, userRefs, employeeId);
+        MonthEndOverviewClarificationEntryDto asLead = mapper.toClarificationEntry(note, userRefs, leadId);
+
+        assertThat(asCreator.getKind()).isEqualTo(MonthEndClarificationKindDto.INFO);
+        assertThat(asCreator.getStatus()).isNull();
+        assertThat(asCreator.getCanResolve()).isFalse();
+        assertThat(asCreator.getCanEditText()).isTrue();
+        assertThat(asCreator.getCanDelete()).isTrue();
+        assertThat(asLead.getCanResolve()).isFalse();
+        assertThat(asLead.getCanEditText()).isFalse();
+        assertThat(asLead.getCanDelete()).isFalse();
+    }
+
+    @Test
+    void toClarificationEntry_forSystemCreatedClarification_shouldAllowSubjectEmployeeToResolve() {
+        MonthEndClarification clarification = MonthEndClarification.createBySystem(
+                MonthEndClarificationId.of(Instancio.create(UUID.class)),
+                month,
+                projectId,
+                employeeId,
+                Set.of(leadId),
+                "Auto-confirmed because employee is absent.",
+                Instant.parse("2026-03-25T09:00:00Z")
+        );
+
+        MonthEndOverviewClarificationEntryDto entry = mapper.toClarificationEntry(
+                clarification,
+                Map.of(employeeId, employeeRef(), leadId, leadRef(), SystemActor.USER_ID, systemActorRef()),
+                employeeId
+        );
+
+        assertThat(entry.getKind()).isEqualTo(MonthEndClarificationKindDto.CLARIFICATION);
+        assertThat(entry.getCanResolve()).isTrue();
     }
 
     @Test
@@ -256,6 +315,8 @@ class MonthEndRestMapperTest {
                 projectId,
                 employeeId,
                 employeeId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadId),
                 "Please clarify these hours.",
                 Instant.parse("2026-03-25T09:00:00Z")
@@ -284,6 +345,8 @@ class MonthEndRestMapperTest {
                 projectId,
                 employeeId,
                 employeeId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadId),
                 "Please clarify these hours.",
                 Instant.parse("2026-03-25T09:00:00Z")
@@ -314,6 +377,8 @@ class MonthEndRestMapperTest {
                 projectId,
                 employeeId,
                 employeeId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadId),
                 "Please clarify these hours.",
                 createdAt
@@ -344,7 +409,7 @@ class MonthEndRestMapperTest {
                 month,
                 projectId,
                 null,
-                leadId,
+                leadId, SourceSystem.MEGA, null,
                 Set.of(leadId),
                 "General project note.",
                 Instant.parse("2026-03-25T09:00:00Z")

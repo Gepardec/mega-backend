@@ -2,6 +2,7 @@ package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.domain.event.ClarificationCreatedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
@@ -80,7 +81,8 @@ class CreateMonthEndClarificationServiceTest {
                 projectId,
                 employeeId,
                 employeeId,
-                "Please check this project entry."
+                "Please check this project entry.",
+                null
         );
 
         assertThat(result.subjectEmployeeId()).isEqualTo(employeeId);
@@ -90,10 +92,14 @@ class CreateMonthEndClarificationServiceTest {
         assertThat(result.createdAt()).isEqualTo(clock.instant());
         verify(clarificationRepository).save(any(MonthEndClarification.class));
         verify(clarificationCreatedEvent).fire(argThat(event ->
-                event.creator().equals(employeeId)
-                        && event.subjectEmployeeId().equals(employeeId)
-                        && event.sourceSystem() == SourceSystem.MEGA
-                        && event.eligibleProjectLeadIds().equals(Set.of(leadA, leadB))
+                event.clarification().createdBy().equals(employeeId)
+                        && event.clarification().subjectEmployeeId().equals(employeeId)
+                        && event.clarification().sourceSystem() == SourceSystem.MEGA
+                        && event.clarification().kind() == MonthEndClarificationKind.INFO
+                        && event.clarification().month().equals(month)
+                        && event.clarification().projectId().equals(projectId)
+                        && "Please check this project entry.".equals(event.clarification().text())
+                        && event.clarification().eligibleProjectLeadIds().equals(Set.of(leadA, leadB))
         ));
     }
 
@@ -109,7 +115,8 @@ class CreateMonthEndClarificationServiceTest {
                 projectId,
                 employeeId,
                 leadA,
-                "Please update this from the lead perspective."
+                "Please update this from the lead perspective.",
+                null
         );
 
         assertThat(result.subjectEmployeeId()).isEqualTo(employeeId);
@@ -127,7 +134,8 @@ class CreateMonthEndClarificationServiceTest {
                 projectId,
                 null,
                 leadA,
-                "Cross-lead discussion."
+                "Cross-lead discussion.",
+                null
         );
 
         assertThat(result.subjectEmployeeId()).isNull();
@@ -135,9 +143,10 @@ class CreateMonthEndClarificationServiceTest {
         assertThat(result.eligibleProjectLeadIds()).containsExactlyInAnyOrder(leadA, leadB);
         verify(clarificationRepository).save(any(MonthEndClarification.class));
         verify(clarificationCreatedEvent).fire(argThat(event ->
-                event.creator().equals(leadA)
-                        && event.subjectEmployeeId() == null
-                        && event.eligibleProjectLeadIds().equals(Set.of(leadA, leadB))
+                event.clarification().createdBy().equals(leadA)
+                        && event.clarification().kind() == MonthEndClarificationKind.CLARIFICATION
+                        && event.clarification().subjectEmployeeId() == null
+                        && event.clarification().eligibleProjectLeadIds().equals(Set.of(leadA, leadB))
         ));
     }
 
@@ -146,7 +155,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        assertThatThrownBy(() -> service.execute(month, projectId, null, employeeId, "Need support."))
+        assertThatThrownBy(() -> service.execute(month, projectId, null, employeeId, "Need support.", null))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
@@ -158,7 +167,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        assertThatThrownBy(() -> service.execute(month, projectId, null, otherProjectLead, "Need support."))
+        assertThatThrownBy(() -> service.execute(month, projectId, null, otherProjectLead, "Need support.", null))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
@@ -171,7 +180,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(leadA)))
                 .thenReturn(employeeContext(Set.of(leadA, leadB)));
 
-        MonthEndClarification result = service.execute(month, projectId, leadA, leadA, "Own entries.");
+        MonthEndClarification result = service.execute(month, projectId, leadA, leadA, "Own entries.", null);
 
         assertThat(result.subjectEmployeeId()).isEqualTo(leadA);
         assertThat(result.createdBy()).isEqualTo(leadA);
@@ -183,7 +192,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenReturn(projectContext(Set.of(leadA, leadB)));
 
-        assertThatThrownBy(() -> service.execute(month, projectId, otherEmployee, employeeId, "Not allowed."))
+        assertThatThrownBy(() -> service.execute(month, projectId, otherEmployee, employeeId, "Not allowed.", null))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         verifyNoInteractions(employeeContextService, clarificationRepository, clarificationCreatedEvent);
@@ -194,7 +203,7 @@ class CreateMonthEndClarificationServiceTest {
         when(projectContextService.resolve(month, projectId))
                 .thenThrow(new DomainException(ErrorCode.PROJECT_NOT_ACTIVE, "month-end project context not found"));
 
-        assertThatThrownBy(() -> service.execute(month, projectId, employeeId, employeeId, "Please check this."))
+        assertThatThrownBy(() -> service.execute(month, projectId, employeeId, employeeId, "Please check this.", null))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.PROJECT_NOT_ACTIVE))
                 .hasMessageContaining("context not found");
 
@@ -208,7 +217,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(any(MonthEndProjectContext.class), eq(employeeId)))
                 .thenThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT, "not assigned"));
 
-        assertThatThrownBy(() -> service.execute(month, projectId, employeeId, leadA, "Not assigned."))
+        assertThatThrownBy(() -> service.execute(month, projectId, employeeId, leadA, "Not assigned.", null))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT));
 
         verifyNoInteractions(clarificationRepository, clarificationCreatedEvent);
@@ -221,7 +230,7 @@ class CreateMonthEndClarificationServiceTest {
         when(employeeContextService.resolve(projectContext, employeeId))
                 .thenReturn(employeeContext(Set.of(leadA, leadB)));
 
-        service.execute(month, projectId, employeeId, employeeId, "Please check this.");
+        service.execute(month, projectId, employeeId, employeeId, "Please check this.", null);
 
         verify(projectContextService).resolve(month, projectId);
         verify(employeeContextService).resolve(projectContext, employeeId);

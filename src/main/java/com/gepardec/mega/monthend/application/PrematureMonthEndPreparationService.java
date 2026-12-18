@@ -3,7 +3,9 @@ package com.gepardec.mega.monthend.application;
 import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.monthend.domain.services.MonthEndTaskPlanningService;
@@ -115,6 +117,8 @@ public class PrematureMonthEndPreparationService implements PrematureMonthEndPre
                         project.id(),
                         actorId,
                         actorId,
+                        SourceSystem.MEGA,
+                        MonthEndClarificationKind.INFO,
                         eligibleLeadIds,
                         requiredClarificationText,
                         clock.instant()

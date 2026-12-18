@@ -46,13 +46,7 @@ public class CompleteMonthEndClarificationService implements CompleteMonthEndCla
         MonthEndClarification completedClarification = clarification.resolve(actorId, resolutionNote, clock.instant());
         if (!completedClarification.equals(clarification)) {
             monthEndClarificationRepository.save(completedClarification);
-            clarificationCompletedEvent.fire(new ClarificationCompletedEvent(
-                    completedClarification.id(),
-                    completedClarification.createdBy(),
-                    completedClarification.subjectEmployeeId(),
-                    completedClarification.text(),
-                    completedClarification.resolvedBy()
-            ));
+            clarificationCompletedEvent.fire(new ClarificationCompletedEvent(completedClarification));
             Log.infof("Completed month-end clarification %s by actor %s", clarificationId.value(), actorId.value());
         }
 

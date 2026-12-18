@@ -3,12 +3,21 @@ package com.gepardec.mega.notification.adapter.inbound;
 import com.gepardec.mega.monthend.domain.event.ClarificationCompletedEvent;
 import com.gepardec.mega.monthend.domain.event.ClarificationCreatedEvent;
 import com.gepardec.mega.monthend.domain.event.ClarificationDeletedEvent;
-import com.gepardec.mega.monthend.domain.event.ClarificationUpdatedEvent;
 import com.gepardec.mega.monthend.domain.event.ZepMailProcessingFailedEvent;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
-import com.gepardec.mega.notification.domain.ClarificationNotificationType;
-import com.gepardec.mega.shared.domain.SystemActor;
+import com.gepardec.mega.notification.domain.mail.ClarificationCompletedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationCreatedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationDeletedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationMailContext;
+import com.gepardec.mega.notification.domain.mail.MailRecipient;
+import com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail;
+import com.gepardec.mega.notification.domain.service.ClarificationMailRecipientPolicy;
+import com.gepardec.mega.project.application.port.inbound.GetProjectUseCase;
+import com.gepardec.mega.project.domain.model.Project;
+import com.gepardec.mega.shared.domain.model.ProjectId;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.user.application.port.inbound.GetUserUseCase;
 import com.gepardec.mega.user.domain.model.User;
@@ -18,139 +27,67 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 @ApplicationScoped
 public class ClarificationLifecycleNotificationAdapter {
 
-    private static final Locale DEFAULT_LOCALE = Locale.GERMAN;
-    private static final String PARAM_COMMENT = "$comment$";
-    private static final String PARAM_CREATOR = "$creator$";
-    private static final String PARAM_ORIGINAL_MAIL = "$originalMail$";
-    private static final String PARAM_RECIPIENT = "$recipient$";
-    private static final String SUBJECT_EMPLOYEE = "subject employee";
-    private static final String CREATOR = "creator";
-
     private final NotificationMailPort notificationMailPort;
     private final GetUserUseCase getUserUseCase;
+    private final GetProjectUseCase getProjectUseCase;
+    private final ClarificationMailRecipientPolicy recipientPolicy;
 
     @Inject
     public ClarificationLifecycleNotificationAdapter(
             NotificationMailPort notificationMailPort,
-            GetUserUseCase getUserUseCase
+            GetUserUseCase getUserUseCase,
+            GetProjectUseCase getProjectUseCase,
+            ClarificationMailRecipientPolicy recipientPolicy
     ) {
         this.notificationMailPort = notificationMailPort;
         this.getUserUseCase = getUserUseCase;
+        this.getProjectUseCase = getProjectUseCase;
+        this.recipientPolicy = recipientPolicy;
     }
 
     void onClarificationCreated(@Observes ClarificationCreatedEvent event) {
-        if (event.sourceSystem() == SourceSystem.ZEP) {
-            Log.infof("Suppressing clarification-created notification for ZEP clarification %s", event.clarificationId().value());
-            return;
-        }
-        if (event.subjectEmployeeId() == null) {
-            Log.infof("Skipping clarification-created notification for project-level clarification %s", event.clarificationId().value());
-            return;
-        }
-
-        User creator = loadUser(event.creator(), CREATOR);
-        if (event.creator().equals(event.subjectEmployeeId())) {
-            fanOutToEligibleProjectLeads(
-                    ClarificationNotificationType.CLARIFICATION_CREATED,
-                    event.text(),
-                    creator,
-                    event.eligibleProjectLeadIds()
-            );
+        MonthEndClarification clarification = event.clarification();
+        Set<UserId> recipientIds = recipientPolicy.creationRecipients(clarification);
+        if (recipientIds.isEmpty()) {
+            Log.debugf("No recipients for clarification-created notification of clarification %s", clarification.id().value());
             return;
         }
 
-        User recipient = loadUser(event.subjectEmployeeId(), SUBJECT_EMPLOYEE);
-        sendSingleClarificationMail(
-                ClarificationNotificationType.CLARIFICATION_CREATED,
-                recipient,
-                creator.name().firstname(),
-                event.text()
-        );
-    }
-
-    void onClarificationCompleted(@Observes ClarificationCompletedEvent event) {
-        if (event.subjectEmployeeId() == null) {
-            Log.infof("Skipping clarification-completed notification for project-level clarification %s", event.clarificationId().value());
-            return;
-        }
-        if (SystemActor.USER_ID.equals(event.creator())) {
-            Log.infof("Skipping clarification-completed notification for system-created clarification %s", event.clarificationId().value());
-            return;
-        }
-
-        User creator = loadUser(event.creator(), CREATOR);
-        User subjectEmployee = loadUser(event.subjectEmployeeId(), SUBJECT_EMPLOYEE);
-
-        notificationMailPort.send(
-                ClarificationNotificationType.CLARIFICATION_COMPLETED,
-                creator.email(),
-                subjectEmployee.name().firstname(),
-                DEFAULT_LOCALE,
-                Map.of(
-                        PARAM_RECIPIENT, creator.name().firstname(),
-                        PARAM_COMMENT, event.text()
-                ),
-                List.of(creator.name().firstname())
-        );
+        ClarificationMailContext context = mailContext(clarification);
+        sendToEach(recipientIds, (recipient, coRecipientNames) -> new ClarificationCreatedMail(recipient, context, coRecipientNames));
     }
 
     void onClarificationDeleted(@Observes ClarificationDeletedEvent event) {
-        if (event.subjectEmployeeId() == null) {
-            Log.infof("Skipping clarification-deleted notification for project-level clarification %s", event.clarificationId().value());
+        MonthEndClarification clarification = event.clarification();
+        Set<UserId> recipientIds = recipientPolicy.deletionRecipients(clarification);
+        if (recipientIds.isEmpty()) {
+            Log.debugf("No recipients for clarification-deleted notification of clarification %s", clarification.id().value());
             return;
         }
 
-        User creator = loadUser(event.creator(), CREATOR);
-        if (event.creator().equals(event.subjectEmployeeId())) {
-            fanOutToEligibleProjectLeads(
-                    ClarificationNotificationType.CLARIFICATION_DELETED,
-                    event.text(),
-                    creator,
-                    event.eligibleProjectLeadIds()
-            );
-            return;
-        }
-
-        User recipient = loadUser(event.subjectEmployeeId(), SUBJECT_EMPLOYEE);
-        sendSingleClarificationMail(
-                ClarificationNotificationType.CLARIFICATION_DELETED,
-                recipient,
-                creator.name().firstname(),
-                event.text()
-        );
+        ClarificationMailContext context = mailContext(clarification);
+        sendToEach(recipientIds, (recipient, coRecipientNames) -> new ClarificationDeletedMail(recipient, context, coRecipientNames));
     }
 
-    void onClarificationUpdated(@Observes ClarificationUpdatedEvent event) {
-        if (event.subjectEmployeeId() == null) {
-            Log.infof("Skipping clarification-updated notification for project-level clarification %s", event.clarificationId().value());
+    void onClarificationCompleted(@Observes ClarificationCompletedEvent event) {
+        MonthEndClarification clarification = event.clarification();
+        Optional<UserId> recipientId = recipientPolicy.resolutionRecipient(clarification);
+        if (recipientId.isEmpty()) {
+            Log.debugf("No recipient for clarification-completed notification of clarification %s", clarification.id().value());
             return;
         }
 
-        User actor = loadUser(event.actorId(), "actor");
-        if (event.actorId().equals(event.subjectEmployeeId())) {
-            fanOutToEligibleProjectLeads(
-                    ClarificationNotificationType.CLARIFICATION_UPDATED,
-                    event.text(),
-                    actor,
-                    event.eligibleProjectLeadIds()
-            );
-            return;
-        }
-
-        User recipient = loadUser(event.subjectEmployeeId(), SUBJECT_EMPLOYEE);
-        sendSingleClarificationMail(
-                ClarificationNotificationType.CLARIFICATION_UPDATED,
-                recipient,
-                actor.name().firstname(),
-                event.text()
-        );
+        User recipient = loadUser(recipientId.get());
+        User resolver = loadUser(clarification.resolvedBy());
+        notificationMailPort.send(new ClarificationCompletedMail(
+                recipientOf(recipient), mailContext(clarification), resolver.name().displayName(), clarification.resolutionNote()));
     }
 
     void onZepMailProcessingFailed(@Observes ZepMailProcessingFailedEvent event) {
@@ -161,58 +98,56 @@ public class ClarificationLifecycleNotificationAdapter {
 
         String recipientFirstName = resolveRecipientFirstName(event);
 
-        notificationMailPort.send(
-                ClarificationNotificationType.ZEP_CLARIFICATION_PROCESSING_ERROR,
-                event.creatorEmail(),
-                recipientFirstName,
-                DEFAULT_LOCALE,
-                Map.of(
-                        PARAM_RECIPIENT, recipientFirstName,
-                        PARAM_COMMENT, normalizeErrorMessage(event.errorMessage()),
-                        PARAM_ORIGINAL_MAIL, event.rawMailContent()
-                ),
-                List.of(normalizeOriginalRecipient(event.originalRecipient()))
-        );
+        notificationMailPort.send(new ZepClarificationProcessingErrorMail(
+                new MailRecipient(event.creatorEmail(), recipientFirstName),
+                normalizeOriginalRecipient(event.originalRecipient()),
+                normalizeErrorMessage(event.errorMessage()),
+                Objects.toString(event.rawMailContent(), "")
+        ));
     }
 
-    private User loadUser(UserId userId, String role) {
+    private ClarificationMailContext mailContext(MonthEndClarification clarification) {
+        String creatorName = loadUser(clarification.createdBy()).name().displayName();
+        String subjectEmployeeName = clarification.subjectEmployeeId() == null
+                ? null
+                : loadUser(clarification.subjectEmployeeId()).name().displayName();
+        return new ClarificationMailContext(
+                projectName(clarification.projectId()),
+                clarification.month(), creatorName, subjectEmployeeName, clarification.text(),
+                clarification.sourceSystem() == SourceSystem.ZEP);
+    }
+
+    private String projectName(ProjectId projectId) {
+        return getProjectUseCase.execute(projectId)
+                .map(Project::name)
+                .orElseThrow(() -> new IllegalArgumentException("Unable to resolve project %s".formatted(projectId.value())));
+    }
+
+    private void sendToEach(Set<UserId> recipientIds, MailFactory mailFactory) {
+        List<User> recipients = recipientIds.stream()
+                .map(this::loadUser)
+                .toList();
+        for (User recipient : recipients) {
+            List<String> coRecipientNames = recipients.stream()
+                    .filter(other -> !other.id().equals(recipient.id()))
+                    .map(other -> other.name().displayName())
+                    .toList();
+            notificationMailPort.send(mailFactory.create(recipientOf(recipient), coRecipientNames));
+        }
+    }
+
+    private User loadUser(UserId userId) {
         return getUserUseCase.execute(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Unable to resolve %s user %s".formatted(role, userId.value())));
+                .orElseThrow(() -> new IllegalArgumentException("Unable to resolve user %s".formatted(userId.value())));
     }
 
-    private void sendSingleClarificationMail(
-            ClarificationNotificationType notificationType,
-            User recipient,
-            String creatorFirstName,
-            String comment
-    ) {
-        notificationMailPort.send(
-                notificationType,
-                recipient.email(),
-                recipient.name().firstname(),
-                DEFAULT_LOCALE,
-                Map.of(
-                        PARAM_CREATOR, creatorFirstName,
-                        PARAM_COMMENT, comment
-                ),
-                List.of(creatorFirstName)
-        );
+    private static MailRecipient recipientOf(User user) {
+        return new MailRecipient(user.email(), user.name().firstname());
     }
 
-    private void fanOutToEligibleProjectLeads(
-            ClarificationNotificationType notificationType,
-            String comment,
-            User creator,
-            Set<UserId> eligibleProjectLeadIds
-    ) {
-        eligibleProjectLeadIds.stream()
-                .map(leadId -> loadUser(leadId, "eligible project lead"))
-                .forEach(recipient -> sendSingleClarificationMail(
-                        notificationType,
-                        recipient,
-                        creator.name().firstname(),
-                        comment
-                ));
+    @FunctionalInterface
+    private interface MailFactory {
+        ClarificationMail create(MailRecipient recipient, List<String> coRecipientNames);
     }
 
     private String resolveRecipientFirstName(ZepMailProcessingFailedEvent event) {

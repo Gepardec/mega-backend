@@ -1,0 +1,13 @@
+{@com.gepardec.mega.notification.domain.mail.ClarificationMailContext context}
+<p>
+    Projekt: <b>{context.projectName}</b><br>
+    Monat: <b>{context.month.germanMonth}</b><br>
+    Von: <b>{context.creatorName}</b>{#if context.subjectEmployeeName}<br>
+    Mitarbeiter:in: <b>{context.subjectEmployeeName}</b>{/if}
+</p>
+{#if context.textIsHtml}
+<p>Anmerkung:</p>
+{context.text.raw}
+{#else}
+<p>Anmerkung: {context.text.lineBreaks}</p>
+{/if}

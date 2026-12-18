@@ -1,14 +1,13 @@
 package com.gepardec.mega.monthend.application;
 
-import com.gepardec.mega.monthend.domain.event.ClarificationUpdatedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
 import com.gepardec.mega.shared.domain.model.ProjectId;
 import com.gepardec.mega.shared.domain.model.UserId;
-import jakarta.enterprise.event.Event;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +22,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,14 +35,12 @@ class UpdateMonthEndClarificationServiceTest {
     private final Clock clock = Clock.fixed(Instant.parse("2026-03-31T09:00:00Z"), ZoneOffset.UTC);
 
     private MonthEndClarificationRepository clarificationRepository;
-    private Event<ClarificationUpdatedEvent> clarificationUpdatedEvent;
     private UpdateMonthEndClarificationService service;
 
     @BeforeEach
     void setUp() {
         clarificationRepository = mock(MonthEndClarificationRepository.class);
-        clarificationUpdatedEvent = mock(Event.class);
-        service = new UpdateMonthEndClarificationService(clarificationRepository, clock, clarificationUpdatedEvent);
+        service = new UpdateMonthEndClarificationService(clarificationRepository, clock);
     }
 
     @Test
@@ -54,7 +50,7 @@ class UpdateMonthEndClarificationServiceTest {
                 month,
                 projectId,
                 employeeId,
-                employeeId,
+                employeeId, SourceSystem.MEGA, null,
                 Set.of(leadId),
                 "Original text",
                 Instant.parse("2026-03-31T08:00:00Z")
@@ -66,13 +62,6 @@ class UpdateMonthEndClarificationServiceTest {
         assertThat(result.text()).isEqualTo("Updated text");
         assertThat(result.lastModifiedAt()).isEqualTo(clock.instant());
         verify(clarificationRepository).save(result);
-        verify(clarificationUpdatedEvent).fire(argThat(event ->
-                event.clarificationId().equals(result.id())
-                        && event.actorId().equals(employeeId)
-                        && event.subjectEmployeeId().equals(employeeId)
-                        && "Updated text".equals(event.text())
-                        && event.eligibleProjectLeadIds().equals(Set.of(leadId))
-        ));
     }
 
     @Test
@@ -82,7 +71,7 @@ class UpdateMonthEndClarificationServiceTest {
                 month,
                 projectId,
                 employeeId,
-                employeeId,
+                employeeId, SourceSystem.MEGA, null,
                 Set.of(leadId),
                 "Original text",
                 Instant.parse("2026-03-31T08:00:00Z")
@@ -103,7 +92,7 @@ class UpdateMonthEndClarificationServiceTest {
                 month,
                 projectId,
                 null,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Project-level note",
                 Instant.parse("2026-03-31T08:00:00Z")

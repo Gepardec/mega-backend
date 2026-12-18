@@ -2,7 +2,10 @@ package com.gepardec.mega.monthend.adapter.outbound;
 
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationStatus;
 import com.gepardec.mega.monthend.domain.model.MonthEndScope;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.project.adapter.outbound.ProjectRepositoryAdapter;
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.project.domain.model.ZepProjectProfile;
@@ -58,7 +61,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month,
                 project.id(),
                 employee.id(),
-                employee.id(),
+                employee.id(), SourceSystem.MEGA, null,
                 Set.of(lead.id()),
                 "Please review this open clarification.",
                 Instant.parse("2026-03-31T09:00:00Z")
@@ -69,6 +72,8 @@ class MonthEndClarificationRepositoryAdapterTest {
                 project.id(),
                 employee.id(),
                 employee.id(),
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(lead.id()),
                 "Already resolved clarification",
                 Instant.parse("2026-03-31T09:05:00Z")
@@ -78,7 +83,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month.plusMonths(1),
                 project.id(),
                 employee.id(),
-                employee.id(),
+                employee.id(), SourceSystem.MEGA, null,
                 Set.of(lead.id()),
                 "Other month clarification",
                 Instant.parse("2026-04-01T09:00:00Z")
@@ -88,7 +93,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month,
                 project.id(),
                 otherEmployee.id(),
-                otherEmployee.id(),
+                otherEmployee.id(), SourceSystem.MEGA, null,
                 Set.of(lead.id()),
                 "Other employee clarification",
                 Instant.parse("2026-03-31T09:15:00Z")
@@ -122,7 +127,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month,
                 project.id(),
                 null,
-                leadA.id(),
+                leadA.id(), SourceSystem.MEGA, null,
                 Set.of(leadA.id(), leadB.id()),
                 "Cross-lead discussion.",
                 Instant.parse("2026-03-31T08:00:00Z")
@@ -135,6 +140,35 @@ class MonthEndClarificationRepositoryAdapterTest {
                 .containsExactly(projectLevelClarification);
         assertThat(clarificationRepositoryAdapter.findClarifications(month, new MonthEndScope.LedProjects(leadC.id())))
                 .isEmpty();
+    }
+
+    @Test
+    void save_shouldRoundTripInfoNoteWithoutStatusAndClarificationWithKind() {
+        YearMonth month = YearMonth.of(2026, 3);
+        User employee = user("kind-employee", Set.of(Role.EMPLOYEE));
+        User lead = user("kind-lead", Set.of(Role.EMPLOYEE, Role.PROJECT_LEAD));
+        userRepositoryAdapter.saveAll(List.of(employee, lead));
+
+        Project project = project(300, true);
+        projectRepositoryAdapter.saveAll(List.of(project));
+
+        MonthEndClarification info = MonthEndClarification.create(
+                MonthEndClarificationId.generate(), month, project.id(), employee.id(), employee.id(), SourceSystem.MEGA, null,
+                Set.of(lead.id()), "Waiting for feedback.", Instant.parse("2026-03-31T09:00:00Z"));
+        MonthEndClarification clarification = MonthEndClarification.create(
+                MonthEndClarificationId.generate(), month, project.id(), employee.id(), lead.id(), SourceSystem.MEGA, null,
+                Set.of(lead.id()), "Please check.", Instant.parse("2026-03-31T09:05:00Z"));
+        clarificationRepositoryAdapter.save(info);
+        clarificationRepositoryAdapter.save(clarification);
+
+        assertThat(clarificationRepositoryAdapter.findById(info.id())).hasValueSatisfying(stored -> {
+            assertThat(stored.kind()).isEqualTo(MonthEndClarificationKind.INFO);
+            assertThat(stored.status()).isNull();
+        });
+        assertThat(clarificationRepositoryAdapter.findById(clarification.id())).hasValueSatisfying(stored -> {
+            assertThat(stored.kind()).isEqualTo(MonthEndClarificationKind.CLARIFICATION);
+            assertThat(stored.status()).isEqualTo(MonthEndClarificationStatus.OPEN);
+        });
     }
 
     @Test
@@ -152,7 +186,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month,
                 project.id(),
                 employee.id(),
-                employee.id(),
+                employee.id(), SourceSystem.MEGA, null,
                 Set.of(lead.id()),
                 "To be deleted.",
                 Instant.parse("2026-03-31T08:00:00Z")
@@ -183,7 +217,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month,
                 visibleProject.id(),
                 employee.id(),
-                leadA.id(),
+                leadA.id(), SourceSystem.MEGA, null,
                 Set.of(leadA.id(), leadB.id()),
                 "Open clarification for led project",
                 Instant.parse("2026-03-31T10:00:00Z")
@@ -194,6 +228,8 @@ class MonthEndClarificationRepositoryAdapterTest {
                 visibleProject.id(),
                 employee.id(),
                 employee.id(),
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadA.id(), leadB.id()),
                 "Done clarification for led project",
                 Instant.parse("2026-03-31T10:05:00Z")
@@ -203,7 +239,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month.plusMonths(1),
                 visibleProject.id(),
                 employee.id(),
-                employee.id(),
+                employee.id(), SourceSystem.MEGA, null,
                 Set.of(leadA.id(), leadB.id()),
                 "Other month clarification",
                 Instant.parse("2026-04-01T10:00:00Z")
@@ -213,7 +249,7 @@ class MonthEndClarificationRepositoryAdapterTest {
                 month,
                 hiddenProject.id(),
                 employee.id(),
-                leadC.id(),
+                leadC.id(), SourceSystem.MEGA, null,
                 Set.of(leadC.id()),
                 "Hidden clarification",
                 Instant.parse("2026-03-31T10:07:00Z")

@@ -1,0 +1,9 @@
+{@com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail mail}
+{#include mail/layout recipient=mail.recipient}
+<p>die von dir in ZEP versandte E-Mail an <b>{mail.originalRecipient}</b> konnte von MEGA nicht verarbeitet werden.</p>
+<p>Grund: {mail.errorMessage.lineBreaks}</p>
+<p><strong>Originale E-Mail:</strong><br>{mail.originalMail.raw}</p>
+<p>Bitte versuche, die E-Mail erneut über ZEP zu versenden oder nutze direkt die in MEGA integrierte Kommentarfunktion,
+    um den Mitarbeiter über die fehlerhafte Buchung zu verständigen.</p>
+<p>Sollte das Problem weiterhin bestehen, wende dich an das MEGA Entwicklungsteam.</p>
+{/include}

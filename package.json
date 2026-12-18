@@ -1,0 +1,10 @@
+{
+  "name": "mega-backend-tooling",
+  "private": true,
+  "description": "Git hooks only: lefthook runs commitlint on every commit message.",
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "lefthook": "^2.3.2"
+  }
+}

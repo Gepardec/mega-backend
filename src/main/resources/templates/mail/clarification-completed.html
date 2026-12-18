@@ -1,0 +1,8 @@
+{@com.gepardec.mega.notification.domain.mail.ClarificationCompletedMail mail}
+{#include mail/layout recipient=mail.recipient}
+<p>deine Anmerkung wurde von <b>{mail.resolverName}</b> als erledigt markiert:</p>
+{#include mail/_clarification-context context=mail.context /}
+{#if mail.resolutionNote}
+<p>Erledigt mit der Notiz: {mail.resolutionNote.lineBreaks}</p>
+{/if}
+{/include}

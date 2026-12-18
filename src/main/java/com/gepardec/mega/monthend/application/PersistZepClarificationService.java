@@ -3,6 +3,7 @@ package com.gepardec.mega.monthend.application;
 import com.gepardec.mega.monthend.domain.event.ClarificationCreatedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
@@ -47,18 +48,12 @@ public class PersistZepClarificationService {
                 context.subjectEmployee().id(),
                 creatorId,
                 SourceSystem.ZEP,
+                MonthEndClarificationKind.CLARIFICATION,
                 context.eligibleProjectLeadIds(),
                 text,
                 clock.instant()
         );
         monthEndClarificationRepository.save(clarification);
-        clarificationCreatedEvent.fire(new ClarificationCreatedEvent(
-                clarification.id(),
-                clarification.sourceSystem(),
-                clarification.createdBy(),
-                clarification.subjectEmployeeId(),
-                clarification.text(),
-                clarification.eligibleProjectLeadIds()
-        ));
+        clarificationCreatedEvent.fire(new ClarificationCreatedEvent(clarification));
     }
 }

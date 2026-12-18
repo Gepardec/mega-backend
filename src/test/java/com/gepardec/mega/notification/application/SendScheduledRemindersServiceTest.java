@@ -2,6 +2,8 @@ package com.gepardec.mega.notification.application;
 
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
 import com.gepardec.mega.notification.domain.ReminderType;
+import com.gepardec.mega.notification.domain.mail.MailRecipient;
+import com.gepardec.mega.notification.domain.mail.ReminderMail;
 import com.gepardec.mega.notification.domain.service.ReminderSchedulePolicy;
 import com.gepardec.mega.shared.domain.model.Email;
 import com.gepardec.mega.shared.domain.model.FullName;
@@ -18,7 +20,6 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -57,24 +58,18 @@ class SendScheduledRemindersServiceTest {
 
         service.execute(today);
 
-        verify(notificationMailPort).send(
-                ReminderType.EMPLOYEE_CHECK_PROJECTTIME,
-                activeEmployee.email(),
-                activeEmployee.name().firstname(),
-                Locale.GERMAN
-        );
-        verify(notificationMailPort).send(
-                ReminderType.PL_PROJECT_CONTROLLING,
-                projectLead.email(),
-                projectLead.name().firstname(),
-                Locale.GERMAN
-        );
-        verify(notificationMailPort, never()).send(
-                ReminderType.EMPLOYEE_CHECK_PROJECTTIME,
-                inactiveEmployee.email(),
-                inactiveEmployee.name().firstname(),
-                Locale.GERMAN
-        );
+        verify(notificationMailPort).send(new ReminderMail(
+                new MailRecipient(activeEmployee.email(), activeEmployee.name().firstname()),
+                ReminderType.EMPLOYEE_CHECK_PROJECTTIME
+        ));
+        verify(notificationMailPort).send(new ReminderMail(
+                new MailRecipient(projectLead.email(), projectLead.name().firstname()),
+                ReminderType.PL_PROJECT_CONTROLLING
+        ));
+        verify(notificationMailPort, never()).send(new ReminderMail(
+                new MailRecipient(inactiveEmployee.email(), inactiveEmployee.name().firstname()),
+                ReminderType.EMPLOYEE_CHECK_PROJECTTIME
+        ));
     }
 
     @Test

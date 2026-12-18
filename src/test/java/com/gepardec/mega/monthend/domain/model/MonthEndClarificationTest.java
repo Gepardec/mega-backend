@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MonthEndClarificationTest {
@@ -28,16 +29,7 @@ class MonthEndClarificationTest {
 
     @Test
     void create_shouldInitializeOpenClarification_whenCreatedByEmployee() {
-        MonthEndClarification clarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                projectId,
-                employeeId,
-                employeeId,
-                Set.of(leadA, leadB),
-                "Please verify the missing entry.",
-                createdAt
-        );
+        MonthEndClarification clarification = employeeCreatedClarification();
 
         assertThat(clarification.status()).isEqualTo(MonthEndClarificationStatus.OPEN);
         assertThat(clarification.createdBy()).isEqualTo(employeeId);
@@ -55,7 +47,7 @@ class MonthEndClarificationTest {
                 month,
                 projectId,
                 employeeId,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Please provide supporting evidence.",
                 createdAt
@@ -73,7 +65,7 @@ class MonthEndClarificationTest {
                 month,
                 projectId,
                 null,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Cross-lead discussion required.",
                 createdAt
@@ -91,7 +83,7 @@ class MonthEndClarificationTest {
                 month,
                 projectId,
                 null,
-                employeeId,
+                employeeId, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "This should fail.",
                 createdAt
@@ -107,7 +99,7 @@ class MonthEndClarificationTest {
                 month,
                 projectId,
                 employeeId,
-                employeeId,
+                employeeId, SourceSystem.MEGA, null,
                 Set.of(),
                 "Nobody to ask.",
                 createdAt
@@ -127,6 +119,7 @@ class MonthEndClarificationTest {
                 employeeId,
                 employeeId,
                 SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadA),
                 MonthEndClarificationStatus.DONE,
                 "Stored text.",
@@ -149,6 +142,7 @@ class MonthEndClarificationTest {
                 null,
                 employeeId,
                 SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadA, leadB),
                 MonthEndClarificationStatus.OPEN,
                 "Stored with a creator who is no longer involved.",
@@ -180,7 +174,7 @@ class MonthEndClarificationTest {
                 month,
                 projectId,
                 employeeId,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Need updated project note",
                 createdAt
@@ -219,23 +213,112 @@ class MonthEndClarificationTest {
     }
 
     @Test
-    void resolve_shouldThrow_whenCreatorAttemptsToResolveOwnClarification() {
+    void create_shouldDefaultToInfo_whenSubjectEmployeeCreatesWithoutKind() {
+        MonthEndClarification clarification = employeeCreatedInfoNote();
+
+        assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.INFO);
+        assertThat(clarification.status()).isNull();
+        assertThat(clarification.isOpen()).isFalse();
+    }
+
+    @Test
+    void create_shouldDefaultToClarification_whenLeadCreatesForEmployeeWithoutKind() {
+        MonthEndClarification clarification = leadCreatedClarification();
+
+        assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.CLARIFICATION);
+        assertThat(clarification.status()).isEqualTo(MonthEndClarificationStatus.OPEN);
+    }
+
+    @Test
+    void create_shouldDefaultToClarification_whenLeadCreatesProjectLevelWithoutKind() {
         MonthEndClarification clarification = MonthEndClarification.create(
-                MonthEndClarificationId.generate(),
-                month,
-                projectId,
-                employeeId,
-                leadA,
-                Set.of(leadA, leadB),
-                "Please adjust your note",
-                createdAt
-        );
+                MonthEndClarificationId.generate(), month, projectId, null, leadA, SourceSystem.MEGA, null, Set.of(leadA, leadB), "Text", createdAt);
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.resolve(leadA, null, createdAt.plusSeconds(1));
+        assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.CLARIFICATION);
+    }
 
-        assertThatThrownBy(throwingCallable)
-                .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN))
-                .hasMessageContaining("not allowed");
+    @Test
+    void create_shouldUseRequestedKind_whenKindIsStated() {
+        MonthEndClarification clarification = MonthEndClarification.create(
+                MonthEndClarificationId.generate(), month, projectId, employeeId, employeeId, SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION, Set.of(leadA, leadB), "Text", createdAt);
+
+        assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.CLARIFICATION);
+        assertThat(clarification.status()).isEqualTo(MonthEndClarificationStatus.OPEN);
+    }
+
+    @Test
+    void constructor_shouldThrowIllegalArgument_whenInfoNoteHasStatus() {
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> new MonthEndClarification(
+                MonthEndClarificationId.generate(), month, projectId, employeeId, employeeId, SourceSystem.MEGA,
+                MonthEndClarificationKind.INFO, Set.of(leadA), MonthEndClarificationStatus.OPEN, "Text",
+                null, null, createdAt, null, createdAt);
+
+        assertThatThrownBy(throwingCallable).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldThrow_whenClarificationHasNoStatus() {
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> new MonthEndClarification(
+                MonthEndClarificationId.generate(), month, projectId, employeeId, employeeId, SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION, Set.of(leadA), null, "Text",
+                null, null, createdAt, null, createdAt);
+
+        assertThatThrownBy(throwingCallable).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void resolve_shouldThrowNotResolvable_whenInfoNote() {
+        MonthEndClarification note = employeeCreatedInfoNote();
+
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> note.resolve(leadA, null, createdAt.plusSeconds(1));
+
+        assertThatThrownBy(throwingCallable).isInstanceOfSatisfying(DomainException.class,
+                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_NOT_RESOLVABLE));
+        assertThat(note.canBeResolvedBy(leadA)).isFalse();
+        assertThat(note.canBeResolvedBy(employeeId)).isFalse();
+    }
+
+    @Test
+    void resolve_shouldAllowCreator_whenResolvingOwnClarification() {
+        MonthEndClarification clarification = leadCreatedClarification();
+
+        MonthEndClarification resolved = clarification.resolve(leadA, null, createdAt.plusSeconds(1));
+
+        assertThat(resolved.status()).isEqualTo(MonthEndClarificationStatus.DONE);
+        assertThat(resolved.resolvedBy()).isEqualTo(leadA);
+    }
+
+    @Test
+    void resolve_shouldThrowForbidden_whenActorIsNotInvolved() {
+        MonthEndClarification clarification = leadCreatedClarification();
+        UserId stranger = UserId.of(Instancio.create(UUID.class));
+
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> clarification.resolve(stranger, null, createdAt.plusSeconds(1));
+
+        assertThatThrownBy(throwingCallable).isInstanceOfSatisfying(DomainException.class,
+                e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    }
+
+    @Test
+    void canBeResolvedBy_shouldReturnFalse_whenActorIsSystemActor() {
+        MonthEndClarification clarification = leadCreatedClarification();
+
+        assertThat(clarification.canBeResolvedBy(SystemActor.USER_ID)).isFalse();
+    }
+
+    @Test
+    void infoNote_shouldBeEditableAndDeletableByCreatorAtAnyTime() {
+        MonthEndClarification note = employeeCreatedInfoNote();
+
+        MonthEndClarification edited = note.editText(employeeId, "Updated note", createdAt.plusSeconds(5));
+
+        assertThat(edited.text()).isEqualTo("Updated note");
+        assertThat(edited.kind()).isEqualTo(MonthEndClarificationKind.INFO);
+        assertThat(note.canEditText(employeeId)).isTrue();
+        assertThat(note.canDelete(employeeId)).isTrue();
+        assertThat(note.canEditText(leadA)).isFalse();
+        assertThat(note.canDelete(leadA)).isFalse();
     }
 
     @Test
@@ -245,7 +328,7 @@ class MonthEndClarificationTest {
                 month,
                 projectId,
                 null,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Cross-lead discussion.",
                 createdAt
@@ -334,20 +417,91 @@ class MonthEndClarificationTest {
         assertThat(clarification.createdBy()).isEqualTo(SystemActor.USER_ID);
         assertThat(clarification.sourceSystem()).isEqualTo(SourceSystem.MEGA);
         assertThat(clarification.canDelete(employeeId)).isFalse();
-        assertThat(clarification.canBeResolvedBy(employeeId)).isFalse();
+        assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.CLARIFICATION);
+        assertThat(clarification.canBeResolvedBy(employeeId)).isTrue();
         assertThat(clarification.canBeResolvedBy(SystemActor.USER_ID)).isFalse();
         assertThat(clarification.canBeResolvedBy(leadA)).isTrue();
     }
 
+    @Test
+    void requireDeletableBy_shouldPass_whenCreatorDeletesOpenClarification() {
+        MonthEndClarification clarification = employeeCreatedClarification();
+
+        assertThatCode(() -> clarification.requireDeletableBy(employeeId)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void requireDeletableBy_shouldPass_whenCreatorDeletesInfoNote() {
+        MonthEndClarification note = employeeCreatedInfoNote();
+
+        assertThatCode(() -> note.requireDeletableBy(employeeId)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void requireDeletableBy_shouldThrowClosed_whenClarificationIsDone() {
+        MonthEndClarification done = employeeCreatedClarification().resolve(leadA, null, createdAt.plusSeconds(60));
+
+        assertThatThrownBy(() -> done.requireDeletableBy(employeeId))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CLARIFICATION_CLOSED));
+    }
+
+    @Test
+    void requireDeletableBy_shouldThrowForbidden_whenActorIsNotCreator() {
+        MonthEndClarification clarification = employeeCreatedClarification();
+
+        assertThatThrownBy(() -> clarification.requireDeletableBy(leadA))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    }
+
+    @Test
+    void requireDeletableBy_shouldThrowForbidden_whenClarificationIsSystemCreated() {
+        MonthEndClarification clarification = MonthEndClarification.createBySystem(
+                MonthEndClarificationId.generate(), month, projectId, employeeId, Set.of(leadA), "System text.", createdAt);
+
+        assertThatThrownBy(() -> clarification.requireDeletableBy(SystemActor.USER_ID))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    }
+
+    @Test
+    void requireDeletableBy_shouldThrowForbidden_whenInfoNoteDeletedByNonCreator() {
+        MonthEndClarification note = employeeCreatedInfoNote();
+
+        assertThatThrownBy(() -> note.requireDeletableBy(leadA))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    }
+
     private MonthEndClarification employeeCreatedClarification() {
+        return MonthEndClarification.create(
+                MonthEndClarificationId.generate(), month, projectId, employeeId, employeeId, SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION, Set.of(leadA, leadB), "Please verify the missing entry.", createdAt);
+    }
+
+    private MonthEndClarification employeeCreatedInfoNote() {
         return MonthEndClarification.create(
                 MonthEndClarificationId.generate(),
                 month,
                 projectId,
                 employeeId,
-                employeeId,
+                employeeId, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
-                "Please verify the missing entry.",
+                "Waiting for feedback.",
+                createdAt
+        );
+    }
+
+    private MonthEndClarification leadCreatedClarification() {
+        return MonthEndClarification.create(
+                MonthEndClarificationId.generate(),
+                month,
+                projectId,
+                employeeId,
+                leadA, SourceSystem.MEGA, null,
+                Set.of(leadA, leadB),
+                "Please provide supporting evidence.",
                 createdAt
         );
     }
@@ -359,7 +513,7 @@ class MonthEndClarificationTest {
                 projectId,
                 employeeId,
                 leadA,
-                SourceSystem.ZEP,
+                SourceSystem.ZEP, null,
                 Set.of(leadA, leadB),
                 "ZEP-imported clarification text.",
                 createdAt

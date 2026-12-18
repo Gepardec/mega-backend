@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.adapter.inbound.rest;
 
+import com.gepardec.mega.generated.model.MonthEndClarificationKindDto;
 import com.gepardec.mega.generated.model.MonthEndOverviewClarificationEntryDto;
 import com.gepardec.mega.generated.model.MonthEndStatusOverviewDto;
 import com.gepardec.mega.generated.model.MonthEndStatusOverviewEntryDto;
@@ -8,6 +9,7 @@ import com.gepardec.mega.generated.model.MonthEndTaskGenerationDto;
 import com.gepardec.mega.generated.model.MonthEndTaskTypeDto;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskGenerationResult;
@@ -90,6 +92,8 @@ public interface MonthEndRestMapper {
             @Context Map<UserId, UserRef> userRefs,
             @Context UserId actorId
     );
+
+    MonthEndClarificationKind toDomain(MonthEndClarificationKindDto kind);
 
     @AfterMapping
     default void enrichClarificationEntry(

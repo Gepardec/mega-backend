@@ -1,0 +1,48 @@
+{@com.gepardec.mega.notification.domain.mail.ReminderMail mail}
+{@java.lang.String megaDashUrl}
+{@java.lang.String wikiEomUrl}
+{#include mail/layout recipient=mail.recipient}
+<p>bitte folgende Tätigkeiten vornehmen:</p>
+{#switch mail.type}
+{#case EMPLOYEE_CHECK_PROJECTTIME}
+<ul>
+    <li>Zeiten eingeben / kontrollieren</li>
+    <li>Belege eingeben / kontrollieren</li>
+    <li><a href="{wikiEomUrl}">Checkliste laut Wiki</a></li>
+    <li>Status in MEGA aktualisieren</li>
+    <li>Homeoffice-Zeiten in <a href="https://gepardec.personio.de/login/index">Personio</a> eintragen</li>
+</ul>
+{#case OM_CONTROL_EMPLOYEES_CONTENT}
+<ul>
+    <li>Kontrolle hinsichtlich Zeiten / Belege / Diäten</li>
+    <li>Kontrolle der Reisekosten und VME</li>
+    <li><a href="{wikiEomUrl}">Checkliste laut Wiki</a></li>
+    <li>Status in MEGA aktualisieren</li>
+</ul>
+{#case PL_PROJECT_CONTROLLING}
+<ul>
+    <li>Inhaltliche Kontrolle der Arbeitszeiten und Belege der Projektmitarbeiter</li>
+    <li>ggf. Zeitnachweise übermitteln</li>
+    <li>Controlling durchführen</li>
+    <li>Rechnung(en) erstellen</li>
+    <li>Planrechnung ist zu aktualisieren</li>
+    <li><a href="{wikiEomUrl}">Checkliste laut Wiki</a></li>
+    <li>Status in MEGA aktualisieren</li>
+</ul>
+{#case OM_RELEASE}
+<ul>
+    <li>Freigaben für alle Benutzer durchführen</li>
+</ul>
+{#case OM_ADMINISTRATIVE}
+<ul>
+    <li>Lohnverrechnung durchführen</li>
+    <li>Unternehmenscontrolling erstellen</li>
+</ul>
+{#case OM_SALARY}
+<ul>
+    <li>Gehälter überweisen</li>
+    <li>Abrechnung in Personio hochladen</li>
+</ul>
+{/switch}
+<p>Das <a href="{megaDashUrl}">MEGA-Dash</a> soll zur Unterstützung verwendet werden.</p>
+{/include}

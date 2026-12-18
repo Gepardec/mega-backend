@@ -4,6 +4,7 @@ import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarifi
 import com.gepardec.mega.monthend.domain.event.ClarificationCreatedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
@@ -50,7 +51,8 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
             ProjectId projectId,
             UserId subjectEmployeeId,
             UserId actorId,
-            String text
+            String text,
+            MonthEndClarificationKind kind
     ) {
         Objects.requireNonNull(month, "month must not be null");
         Objects.requireNonNull(projectId, "projectId must not be null");
@@ -67,6 +69,7 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
                 subjectEmployeeId,
                 actorId,
                 SourceSystem.MEGA,
+                kind,
                 projectContext.eligibleProjectLeadIds(),
                 text,
                 clock.instant()
@@ -75,14 +78,7 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
             employeeContextService.resolve(projectContext, subjectEmployeeId);
         }
         monthEndClarificationRepository.save(clarification);
-        clarificationCreatedEvent.fire(new ClarificationCreatedEvent(
-                clarification.id(),
-                clarification.sourceSystem(),
-                clarification.createdBy(),
-                clarification.subjectEmployeeId(),
-                clarification.text(),
-                clarification.eligibleProjectLeadIds()
-        ));
+        clarificationCreatedEvent.fire(new ClarificationCreatedEvent(clarification));
 
         Log.infof(
                 "Created month-end clarification %s for project %s, employee %s, month %s",

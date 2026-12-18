@@ -3,6 +3,8 @@ package com.gepardec.mega.notification.application;
 import com.gepardec.mega.notification.application.port.inbound.SendScheduledRemindersUseCase;
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
 import com.gepardec.mega.notification.domain.ReminderType;
+import com.gepardec.mega.notification.domain.mail.MailRecipient;
+import com.gepardec.mega.notification.domain.mail.ReminderMail;
 import com.gepardec.mega.notification.domain.service.ReminderSchedulePolicy;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
@@ -13,7 +15,6 @@ import jakarta.transaction.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -21,8 +22,6 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 @Transactional(Transactional.TxType.SUPPORTS)
 public class SendScheduledRemindersService implements SendScheduledRemindersUseCase {
-
-    private static final Locale DEFAULT_LOCALE = Locale.GERMAN;
 
     private final ReminderSchedulePolicy reminderSchedulePolicy;
     private final UserRepository userRepository;
@@ -60,12 +59,10 @@ public class SendScheduledRemindersService implements SendScheduledRemindersUseC
             }
 
             for (User recipient : recipients) {
-                notificationMailPort.send(
-                        reminderType,
-                        recipient.email(),
-                        recipient.name().firstname(),
-                        DEFAULT_LOCALE
-                );
+                notificationMailPort.send(new ReminderMail(
+                        new MailRecipient(recipient.email(), recipient.name().firstname()),
+                        reminderType
+                ));
                 sentCount++;
             }
         }

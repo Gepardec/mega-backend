@@ -1,6 +1,7 @@
 package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
@@ -126,6 +127,8 @@ class PrematureMonthEndPreparationServiceTest {
                 .satisfies(clarification -> {
                     assertThat(clarification.subjectEmployeeId()).isEqualTo(employeeId);
                     assertThat(clarification.createdBy()).isEqualTo(employeeId);
+                    assertThat(clarification.kind()).isEqualTo(MonthEndClarificationKind.INFO);
+                    assertThat(clarification.status()).isNull();
                     assertThat(clarification.eligibleProjectLeadIds()).containsExactly(leadAId);
                 });
         assertThat(clarificationCaptor.getAllValues())

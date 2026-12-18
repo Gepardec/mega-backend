@@ -19,6 +19,7 @@ public record MonthEndClarification(
         UserId subjectEmployeeId,
         UserId createdBy,
         SourceSystem sourceSystem,
+        MonthEndClarificationKind kind,
         Set<UserId> eligibleProjectLeadIds,
         MonthEndClarificationStatus status,
         String text,
@@ -36,7 +37,7 @@ public record MonthEndClarification(
         Objects.requireNonNull(createdBy, "createdBy must not be null");
         Objects.requireNonNull(sourceSystem, "sourceSystem must not be null");
         Objects.requireNonNull(eligibleProjectLeadIds, "eligibleProjectLeadIds must not be null");
-        Objects.requireNonNull(status, "status must not be null");
+        Objects.requireNonNull(kind, "kind must not be null");
         Objects.requireNonNull(createdAt, "createdAt must not be null");
         Objects.requireNonNull(lastModifiedAt, "lastModifiedAt must not be null");
 
@@ -46,30 +47,7 @@ public record MonthEndClarification(
 
         validateEligibleLeads(eligibleProjectLeadIds);
         validateTimestamps(createdAt, resolvedAt, lastModifiedAt);
-        validateResolutionState(status, resolutionNote, resolvedBy, resolvedAt);
-    }
-
-    public static MonthEndClarification create(
-            MonthEndClarificationId id,
-            YearMonth month,
-            ProjectId projectId,
-            UserId subjectEmployeeId,
-            UserId createdBy,
-            Set<UserId> eligibleProjectLeadIds,
-            String text,
-            Instant createdAt
-    ) {
-        return create(
-                id,
-                month,
-                projectId,
-                subjectEmployeeId,
-                createdBy,
-                SourceSystem.MEGA,
-                eligibleProjectLeadIds,
-                text,
-                createdAt
-        );
+        validateResolutionState(kind, status, resolutionNote, resolvedBy, resolvedAt);
     }
 
     public static MonthEndClarification createBySystem(
@@ -89,6 +67,7 @@ public record MonthEndClarification(
                 subjectEmployeeId,
                 SystemActor.USER_ID,
                 SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 eligibleProjectLeadIds,
                 MonthEndClarificationStatus.OPEN,
                 text,
@@ -107,11 +86,13 @@ public record MonthEndClarification(
             UserId subjectEmployeeId,
             UserId createdBy,
             SourceSystem sourceSystem,
+            MonthEndClarificationKind requestedKind,
             Set<UserId> eligibleProjectLeadIds,
             String text,
             Instant createdAt
     ) {
         requireEligibleLeads(projectId, month, eligibleProjectLeadIds);
+        MonthEndClarificationKind kind = requestedKind != null ? requestedKind : defaultKind(createdBy, subjectEmployeeId);
         MonthEndClarification clarification = new MonthEndClarification(
                 id,
                 month,
@@ -119,8 +100,9 @@ public record MonthEndClarification(
                 subjectEmployeeId,
                 createdBy,
                 sourceSystem,
+                kind,
                 eligibleProjectLeadIds,
-                MonthEndClarificationStatus.OPEN,
+                kind == MonthEndClarificationKind.INFO ? null : MonthEndClarificationStatus.OPEN,
                 text,
                 null,
                 null,
@@ -152,6 +134,7 @@ public record MonthEndClarification(
                 subjectEmployeeId,
                 createdBy,
                 sourceSystem,
+                kind,
                 eligibleProjectLeadIds,
                 status,
                 updatedText,
@@ -166,6 +149,10 @@ public record MonthEndClarification(
     public MonthEndClarification resolve(UserId actorId, String note, Instant completedAt) {
         Objects.requireNonNull(actorId, "actorId must not be null");
         Objects.requireNonNull(completedAt, "completedAt must not be null");
+
+        if (kind == MonthEndClarificationKind.INFO) {
+            throw new DomainException(ErrorCode.CLARIFICATION_NOT_RESOLVABLE, "info notes cannot be resolved");
+        }
 
         if (status == MonthEndClarificationStatus.DONE) {
             return this;
@@ -182,6 +169,7 @@ public record MonthEndClarification(
                 subjectEmployeeId,
                 createdBy,
                 sourceSystem,
+                kind,
                 eligibleProjectLeadIds,
                 MonthEndClarificationStatus.DONE,
                 text,
@@ -193,29 +181,39 @@ public record MonthEndClarification(
         );
     }
 
+    public void requireDeletableBy(UserId actorId) {
+        Objects.requireNonNull(actorId, "actorId must not be null");
+
+        if (status == MonthEndClarificationStatus.DONE) {
+            throw new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be deleted");
+        }
+
+        if (!canDelete(actorId)) {
+            throw new DomainException(ErrorCode.FORBIDDEN, "actor is not allowed to delete this clarification");
+        }
+    }
+
     public boolean isOpen() {
-        return status == MonthEndClarificationStatus.OPEN;
+        return kind == MonthEndClarificationKind.CLARIFICATION && status == MonthEndClarificationStatus.OPEN;
     }
 
     public boolean canEditText(UserId actorId) {
         Objects.requireNonNull(actorId, "actorId must not be null");
-        return sourceSystem != SourceSystem.ZEP && isOpen() && actorId.equals(createdBy);
+        return sourceSystem != SourceSystem.ZEP && isEditableState() && actorId.equals(createdBy);
     }
 
     public boolean canBeResolvedBy(UserId actorId) {
         Objects.requireNonNull(actorId, "actorId must not be null");
-        if (SystemActor.USER_ID.equals(createdBy)) {
-            return isOpen()
-                    && eligibleProjectLeadIds.contains(actorId)
-                    && !actorId.equals(subjectEmployeeId)
-                    && !actorId.equals(SystemActor.USER_ID);
-        }
-        return isOpen() && isInvolved(actorId) && !actorId.equals(createdBy);
+        return isOpen() && isInvolved(actorId) && !SystemActor.USER_ID.equals(actorId);
     }
 
     public boolean canDelete(UserId actorId) {
         Objects.requireNonNull(actorId, "actorId must not be null");
-        return isOpen() && actorId.equals(createdBy) && !SystemActor.USER_ID.equals(createdBy);
+        return isEditableState() && actorId.equals(createdBy) && !SystemActor.USER_ID.equals(createdBy);
+    }
+
+    private boolean isEditableState() {
+        return kind == MonthEndClarificationKind.INFO || isOpen();
     }
 
     public boolean isInvolved(UserId actorId) {
@@ -270,12 +268,26 @@ public record MonthEndClarification(
         }
     }
 
+    private static MonthEndClarificationKind defaultKind(UserId createdBy, UserId subjectEmployeeId) {
+        return createdBy.equals(subjectEmployeeId) ? MonthEndClarificationKind.INFO : MonthEndClarificationKind.CLARIFICATION;
+    }
+
     private static void validateResolutionState(
+            MonthEndClarificationKind kind,
             MonthEndClarificationStatus status,
             String resolutionNote,
             UserId resolvedBy,
             Instant resolvedAt
     ) {
+        if (kind == MonthEndClarificationKind.INFO) {
+            if (status != null || resolutionNote != null || resolvedBy != null || resolvedAt != null) {
+                throw new IllegalArgumentException("info notes must not have status or resolution metadata");
+            }
+            return;
+        }
+
+        Objects.requireNonNull(status, "status must not be null");
+
         if (status == MonthEndClarificationStatus.OPEN) {
             if (resolutionNote != null || resolvedBy != null || resolvedAt != null) {
                 throw new IllegalArgumentException("open clarifications must not have resolution metadata");

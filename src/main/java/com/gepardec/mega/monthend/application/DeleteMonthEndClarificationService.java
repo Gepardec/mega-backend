@@ -38,22 +38,10 @@ public class DeleteMonthEndClarificationService implements DeleteMonthEndClarifi
                         "month-end clarification not found: " + id.value()
                 ));
 
-        if (!actorId.equals(clarification.createdBy())) {
-            throw new DomainException(ErrorCode.FORBIDDEN, "actor is not allowed to delete this clarification");
-        }
-
-        if (!clarification.isOpen()) {
-            throw new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be deleted");
-        }
+        clarification.requireDeletableBy(actorId);
 
         monthEndClarificationRepository.delete(id);
-        clarificationDeletedEvent.fire(new ClarificationDeletedEvent(
-                clarification.id(),
-                clarification.createdBy(),
-                clarification.subjectEmployeeId(),
-                clarification.text(),
-                clarification.eligibleProjectLeadIds()
-        ));
+        clarificationDeletedEvent.fire(new ClarificationDeletedEvent(clarification));
         Log.infof("Deleted month-end clarification %s by actor %s", id.value(), actorId.value());
     }
 }
