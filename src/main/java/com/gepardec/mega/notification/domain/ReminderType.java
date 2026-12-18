@@ -3,7 +3,7 @@ package com.gepardec.mega.notification.domain;
 import com.gepardec.mega.notification.domain.model.MailScheduleType;
 import com.gepardec.mega.shared.domain.model.Role;
 
-public enum ReminderType implements MailNotificationId {
+public enum ReminderType {
     EMPLOYEE_CHECK_PROJECTTIME(-1, MailScheduleType.WORKING_DAY_BASED, Role.EMPLOYEE),
     OM_CONTROL_EMPLOYEES_CONTENT(3, MailScheduleType.WORKING_DAY_BASED, Role.OFFICE_MANAGEMENT),
     PL_PROJECT_CONTROLLING(5, MailScheduleType.WORKING_DAY_BASED, Role.PROJECT_LEAD),

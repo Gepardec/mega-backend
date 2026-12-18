@@ -55,25 +55,39 @@ For `COMPLETED` events, if the clarification creator is the system actor (`Syste
 - **WHEN** a `ClarificationDeletedEvent` is fired and the creator is the subject employee
 - **THEN** the notification adapter sends a `CLARIFICATION_DELETED` mail to each eligible project lead (one email per lead)
 
-### Requirement: Notification sends template mails only through its mail port
-The system SHALL define a `NotificationMailPort` outbound port in notification. The port SHALL accept a `MailNotificationId`, recipient email address, recipient first name, locale, optional template parameters, and optional subject parameters. The port SHALL stay in notification; its implementation SHALL live in the shared mail adapter.
+### Requirement: Notification mails are typed values sent through one port
+The system SHALL send every notification mail through notification's single outbound mail port. Each call SHALL carry one typed mail that names its kind, its recipient (email address and first name) and exactly the data that kind of mail displays. The port SHALL NOT accept free-form template or subject parameters. The port SHALL stay in notification; its implementation SHALL live in the shared mail adapter.
 
-#### Scenario: Notification use cases and adapters use the port exclusively
-- **WHEN** any notification class needs to send an email
-- **THEN** it calls `NotificationMailPort` with a `MailNotificationId` value and sends no mail by any other means
+#### Scenario: Notification sends mails only via the port
+- **WHEN** notification needs to send an email
+- **THEN** it passes one typed mail to the mail port and sends no mail by any other means
 
-### Requirement: Mail notification ids select the mail template
-`MailNotificationId` SHALL be a sealed interface that permits exactly `ReminderType` and `ClarificationNotificationType` as implementations. It SHALL declare `String name()` to support convention-based template resolution.
+#### Scenario: A mail kind cannot be sent without the data it displays
+- **WHEN** a clarification-created mail is prepared
+- **THEN** the creator's first name and the clarification text are mandatory parts of that mail and it cannot be built without them
 
-`ClarificationNotificationType` SHALL be an enum implementing `MailNotificationId` with values: `CLARIFICATION_CREATED`, `CLARIFICATION_UPDATED`, `CLARIFICATION_COMPLETED`, `CLARIFICATION_DELETED`, `ZEP_CLARIFICATION_PROCESSING_ERROR`.
+### Requirement: Each mail kind has one template and one German subject
+Each mail kind SHALL map to exactly one body template and one German subject. The mail kinds are the six scheduled reminders (`EMPLOYEE_CHECK_PROJECTTIME`, `OM_CONTROL_EMPLOYEES_CONTENT`, `PL_PROJECT_CONTROLLING`, `OM_RELEASE`, `OM_ADMINISTRATIVE`, `OM_SALARY`), the clarification lifecycle mails and the ZEP processing error mail. Templates and subjects that no mail kind uses SHALL NOT exist.
 
-#### Scenario: Clarification notification mail is sent via the port
-- **WHEN** `NotificationMailPort.send(ClarificationNotificationType.CLARIFICATION_CREATED, ...)` is called with a valid recipient
-- **THEN** the `QuarkusMailNotificationAdapter` loads `emails/CLARIFICATION_CREATED.html`, performs a single-pass render, and dispatches the mail
+#### Scenario: Clarification-created mail keeps its subject
+- **WHEN** a clarification-created mail from creator "Tobias" is sent
+- **THEN** the subject is "MEGA: Anmerkung von Tobias erhalten", preceded by the configured subject prefix if one is set
 
-### Requirement: The shared mail adapter renders notification templates
-The shared mail adapter SHALL implement `NotificationMailPort`. It SHALL resolve the email template at `emails/{id.name()}.html` and the subject at `mail.{id.name()}.subject`. For `ReminderType` values the adapter SHALL render the template snippet inside `emails/reminder-template.html` (two-pass render). For `ClarificationNotificationType` values the adapter SHALL render the template directly (single-pass render).
+#### Scenario: Reminder mail keeps its subject
+- **WHEN** the `PL_PROJECT_CONTROLLING` reminder is sent
+- **THEN** the subject is "Reminder: Projekte kontrollieren und abrechnen", preceded by the configured subject prefix if one is set
 
-#### Scenario: Reminder notification mail uses two-pass render
-- **WHEN** `NotificationMailPort.send(ReminderType.EMPLOYEE_CHECK_PROJECTTIME, ...)` is called
-- **THEN** the adapter loads `emails/EMPLOYEE_CHECK_PROJECTTIME.html` as the body snippet, injects it as `$mailText$` into `emails/reminder-template.html`, and dispatches the result
+### Requirement: Notification mails share one layout
+All notification mails SHALL be HTML mails rendered from one shared layout that greets the recipient by first name and embeds the MEGA-Dash logo inline. Reminder mails SHALL show their task list inside that layout together with the MEGA-Dash link. Line breaks in clarification text and error messages SHALL be rendered as HTML line breaks. A template that references data its mail kind does not provide SHALL fail the build.
+
+#### Scenario: Reminder mail renders inside the shared layout
+- **WHEN** the `EMPLOYEE_CHECK_PROJECTTIME` reminder is sent to "Elli"
+- **THEN** the body starts with "Hallo Elli,", lists the reminder's tasks including the wiki checklist link, links to the MEGA-Dash and shows the logo
+
+#### Scenario: Clarification-completed mail greets the creator
+- **WHEN** a clarification created by "Clara" for subject employee "Elli" is completed
+- **THEN** Clara receives a mail starting with "Hallo Clara," that shows the clarification text and states that it was marked as done
+
+#### Scenario: Multi-line clarification text keeps its line breaks
+- **WHEN** a clarification mail is sent for a text containing a line break
+- **THEN** the mail body shows the text on two lines

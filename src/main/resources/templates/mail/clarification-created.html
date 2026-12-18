@@ -1,0 +1,7 @@
+{@com.gepardec.mega.notification.domain.mail.ClarificationCreatedMail mail}
+{@java.lang.String megaDashUrl}
+{#include mail/layout recipient=mail.recipient}
+<p>du hast eine Anmerkung von <b>{mail.creatorFirstName}</b> erhalten:</p>
+Anmerkung: {mail.text.lineBreaks}
+<p>Die Anmerkung ist nach Erledigung im <a href="{megaDashUrl}">MEGA-Dash</a> als erledigt zu markieren.</p>
+{/include}

@@ -8,7 +8,14 @@ import com.gepardec.mega.monthend.domain.event.ZepMailProcessingFailedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
-import com.gepardec.mega.notification.domain.ClarificationNotificationType;
+import com.gepardec.mega.notification.domain.mail.ClarificationCompletedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationCreatedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationDeletedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationUpdatedMail;
+import com.gepardec.mega.notification.domain.mail.MailRecipient;
+import com.gepardec.mega.notification.domain.mail.NotificationMail;
+import com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail;
 import com.gepardec.mega.shared.domain.SystemActor;
 import com.gepardec.mega.shared.domain.model.Email;
 import com.gepardec.mega.shared.domain.model.FullName;
@@ -25,15 +32,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -75,17 +78,11 @@ class ClarificationLifecycleNotificationAdapterTest {
                 Set.of(leadAId, leadBId)
         ));
 
-        verify(notificationMailPort).send(
-                eq(ClarificationNotificationType.CLARIFICATION_CREATED),
-                eq(Email.of("elli.employee@example.com")),
-                eq("Elli"),
-                eq(Locale.GERMAN),
-                argThat(parameters ->
-                        "Clara".equals(parameters.get("$creator$"))
-                                && "Please review this.".equals(parameters.get("$comment$"))
-                ),
-                eq(List.of("Clara"))
-        );
+        verify(notificationMailPort).send(new ClarificationCreatedMail(
+                new MailRecipient(Email.of("elli.employee@example.com"), "Elli"),
+                "Clara",
+                "Please review this."
+        ));
     }
 
     @Test
@@ -112,17 +109,11 @@ class ClarificationLifecycleNotificationAdapterTest {
                 UserId.of(Instancio.create(UUID.class))
         ));
 
-        verify(notificationMailPort).send(
-                eq(ClarificationNotificationType.CLARIFICATION_COMPLETED),
-                eq(Email.of("clara.creator@example.com")),
-                eq("Elli"),
-                eq(Locale.GERMAN),
-                argThat(parameters ->
-                        "Clara".equals(parameters.get("$recipient$"))
-                                && "Please review this.".equals(parameters.get("$comment$"))
-                ),
-                eq(List.of("Clara"))
-        );
+        verify(notificationMailPort).send(new ClarificationCompletedMail(
+                new MailRecipient(Email.of("clara.creator@example.com"), "Clara"),
+                "Elli",
+                "Please review this."
+        ));
     }
 
     @Test
@@ -135,17 +126,11 @@ class ClarificationLifecycleNotificationAdapterTest {
                 Set.of(leadAId, leadBId)
         ));
 
-        verify(notificationMailPort).send(
-                eq(ClarificationNotificationType.CLARIFICATION_DELETED),
-                eq(Email.of("elli.employee@example.com")),
-                eq("Elli"),
-                eq(Locale.GERMAN),
-                argThat(parameters ->
-                        "Clara".equals(parameters.get("$creator$"))
-                                && "Please review this.".equals(parameters.get("$comment$"))
-                ),
-                eq(List.of("Clara"))
-        );
+        verify(notificationMailPort).send(new ClarificationDeletedMail(
+                new MailRecipient(Email.of("elli.employee@example.com"), "Elli"),
+                "Clara",
+                "Please review this."
+        ));
     }
 
     @Test
@@ -158,17 +143,11 @@ class ClarificationLifecycleNotificationAdapterTest {
                 Set.of(leadAId, leadBId)
         ));
 
-        verify(notificationMailPort).send(
-                eq(ClarificationNotificationType.CLARIFICATION_UPDATED),
-                eq(Email.of("elli.employee@example.com")),
-                eq("Elli"),
-                eq(Locale.GERMAN),
-                argThat(parameters ->
-                        "Clara".equals(parameters.get("$creator$"))
-                                && "Edited text.".equals(parameters.get("$comment$"))
-                ),
-                eq(List.of("Clara"))
-        );
+        verify(notificationMailPort).send(new ClarificationUpdatedMail(
+                new MailRecipient(Email.of("elli.employee@example.com"), "Elli"),
+                "Clara",
+                "Edited text."
+        ));
     }
 
     @Test
@@ -196,7 +175,7 @@ class ClarificationLifecycleNotificationAdapterTest {
         ));
 
         assertFanOutNotification(
-                ClarificationNotificationType.CLARIFICATION_CREATED,
+                ClarificationCreatedMail.class,
                 "Please review this."
         );
     }
@@ -212,7 +191,7 @@ class ClarificationLifecycleNotificationAdapterTest {
         ));
 
         assertFanOutNotification(
-                ClarificationNotificationType.CLARIFICATION_UPDATED,
+                ClarificationUpdatedMail.class,
                 "Edited text."
         );
     }
@@ -228,7 +207,7 @@ class ClarificationLifecycleNotificationAdapterTest {
         ));
 
         assertFanOutNotification(
-                ClarificationNotificationType.CLARIFICATION_DELETED,
+                ClarificationDeletedMail.class,
                 "Deleted text."
         );
     }
@@ -256,18 +235,12 @@ class ClarificationLifecycleNotificationAdapterTest {
                 "Subject: ZEP\nBody: <table>...</table>"
         ));
 
-        verify(notificationMailPort).send(
-                eq(ClarificationNotificationType.ZEP_CLARIFICATION_PROCESSING_ERROR),
-                eq(Email.of("clara.creator@example.com")),
-                eq("Clara"),
-                eq(Locale.GERMAN),
-                argThat(parameters ->
-                        "Clara".equals(parameters.get("$recipient$"))
-                                && "boom".equals(parameters.get("$comment$"))
-                                && "Subject: ZEP\nBody: <table>...</table>".equals(parameters.get("$originalMail$"))
-                ),
-                eq(List.of("Max Mustermann"))
-        );
+        verify(notificationMailPort).send(new ZepClarificationProcessingErrorMail(
+                new MailRecipient(Email.of("clara.creator@example.com"), "Clara"),
+                "Max Mustermann",
+                "boom",
+                "Subject: ZEP\nBody: <table>...</table>"
+        ));
     }
 
     @Test
@@ -296,26 +269,20 @@ class ClarificationLifecycleNotificationAdapterTest {
         );
     }
 
-    private void assertFanOutNotification(ClarificationNotificationType notificationType, String comment) {
-        ArgumentCaptor<Email> recipientEmailCaptor = ArgumentCaptor.forClass(Email.class);
-        ArgumentCaptor<String> recipientFirstNameCaptor = ArgumentCaptor.forClass(String.class);
+    private void assertFanOutNotification(Class<? extends ClarificationMail> mailType, String comment) {
+        ArgumentCaptor<NotificationMail> captor = ArgumentCaptor.forClass(NotificationMail.class);
+        verify(notificationMailPort, times(2)).send(captor.capture());
 
-        verify(notificationMailPort, times(2)).send(
-                eq(notificationType),
-                recipientEmailCaptor.capture(),
-                recipientFirstNameCaptor.capture(),
-                eq(Locale.GERMAN),
-                argThat(parameters ->
-                        "Elli".equals(parameters.get("$creator$"))
-                                && comment.equals(parameters.get("$comment$"))
-                ),
-                eq(List.of("Elli"))
-        );
-
-        assertThat(recipientEmailCaptor.getAllValues()).containsExactlyInAnyOrder(
-                Email.of("lara.lead@example.com"),
-                Email.of("luca.lead@example.com")
-        );
-        assertThat(recipientFirstNameCaptor.getAllValues()).containsExactlyInAnyOrder("Lara", "Luca");
+        assertThat(captor.getAllValues()).allSatisfy(mail -> {
+            assertThat(mail).isInstanceOf(mailType);
+            ClarificationMail clarificationMail = (ClarificationMail) mail;
+            assertThat(clarificationMail.text()).isEqualTo(comment);
+        });
+        assertThat(captor.getAllValues())
+                .extracting(NotificationMail::recipient)
+                .containsExactlyInAnyOrder(
+                        new MailRecipient(Email.of("lara.lead@example.com"), "Lara"),
+                        new MailRecipient(Email.of("luca.lead@example.com"), "Luca")
+                );
     }
 }
