@@ -1,109 +1,78 @@
 # AGENTS.md
 
-This file provides guidance to Coding Agents when working with code in this repository.
+Quarkus backend for MEGA. Its only API consumer is the Angular app `Gepardec/mega-frontend-v2`.
 
-## Commands
+Structure, naming and layering are checked by tests: when one fails, its `because` text gives the rule. This file holds what no tool checks.
 
-```bash
-# Development mode (hot reload)
-mvn quarkus:dev
+## IntelliJ first
 
-# Build and run all tests
-mvn clean package
+IntelliJ has this project and the frontend open. Work through its MCP tools (`mcp__idea__*`) and use the shell only for what they cannot do:
 
-# Run all tests without building JAR
-mvn test
+- **Navigate and read**: `search_symbol`, `search_text`, `search_regex`, `search_file`, `read_file`, `get_symbol_info`, `analyze_calls`.
+- **Change**: `rename_refactoring` for any rename, so every usage follows; `reformat_file` and `optimize_imports` on files you edited.
+- **Check**: `get_file_problems` on every file you edited, then `build_project`.
+- **Run** with `execute_run_configuration`:
+  - `mega-backend`: the Quarkus app in dev mode.
+  - `start`: the Angular app.
+  - `All Tests`: the whole test suite.
+  - A single test class or method: find its run point with `get_run_configurations` and the test file's path.
+- **Debug**: the `xdebug_*` tools, on a run configuration started with `xdebug_start_debugger_session`.
 
-# Run a single test class
-mvn test -Dtest=HexagonalArchitectureTest
+## Skills
 
-# Run a single test method
-mvn test -Dtest=HexagonalArchitectureTest#domainMustNotDependOnApplicationLayer
-```
+- Application code under `com.gepardec.mega`: invoke `clean-ddd-hexagonal` first.
+- Tests: invoke `java-junit` first.
+- Commits, and preparing a branch for merge: invoke `mega-commits` first.
 
-## Architecture Style: DDD + Hexagonal
+## Topics are not bounded contexts
 
-All application code lives under `com.gepardec.mega`, organised in topics, and strictly follows DDD + Hexagonal (Ports & Adapters) design principles.
+`user`, `project`, `worktime`, `monthend`, `expense` and `notification` organise one application. A topic uses another topic's domain model, repositories and outbound ports directly; it gets no port, adapter or projection that only copies another topic's data.
 
-When working on any application code in `com.gepardec.mega`, always invoke the **`clean-ddd-hexagonal`** skill first for design guidance, pattern references, and layer conventions.
+A port to ZEP, Personio or a mail server lives in the topic whose domain types it returns or accepts. Its implementation, with the REST/SOAP clients and DTOs it needs, lives in `shared/adapter/outbound/{zep,personio,mail}`.
 
-### Package structure
-- **Topics** — `user`, `project`, `worktime`, `monthend`, `expense` and `notification` each contain `domain`, `application` and `adapter` packages. Topics organise the code; they are not bounded contexts.
-- **One application** — a topic may use another topic's domain model, repositories and outbound ports directly. Don't add ports, adapters or projection types that only copy another topic's data.
-- **`shared`** — cross-topic domain types and utilities, cross-topic inbound adapters, and all third-party adapters.
-- **Third-party systems** — a port to ZEP, Personio or a mail server stays in the topic whose domain types it returns or accepts. Its implementation lives in `shared/adapter/outbound/{zep,personio,mail}`, together with the REST/SOAP clients and DTOs it needs. That is the only place allowed to use the generated ZEP SOAP types (`de.provantis.zep`), Jakarta Mail, the Quarkus mailer or the Google clients.
-- **Use cases** — only inbound adapters call use cases. Application services reuse repositories, outbound ports and domain logic instead of calling another use case.
+`shared` holds cross-topic domain types and utilities, cross-topic inbound adapters, and all third-party adapters.
 
-### Architectural rules (enforced by `HexagonalArchitectureTest.java`)
-1. **Dependency direction** — `domain` must not depend on `application` or `adapter`; `application` must not depend on `adapter`
-2. **Adapter isolation** — inbound and outbound adapters must not depend on each other
-3. **Domain models** — must be records, enums or interfaces, with no JPA annotations
-4. **Ports** — inbound port interfaces end with `UseCase` (non-interfaces there must be records) and declare a single `execute` method, and their implementations expose only `execute` publicly; a second intent becomes its own use case. Outbound ports must be interfaces
-5. **Application services** — end with `Service`, are `@ApplicationScoped` and `@Transactional`, and do not call `*UseCase` interfaces
-6. **Transactions** — `@Transactional` is allowed only in the `application` layer, never on adapter or domain classes or methods
-7. **JPA entities** — live in the outbound adapter and end with `Entity`; Panache repositories live in the outbound adapter
-8. **Persistence privacy** — `*Entity` and `*PanacheRepository` classes are used only from their own package; other code goes through the repository port
-9. **MapStruct mappers** — live in an `adapter` package
-10. **Third-party integrations** — only `shared/adapter/outbound` may depend on `de.provantis.zep`, `jakarta.mail`, `io.quarkus.mailer` or the Google clients (`com.google.api..`, `com.google.auth..`)
-11. **Test placement** — a test class sits in the same package as the class it tests
+## REST API
 
-## Architecture
+The API is designed in `src/main/resources/openapi/` and generated into `com.gepardec.mega.generated.api` interfaces and `*Dto` models. Change the API in the YAML, then implement the regenerated interface in the topic's `adapter/inbound/rest`. The frontend picks up a change with its `api:sync` run configuration, which reads the bundle from a backend build.
 
-This is a **Quarkus 3** microservice (JDK 21). All code lives under `com.gepardec.mega`.
+## Errors
 
-### Error handling
-- Failures throw `DomainException` with a constant of the shared `ErrorCode` enum (`shared/domain/error`), one code per reason across topics. One shared mapper in `shared/adapter/inbound/rest` renders them as `application/problem+json`.
-
-### Persistence
-- Hibernate ORM with **Quarkus Panache** — repositories extend `PanacheRepository<T>`
-- PostgreSQL in production/dev; H2 (PostgreSQL mode) in tests
-- Schema managed via **Liquibase** (YAML changelogs in `src/main/resources/db/`), migrated at start by the Quarkus extension (`quarkus.liquibase.migrate-at-start`)
-- Services are `@ApplicationScoped` + `@Transactional`
-
-### Testing
-- `@QuarkusTest` for integration tests (CDI container, real DB via H2)
-- Mockito (`@InjectMock`, `@InjectSpy`) for unit tests
-- REST-Assured for HTTP endpoint tests
-- Test profile (`%test`) uses H2, disables scheduler, mocks mailer
-
-### External integrations
-- **ZEP** — timesheet system via SOAP (CXF-generated) and REST clients
-- **Personio** — HR system via REST (OAuth2)
-- **Google Workspace** — Gmail API for mail receive/send, OAuth2 credentials via CDI producer
-- **Keycloak/OIDC** — authentication (`application/configuration/` holds all OAuth config)
+Every failure is a `DomainException` carrying a constant of the shared `ErrorCode` enum (`shared/domain/error`): one code per reason, across all topics. The shared mapper in `shared/adapter/inbound/rest` renders it as `application/problem+json`; a resource needs no error handling of its own.
 
 ## Mapping
 
-Always use **MapStruct** for object mapping (entity↔domain, domain↔DTO, etc.). Never write manual mapping code.
-- Declare mappers as `@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA)` so they are Jakarta CDI beans
-- Mappers are **infrastructure adapters** — place them co-located with the adapter they serve:
-  - Domain ↔ JPA entity: inside the topic's `adapter/outbound/` (next to the repository adapter)
-  - Domain ↔ third-party DTO: inside `shared/adapter/outbound/{zep,personio,mail}/` (next to the third-party adapter)
-  - Domain ↔ REST DTO: inside the topic's `adapter/inbound/rest/` (next to the REST resource)
-- Prefer `@Mapping` annotations over custom `default` methods; only add `default` methods when the transformation cannot be expressed declaratively
+Every object mapping is a MapStruct mapper, declared `@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA)` and placed next to the adapter it serves:
+
+- domain ↔ JPA entity: the topic's `adapter/outbound`
+- domain ↔ third-party DTO: `shared/adapter/outbound/{zep,personio,mail}`
+- domain ↔ REST DTO: the topic's `adapter/inbound/rest`
+
+Express transformations with `@Mapping`; a `default` method is for what annotations cannot express.
+
+Mappers compose: reuse another mapper through `uses` and let MapStruct chain methods across hops. A method with the same signature as one in a used mapper silently replaces it. A value that no source property holds comes from a `default` helper that returns a domain type, so MapStruct chains the rest; `expression` strings are not type-checked.
+
+## Time
+
+Code gets "now" from an injected `java.time.Clock` (`LocalDate.now(clock)`), so tests can fix the time.
 
 ## Logging
 
-Use `io.quarkus.logging.Log` (static logger, no field declaration needed). Log at appropriate levels:
-- `INFO` — significant lifecycle events (service startup, scheduled job execution, external system calls)
-- `WARN` — recoverable issues, unexpected-but-handled states
-- `ERROR` — failures that impact functionality (always include the exception)
-- `DEBUG` — internal flow details useful for troubleshooting (not logged in production by default)
+Log through the static `io.quarkus.logging.Log` with format methods (`Log.debugf("Loading employee %s", id)`).
 
-Guidelines:
-- Log at service boundaries: incoming REST requests are handled by Quarkus automatically; log outgoing calls to ZEP, Personio, Gmail, etc.
-- Log when scheduled jobs start and finish (with outcome summary)
-- Log cache misses/loads only at `DEBUG`
-- Do not log sensitive data (tokens, passwords, personal data)
-- Prefer structured messages over string concatenation: `Log.debugf("Loading employee %s", id)` etc.
+- `INFO`: every outgoing call to ZEP, Personio or Gmail, and each scheduled job's start and finish with an outcome summary.
+- `DEBUG`: cache loads and misses.
+- `ERROR`: always with the exception.
 
-## Testing
+Log identifiers only: tokens, passwords and personal data stay out of logs.
 
-When writing tests, always invoke the **`java-junit`** skill for conventions and patterns.
+## Tests
 
-Project-specific additions:
-- **Unit tests** — plain JUnit 5 + Mockito, no CDI container
-- **Integration tests** — `@QuarkusTest` with H2 (PostgreSQL mode), real CDI, real DB
-- **REST tests** — `@QuarkusTest` + REST-Assured for HTTP endpoint assertions
-- Use `@InjectMock` (Quarkus CDI mock) in `@QuarkusTest`; use plain `@Mock` + `@InjectMocks` in unit tests
-- Use **Instancio** to create test object instances — prefer `Instancio.create(Foo.class)` over manual construction; use `Instancio.of(Foo.class).set(...)` to customise specific fields
+- Unit tests: plain JUnit 5 with `@Mock` and `@InjectMocks`, no CDI container.
+- Integration and REST tests: `@QuarkusTest` against H2, `@InjectMock` for mocks, REST-Assured for HTTP.
+- Test data: Instancio (`Instancio.create(Foo.class)`, `Instancio.of(Foo.class).set(...)`). `.set()` only a field the test asserts on, a field the code under test branches or filters on (a date that must fall in the queried month), or the null value a test is about. Instancio generates everything else, so a `.set()` that would still pass with a random value goes.
+- Time: pass a fixed `Clock`.
+
+## Before committing
+
+CI fails on OpenRewrite drift: run `mvn rewrite:run` and include its changes (details in `README.md`). Commit after every OpenSpec phase (propose, apply, verify, archive) and after every other change; artifacts and code that belong together share one commit. Pushing is left to the user.
