@@ -4,6 +4,10 @@ import io.quarkus.qute.Escaper;
 import io.quarkus.qute.RawString;
 import io.quarkus.qute.TemplateExtension;
 
+import java.time.YearMonth;
+import java.time.format.TextStyle;
+import java.util.Locale;
+
 @TemplateExtension
 public final class MailTemplateExtensions {
 
@@ -11,6 +15,13 @@ public final class MailTemplateExtensions {
             .add('"', "&quot;").add('\'', "&#39;").build();
 
     private MailTemplateExtensions() {
+    }
+
+    /**
+     * Formats the month as German month name and year, for example {@code November 2026}.
+     */
+    static String germanMonth(YearMonth month) {
+        return "%s %d".formatted(month.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN), month.getYear());
     }
 
     /**

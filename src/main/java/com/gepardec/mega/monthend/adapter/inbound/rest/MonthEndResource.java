@@ -143,7 +143,8 @@ public class MonthEndResource implements MonthEndApi {
                 ProjectId.of(createClarificationRequestDto.getProjectId()),
                 subjectEmployeeId,
                 actorId,
-                createClarificationRequestDto.getText()
+                createClarificationRequestDto.getText(),
+                monthEndRestMapper.toDomain(createClarificationRequestDto.getKind())
         );
 
         Map<UserId, UserRef> userRefs = resolveUserRefs(clarification.referencedUserIds(), clarification.month());

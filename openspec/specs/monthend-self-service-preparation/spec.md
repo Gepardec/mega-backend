@@ -42,12 +42,12 @@ The system SHALL skip preparation for any project context where employee-owned `
 - **THEN** the system creates tasks and clarifications only for the project contexts that have no existing tasks
 
 ### Requirement: Self-service preparation creates a mandatory clarification for each newly prepared project context
-The system SHALL require the subject employee to provide a non-blank clarification text when submitting a preparation request. For each project context in which new tasks are created, the system SHALL create one employee-created `MonthEndClarification` in that month, project, and subject employee context using the standard clarification rules, with the provided text applied to each clarification.
+The system SHALL require the subject employee to provide a non-blank clarification text when submitting a preparation request. For each project context in which new tasks are created, the system SHALL create one employee-created info note in that month, project, and subject employee context using the standard clarification rules, with the provided text applied to each note.
 
 #### Scenario: Employee prepares multiple project contexts with clarification text
 - **WHEN** the subject employee prepares a month in which they are assigned to multiple projects, all of which are unprepared
-- **THEN** the system creates one `MonthEndClarification` per project context, each containing the provided clarification text
-- **THEN** each clarification is routed to the eligible project leads of the respective project
+- **THEN** the system creates one info note per project context, each containing the provided clarification text
+- **THEN** each note is visible to the eligible project leads of the respective project
 
 #### Scenario: Clarification is not created for skipped project contexts
 - **WHEN** the subject employee prepares a month for which some projects are already prepared

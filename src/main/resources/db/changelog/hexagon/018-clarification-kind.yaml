@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: hexagon-clarification-kind-001
+      author: mega
+      comment: Distinguish info notes from clarifications; info notes have no status
+      changes:
+        - addColumn:
+            tableName: monthend_clarification
+            columns:
+              - column:
+                  name: kind
+                  type: varchar(32)
+                  defaultValue: CLARIFICATION
+                  constraints:
+                    nullable: false
+        - dropNotNullConstraint:
+            tableName: monthend_clarification
+            columnName: status
+            columnDataType: varchar(50)

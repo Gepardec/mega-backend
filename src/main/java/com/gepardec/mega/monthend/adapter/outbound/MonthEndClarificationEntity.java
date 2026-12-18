@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.adapter.outbound;
 
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationStatus;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import jakarta.persistence.CollectionTable;
@@ -43,6 +44,10 @@ public class MonthEndClarificationEntity {
     @Column(name = "source_system", nullable = false)
     private SourceSystem sourceSystem;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false)
+    private MonthEndClarificationKind kind;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
             name = "monthend_clarification_eligible_lead",
@@ -52,7 +57,7 @@ public class MonthEndClarificationEntity {
     private Set<UUID> eligibleProjectLeadIds = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
+    @Column(name = "status")
     private MonthEndClarificationStatus status;
 
     @Column(name = "text", nullable = false)
@@ -119,6 +124,14 @@ public class MonthEndClarificationEntity {
 
     public void setSourceSystem(SourceSystem sourceSystem) {
         this.sourceSystem = sourceSystem;
+    }
+
+    public MonthEndClarificationKind getKind() {
+        return kind;
+    }
+
+    public void setKind(MonthEndClarificationKind kind) {
+        this.kind = kind;
     }
 
     public Set<UUID> getEligibleProjectLeadIds() {

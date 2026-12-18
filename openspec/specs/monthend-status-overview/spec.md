@@ -92,14 +92,14 @@ The system SHALL include the month-end task identity, task type, task status, a 
 - **THEN** that overview entry includes no subject employee reference object
 
 ### Requirement: Status overview includes all clarifications related to the actor's scope for that month
-The system SHALL include all `MonthEndClarification` records related to the actor's visible scope in the `MonthEndStatusOverview`, regardless of clarification status (`OPEN` or `DONE`):
+The system SHALL include all clarifications and info notes related to the actor's visible scope in the month-end status overview, regardless of status:
 
-- **Employee capacity**: all clarifications where the actor is the `subjectEmployeeId` for that month.
+- **Employee capacity**: all clarifications where the actor is the subject employee for that month.
 - **Controlling capacity**: all clarifications for projects the actor leads for that month (same project scope as the task query of that capacity).
 
-Each clarification in the overview SHALL be represented as a `MonthEndOverviewClarificationItem` containing: clarification identity, project, a nested subject employee reference, a nested creator reference, creator side, status, text, `canResolve`, and, when `DONE`, resolution note, a nested resolver reference, and resolved timestamp.
+Each overview entry SHALL contain: clarification identity, project, kind, a nested subject employee reference, a nested creator reference, status (absent for info notes), text, the capability flags, and, when `DONE`, resolution note, a nested resolver reference, and resolved timestamp.
 
-`canResolve` SHALL be `true` if and only if the requesting actor can resolve that clarification according to the clarification's resolution rules: eligible project leads may resolve employee-created clarifications; the subject employee may resolve lead-created clarifications. `canResolve` SHALL be `false` for `DONE` clarifications. `canResolve` SHALL NOT depend on the requested capacity.
+`canResolve` SHALL be `true` if and only if the clarification is of kind `CLARIFICATION`, is open, and the requesting actor is an involved party. `canResolve` SHALL be `false` for `DONE` clarifications and for info notes. `canResolve` SHALL NOT depend on the requested capacity.
 
 #### Scenario: Employee overview includes their open clarifications
 - **WHEN** an actor requests their month-end status overview in the employee capacity for a month in which they have open clarifications as subject employee
@@ -112,19 +112,23 @@ Each clarification in the overview SHALL be represented as a `MonthEndOverviewCl
 #### Scenario: canResolve reflects whether the actor can resolve each clarification
 - **WHEN** the actor requests their overview in the employee capacity and has an open lead-created clarification scoped to them
 - **THEN** that clarification item has `canResolve` set to `true`
-- **WHEN** the actor requests their overview in the employee capacity and has an open employee-created clarification
-- **THEN** that clarification item has `canResolve` set to `false`
+- **WHEN** the actor requests their overview in the employee capacity and has an open clarification they created themselves
+- **THEN** that clarification item has `canResolve` set to `true`
 
 #### Scenario: canResolve is false for done clarifications
 - **WHEN** the overview contains a `DONE` clarification
 - **THEN** that clarification item has `canResolve` set to `false`
 
+#### Scenario: Info notes appear without status and cannot be resolved
+- **WHEN** the overview contains an info note
+- **THEN** its entry has kind `INFO`, no status and `canResolve` set to `false`
+
 #### Scenario: Lead overview includes all clarifications for their projects
 - **WHEN** a project lead requests their month-end status overview in the controlling capacity for a month
-- **THEN** the overview includes all clarifications (`OPEN` and `DONE`) for all projects the lead leads that month
+- **THEN** the overview includes all clarifications (`OPEN` and `DONE`) and info notes for all projects the lead leads that month
 
 #### Scenario: Lead can resolve employee-created clarifications they are eligible for
-- **WHEN** the overview in the controlling capacity contains an open employee-created clarification for a project the lead leads
+- **WHEN** the overview in the controlling capacity contains an open employee-created clarification of kind `CLARIFICATION` for a project the lead leads
 - **THEN** that clarification item has `canResolve` set to `true`
 
 #### Scenario: Clarification flags are the same in both capacities
@@ -138,7 +142,6 @@ Each clarification in the overview SHALL be represented as a `MonthEndOverviewCl
 #### Scenario: Overview clarification items expose nested user references
 - **WHEN** a clarification appears in the overview
 - **THEN** the clarification item includes nested user reference objects for the subject employee and creator
-- **THEN** a resolved clarification also includes a nested user reference object for the resolver
 
 ### Requirement: Completed overview entries retain completion details
 The system SHALL expose the completing actor for `DONE` month-end tasks in the status overview. Every overview entry SHALL carry the completing actor field regardless of task status; for an `OPEN` task the field SHALL be present with the value `null`.

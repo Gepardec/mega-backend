@@ -9,6 +9,7 @@ import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOver
 import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
 import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskGenerationResult;
@@ -568,7 +569,8 @@ class MonthEndTest {
                 project.id(),
                 employee.id(),
                 employee.id(),
-                "Please verify the remaining booking."
+                "Please verify the remaining booking.",
+                MonthEndClarificationKind.CLARIFICATION
         );
 
         MonthEndStatusOverview employeeOverview = getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE);
@@ -606,7 +608,8 @@ class MonthEndTest {
                 project.id(),
                 null,
                 employee.id(),
-                "Project-level attempt."
+                "Project-level attempt.",
+                null
         )).isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         assertThat(getMonthEndStatusOverviewUseCase.execute(employee.id(), MONTH, Capacity.EMPLOYEE).clarifications())
@@ -630,7 +633,8 @@ class MonthEndTest {
                 project.id(),
                 employee.id(),
                 leadA.id(),
-                "Please update the supporting note."
+                "Please update the supporting note.",
+                null
         );
 
         MonthEndClarification updatedClarification = updateMonthEndClarificationUseCase.execute(

@@ -7,7 +7,7 @@ import com.gepardec.mega.notification.domain.ReminderType;
 import com.gepardec.mega.notification.domain.mail.ClarificationCompletedMail;
 import com.gepardec.mega.notification.domain.mail.ClarificationCreatedMail;
 import com.gepardec.mega.notification.domain.mail.ClarificationDeletedMail;
-import com.gepardec.mega.notification.domain.mail.ClarificationUpdatedMail;
+import com.gepardec.mega.notification.domain.mail.ClarificationMailContext;
 import com.gepardec.mega.notification.domain.mail.MailRecipient;
 import com.gepardec.mega.notification.domain.mail.ReminderMail;
 import com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail;
@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,55 +74,78 @@ class QuarkusMailNotificationAdapterTest {
     }
 
     @Test
-    void send_shouldRenderClarificationCreated() {
-        port.send(new ClarificationCreatedMail(ELLI, "Tobias", "Bitte prüfen"));
+    void send_shouldRenderClarificationCreatedWithContextCoRecipientsAndCallToAction() {
+        port.send(new ClarificationCreatedMail(ELLI, context("Bitte prüfen"), List.of("Anna Lead", "Max Lead")));
 
         Mail mail = single();
-        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung von Tobias erhalten");
+        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung von Tobias Employee zu Alpha");
         assertThat(mail.getHtml())
                 .contains("<p>Hallo Elli,</p>")
-                .contains("du hast eine Anmerkung von <b>Tobias</b> erhalten:")
+                .contains("du hast eine Anmerkung erhalten:")
+                .contains("Projekt: <b>Alpha</b>")
+                .contains("Monat: <b>November 2026</b>")
+                .contains("Von: <b>Tobias Employee</b>")
+                .contains("Mitarbeiter:in: <b>Tobias Employee</b>")
                 .contains("Anmerkung: Bitte prüfen")
+                .contains("Diese Anmerkung ging auch an Anna Lead, Max Lead. Jede:r von euch kann sie erledigen.")
                 .contains("<a href=\"" + DASH_URL + "\">MEGA-Dash</a>");
         assertLogoAttached(mail);
     }
 
     @Test
-    void send_shouldRenderClarificationUpdated() {
-        port.send(new ClarificationUpdatedMail(ELLI, "Tobias", "Neu"));
+    void send_shouldOmitCoRecipientLineAndSubjectEmployee_whenSingleRecipientAndProjectLevel() {
+        ClarificationMailContext projectLevel = new ClarificationMailContext(
+                "Alpha", YearMonth.of(2026, 3), "Anna Lead", null, "Projektweit", false);
+
+        port.send(new ClarificationCreatedMail(ELLI, projectLevel, List.of()));
+
+        assertThat(single().getHtml())
+                .contains("Monat: <b>März 2026</b>")
+                .doesNotContain("Mitarbeiter:in")
+                .doesNotContain("Jede:r von euch");
+    }
+
+    @Test
+    void send_shouldRenderClarificationDeletedWithoutCallToAction() {
+        port.send(new ClarificationDeletedMail(ELLI, context("Weg"), List.of("Anna Lead")));
 
         Mail mail = single();
-        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung von Tobias aktualisiert");
+        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung von Tobias Employee zu Alpha gelöscht");
         assertThat(mail.getHtml()).contains("<p>Hallo Elli,</p>")
-                .contains("die Anmerkung von <b>Tobias</b> wurde angepasst.")
-                .contains("<p>Anmerkung: Neu</p>");
+                .contains("eine Anmerkung wurde gelöscht:")
+                .contains("Projekt: <b>Alpha</b>")
+                .contains("Monat: <b>November 2026</b>")
+                .contains("<p>Anmerkung: Weg</p>")
+                .contains("Diese Mitteilung ging auch an Anna Lead.")
+                .doesNotContain("als erledigt zu markieren")
+                .doesNotContain("MEGA-Dash</a>");
         assertLogoAttached(mail);
     }
 
     @Test
-    void send_shouldRenderClarificationDeleted() {
-        port.send(new ClarificationDeletedMail(ELLI, "Tobias", "Weg"));
-
-        Mail mail = single();
-        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung von Tobias gelöscht");
-        assertThat(mail.getHtml()).contains("<p>Hallo Elli,</p>")
-                .contains("die Anmerkung von <b>Tobias</b> wurde gelöscht.")
-                .contains("<p>Anmerkung: Weg</p>");
-        assertLogoAttached(mail);
-    }
-
-    @Test
-    void send_shouldRenderClarificationCompletedForCreator() {
+    void send_shouldRenderClarificationCompletedWithResolverAndNote() {
         MailRecipient clara = new MailRecipient(Email.of("clara@example.com"), "Clara");
 
-        port.send(new ClarificationCompletedMail(clara, "Elli", "Erledigt"));
+        port.send(new ClarificationCompletedMail(clara, context("Erledigt"), "Anna Lead", "gebucht auf Projekt Beta"));
 
         Mail mail = single();
-        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung von Clara erledigt");
+        assertThat(mail.getSubject()).isEqualTo(PREFIX + "MEGA: Anmerkung zu Alpha erledigt");
         assertThat(mail.getHtml()).contains("<p>Hallo Clara,</p>")
-                .contains("die Anmerkung von <b>Elli</b> wurde als erledigt markiert.")
-                .contains("<p>Anmerkung: Erledigt</p>");
+                .contains("deine Anmerkung wurde von <b>Anna Lead</b> als erledigt markiert:")
+                .contains("Projekt: <b>Alpha</b>")
+                .contains("<p>Anmerkung: Erledigt</p>")
+                .contains("Erledigt mit der Notiz: gebucht auf Projekt Beta")
+                .doesNotContain("als erledigt zu markieren");
         assertLogoAttached(mail);
+    }
+
+    @Test
+    void send_shouldOmitResolutionNote_whenClarificationResolvedWithoutNote() {
+        MailRecipient clara = new MailRecipient(Email.of("clara@example.com"), "Clara");
+
+        port.send(new ClarificationCompletedMail(clara, context("Erledigt"), "Anna Lead", null));
+
+        assertThat(single().getHtml()).doesNotContain("Erledigt mit der Notiz");
     }
 
     @Test
@@ -141,7 +165,7 @@ class QuarkusMailNotificationAdapterTest {
 
     @Test
     void send_shouldKeepLineBreaksAndEscapeMarkupInClarificationText() {
-        port.send(new ClarificationCreatedMail(ELLI, "Tobias", "Zeile 1\nZeile 2 <a href=\"x\">&</a>"));
+        port.send(new ClarificationCreatedMail(ELLI, context("Zeile 1\nZeile 2 <a href=\"x\">&</a>"), List.of()));
 
         assertThat(single().getHtml())
                 .contains("Zeile 1<br>Zeile 2 &lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;")
@@ -149,7 +173,7 @@ class QuarkusMailNotificationAdapterTest {
     }
 
     @Test
-    void send_shouldRenderClarificationTextFromZepMailWithoutEscapedMarkup() {
+    void send_shouldRenderPersistedZepMarkupAsIs_whenTextIsHtml() {
         String html = "<table><tbody>"
                 + "<tr><td>Ersteller-ID</td><td><div>001-mmustermann</div></td></tr>"
                 + "<tr><td>Mitarbeiter</td><td><div>Mustermann, Max</div></td></tr>"
@@ -160,11 +184,21 @@ class QuarkusMailNotificationAdapterTest {
                 + "</tbody></table>";
         String text = new ZepMailMessageParser()
                 .parse(new ZepRawMail("Projektzeit Fr, 03.11.2023 von 11:15 bis 12:00 (0,75 Stunden)", html))
-                .entry().orElseThrow().clarification();
+                .entry().orElseThrow().message();
 
-        port.send(new ClarificationCreatedMail(ELLI, "Tobias", text));
+        port.send(new ClarificationDeletedMail(ELLI, zepContext(text), List.of()));
 
-        assertThat(single().getHtml()).contains("Anmerkung: Projekt passt nicht, bitte anpassen!").doesNotContain("&lt;");
+        assertThat(single().getHtml())
+                .contains("<tr><td><b>Anmerkung</b></td><td><b>Projekt passt nicht, bitte anpassen!</b></td></tr>")
+                .doesNotContain("&lt;");
+    }
+
+    private ClarificationMailContext context(String text) {
+        return new ClarificationMailContext("Alpha", YearMonth.of(2026, 11), "Tobias Employee", "Tobias Employee", text, false);
+    }
+
+    private ClarificationMailContext zepContext(String html) {
+        return new ClarificationMailContext("Alpha", YearMonth.of(2026, 11), "Tobias Employee", "Tobias Employee", html, true);
     }
 
     private Mail single() {

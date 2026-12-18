@@ -3,6 +3,8 @@ package com.gepardec.mega.monthend.application;
 import com.gepardec.mega.monthend.domain.event.ClarificationDeletedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
@@ -56,11 +58,27 @@ class DeleteMonthEndClarificationServiceTest {
 
         verify(clarificationRepository).delete(clarification.id());
         verify(clarificationDeletedEvent).fire(argThat(event ->
-                event.clarificationId().equals(clarification.id())
-                        && event.creator().equals(creatorId)
-                        && event.subjectEmployeeId().equals(creatorId)
-                        && event.eligibleProjectLeadIds().equals(Set.of(leadId))
+                event.clarification().id().equals(clarification.id())
+                        && event.clarification().kind() == MonthEndClarificationKind.CLARIFICATION
+                        && event.clarification().sourceSystem() == SourceSystem.MEGA
+                        && event.clarification().createdBy().equals(creatorId)
+                        && event.clarification().subjectEmployeeId().equals(creatorId)
+                        && event.clarification().month().equals(month)
+                        && event.clarification().projectId().equals(projectId)
+                        && event.clarification().text().equals(clarification.text())
+                        && event.clarification().eligibleProjectLeadIds().equals(Set.of(leadId))
         ));
+    }
+
+    @Test
+    void delete_shouldDeleteInfoNote_whenActorIsCreator() {
+        MonthEndClarification note = infoNote();
+        when(clarificationRepository.findById(note.id())).thenReturn(Optional.of(note));
+
+        service.execute(note.id(), creatorId);
+
+        verify(clarificationRepository).delete(note.id());
+        verify(clarificationDeletedEvent).fire(argThat(event -> event.clarification().kind() == MonthEndClarificationKind.INFO));
     }
 
     @Test
@@ -109,8 +127,23 @@ class DeleteMonthEndClarificationServiceTest {
                 projectId,
                 creatorId,
                 creatorId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadId),
                 "Please verify this.",
+                createdAt
+        );
+    }
+
+    private MonthEndClarification infoNote() {
+        return MonthEndClarification.create(
+                MonthEndClarificationId.generate(),
+                month,
+                projectId,
+                creatorId,
+                creatorId, SourceSystem.MEGA, null,
+                Set.of(leadId),
+                "Waiting for feedback.",
                 createdAt
         );
     }

@@ -3,7 +3,9 @@ package com.gepardec.mega.monthend.application;
 import com.gepardec.mega.monthend.domain.event.ClarificationCompletedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationStatus;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
@@ -64,8 +66,15 @@ class CompleteMonthEndClarificationServiceTest {
         assertThat(result.resolutionNote()).isEqualTo("Handled");
         verify(clarificationRepository).save(result);
         verify(clarificationCompletedEvent).fire(argThat(event ->
-                event.clarificationId().equals(clarification.id())
-                        && event.resolver().equals(leadA)
+                event.clarification().id().equals(clarification.id())
+                        && event.clarification().kind() == MonthEndClarificationKind.CLARIFICATION
+                        && event.clarification().month().equals(month)
+                        && event.clarification().projectId().equals(projectId)
+                        && event.clarification().createdBy().equals(employeeId)
+                        && event.clarification().eligibleProjectLeadIds().equals(Set.of(leadA, leadB))
+                        && event.clarification().text().equals(clarification.text())
+                        && event.clarification().resolvedBy().equals(leadA)
+                        && "Handled".equals(event.clarification().resolutionNote())
         ));
     }
 
@@ -76,7 +85,7 @@ class CompleteMonthEndClarificationServiceTest {
                 month,
                 projectId,
                 employeeId,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Please provide evidence.",
                 Instant.parse("2026-03-31T08:00:00Z")
@@ -97,7 +106,7 @@ class CompleteMonthEndClarificationServiceTest {
                 month,
                 projectId,
                 null,
-                leadA,
+                leadA, SourceSystem.MEGA, null,
                 Set.of(leadA, leadB),
                 "Cross-lead issue.",
                 Instant.parse("2026-03-31T08:00:00Z")
@@ -141,6 +150,8 @@ class CompleteMonthEndClarificationServiceTest {
                 projectId,
                 employeeId,
                 employeeId,
+                SourceSystem.MEGA,
+                MonthEndClarificationKind.CLARIFICATION,
                 Set.of(leadA, leadB),
                 "Please verify this.",
                 Instant.parse("2026-03-31T08:00:00Z")

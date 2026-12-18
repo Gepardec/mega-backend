@@ -7,6 +7,7 @@ import com.gepardec.mega.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskType;
+import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.shared.domain.model.Capacity;
@@ -113,7 +114,7 @@ class GetMonthEndStatusOverviewServiceTest {
                 month,
                 projectId,
                 actorId,
-                otherId,
+                otherId, SourceSystem.MEGA, null,
                 Set.of(otherId),
                 "Please add the remaining note.",
                 Instant.parse("2026-03-31T08:00:00Z")

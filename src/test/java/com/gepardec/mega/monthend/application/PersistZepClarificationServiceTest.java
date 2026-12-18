@@ -1,6 +1,7 @@
 package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.domain.event.ClarificationCreatedEvent;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndEmployeeProjectContext;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
@@ -61,6 +62,7 @@ class PersistZepClarificationServiceTest {
 
         verify(monthEndClarificationRepository).save(argThat(clarification ->
                 clarification.sourceSystem() == SourceSystem.ZEP
+                        && clarification.kind() == MonthEndClarificationKind.CLARIFICATION
                         && clarification.projectId().equals(projectId)
                         && clarification.subjectEmployeeId().equals(subjectEmployeeId)
                         && clarification.createdBy().equals(creatorId)
@@ -68,10 +70,14 @@ class PersistZepClarificationServiceTest {
                         && clarification.createdAt().equals(clock.instant())
         ));
         verify(clarificationCreatedEvent).fire(argThat(event ->
-                event.sourceSystem() == SourceSystem.ZEP
-                        && event.creator().equals(creatorId)
-                        && event.subjectEmployeeId().equals(subjectEmployeeId)
-                        && "<table>...</table>".equals(event.text())
+                event.clarification().sourceSystem() == SourceSystem.ZEP
+                        && event.clarification().kind() == MonthEndClarificationKind.CLARIFICATION
+                        && event.clarification().month().equals(month)
+                        && event.clarification().projectId().equals(projectId)
+                        && event.clarification().eligibleProjectLeadIds().equals(Set.of(creatorId))
+                        && event.clarification().createdBy().equals(creatorId)
+                        && event.clarification().subjectEmployeeId().equals(subjectEmployeeId)
+                        && "<table>...</table>".equals(event.clarification().text())
         ));
     }
 

@@ -1,5 +1,8 @@
 {@com.gepardec.mega.notification.domain.mail.ClarificationDeletedMail mail}
 {#include mail/layout recipient=mail.recipient}
-<p>die Anmerkung von <b>{mail.creatorFirstName}</b> wurde gelöscht.</p>
-<p>Anmerkung: {mail.text.lineBreaks}</p>
+<p>eine Anmerkung wurde gelöscht:</p>
+{#include mail/_clarification-context context=mail.context /}
+{#if mail.coRecipientNames}
+<p>Diese Mitteilung ging auch an {#for name in mail.coRecipientNames}{name}{#if name_hasNext}, {/if}{/for}.</p>
+{/if}
 {/include}

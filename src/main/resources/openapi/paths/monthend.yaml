@@ -212,6 +212,9 @@
       - MonthEnd
     operationId: resolveMonthEndClarification
     summary: Resolve a month-end clarification for the authenticated actor
+    description: >-
+      Any involved party, including the creator, may resolve an open clarification. An info note
+      cannot be resolved and is rejected with 409.
     security:
       - bearerAuth: [ ]
     parameters:

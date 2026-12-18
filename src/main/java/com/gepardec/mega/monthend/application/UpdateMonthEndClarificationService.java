@@ -1,7 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
-import com.gepardec.mega.monthend.domain.event.ClarificationUpdatedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
@@ -10,7 +9,6 @@ import com.gepardec.mega.shared.domain.error.ErrorCode;
 import com.gepardec.mega.shared.domain.model.UserId;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
@@ -22,17 +20,14 @@ public class UpdateMonthEndClarificationService implements UpdateMonthEndClarifi
 
     private final MonthEndClarificationRepository monthEndClarificationRepository;
     private final Clock clock;
-    private final Event<ClarificationUpdatedEvent> clarificationUpdatedEvent;
 
     @Inject
     public UpdateMonthEndClarificationService(
             MonthEndClarificationRepository monthEndClarificationRepository,
-            Clock clock,
-            Event<ClarificationUpdatedEvent> clarificationUpdatedEvent
+            Clock clock
     ) {
         this.monthEndClarificationRepository = monthEndClarificationRepository;
         this.clock = clock;
-        this.clarificationUpdatedEvent = clarificationUpdatedEvent;
     }
 
     @Override
@@ -45,13 +40,6 @@ public class UpdateMonthEndClarificationService implements UpdateMonthEndClarifi
 
         MonthEndClarification updatedClarification = clarification.editText(actorId, text, clock.instant());
         monthEndClarificationRepository.save(updatedClarification);
-        clarificationUpdatedEvent.fire(new ClarificationUpdatedEvent(
-                updatedClarification.id(),
-                actorId,
-                updatedClarification.subjectEmployeeId(),
-                updatedClarification.text(),
-                updatedClarification.eligibleProjectLeadIds()
-        ));
         Log.infof("Updated month-end clarification %s", clarificationId.value());
         return updatedClarification;
     }

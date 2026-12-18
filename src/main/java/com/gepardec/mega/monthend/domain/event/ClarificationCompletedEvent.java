@@ -1,13 +1,6 @@
 package com.gepardec.mega.monthend.domain.event;
 
-import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
-import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 
-public record ClarificationCompletedEvent(
-        MonthEndClarificationId clarificationId,
-        UserId creator,
-        UserId subjectEmployeeId,
-        String text,
-        UserId resolver
-) {
+public record ClarificationCompletedEvent(MonthEndClarification clarification) {
 }

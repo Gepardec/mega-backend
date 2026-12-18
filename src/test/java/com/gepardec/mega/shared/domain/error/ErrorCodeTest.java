@@ -32,6 +32,7 @@ class ErrorCodeTest {
                 entry("TASK_NOT_FOUND", ErrorCategory.NOT_FOUND),
                 entry("CLARIFICATION_NOT_FOUND", ErrorCategory.NOT_FOUND),
                 entry("CLARIFICATION_CLOSED", ErrorCategory.CONFLICT),
+                entry("CLARIFICATION_NOT_RESOLVABLE", ErrorCategory.CONFLICT),
                 entry("PROJECT_NOT_ACTIVE", ErrorCategory.UNPROCESSABLE),
                 entry("EMPLOYEE_NOT_ASSIGNED_TO_PROJECT", ErrorCategory.UNPROCESSABLE),
                 entry("NO_ELIGIBLE_PROJECT_LEAD", ErrorCategory.UNPROCESSABLE),

@@ -1,10 +1,10 @@
 package com.gepardec.mega.shared.adapter.outbound.mail;
 
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
+import com.gepardec.mega.notification.domain.ReminderType;
 import com.gepardec.mega.notification.domain.mail.ClarificationCompletedMail;
 import com.gepardec.mega.notification.domain.mail.ClarificationCreatedMail;
 import com.gepardec.mega.notification.domain.mail.ClarificationDeletedMail;
-import com.gepardec.mega.notification.domain.mail.ClarificationUpdatedMail;
 import com.gepardec.mega.notification.domain.mail.NotificationMail;
 import com.gepardec.mega.notification.domain.mail.ReminderMail;
 import com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail;
@@ -20,24 +20,18 @@ import org.apache.commons.io.IOUtils;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.io.InputStream;
-import java.text.MessageFormat;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.ResourceBundle;
 
 @ApplicationScoped
 public class QuarkusMailNotificationAdapter implements NotificationMailPort {
 
     private static final String LOGO_RESOURCE_PATH = "img/logo.png";
-    private static final String MESSAGE_KEY_TEMPLATE = "mail.%s.subject";
 
     @CheckedTemplate(basePath = "mail", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     static class Templates {
         static native TemplateInstance reminder(ReminderMail mail, String megaDashUrl, String wikiEomUrl);
 
         static native TemplateInstance clarificationCreated(ClarificationCreatedMail mail, String megaDashUrl);
-
-        static native TemplateInstance clarificationUpdated(ClarificationUpdatedMail mail);
 
         static native TemplateInstance clarificationDeleted(ClarificationDeletedMail mail);
 
@@ -78,32 +72,31 @@ public class QuarkusMailNotificationAdapter implements NotificationMailPort {
         return switch (mail) {
             case ReminderMail m -> Templates.reminder(m, megaDashUrl, megaWikiEomUrl);
             case ClarificationCreatedMail m -> Templates.clarificationCreated(m, megaDashUrl);
-            case ClarificationUpdatedMail m -> Templates.clarificationUpdated(m);
             case ClarificationDeletedMail m -> Templates.clarificationDeleted(m);
             case ClarificationCompletedMail m -> Templates.clarificationCompleted(m);
             case ZepClarificationProcessingErrorMail m -> Templates.zepClarificationProcessingError(m);
         };
     }
 
-    private String subjectOf(NotificationMail mail) {
+    private static String subjectOf(NotificationMail mail) {
         return switch (mail) {
-            case ReminderMail m -> subject(m.type().name());
-            case ClarificationCreatedMail m -> subject("CLARIFICATION_CREATED", m.creatorFirstName());
-            case ClarificationUpdatedMail m -> subject("CLARIFICATION_UPDATED", m.creatorFirstName());
-            case ClarificationDeletedMail m -> subject("CLARIFICATION_DELETED", m.creatorFirstName());
-            case ClarificationCompletedMail m -> subject("CLARIFICATION_COMPLETED", m.recipient().firstName());
-            case ZepClarificationProcessingErrorMail m -> subject("ZEP_CLARIFICATION_PROCESSING_ERROR", m.originalRecipient());
+            case ReminderMail m -> reminderSubject(m.type());
+            case ClarificationCreatedMail m -> "MEGA: Anmerkung von %s zu %s".formatted(m.context().creatorName(), m.context().projectName());
+            case ClarificationDeletedMail m -> "MEGA: Anmerkung von %s zu %s gelöscht".formatted(m.context().creatorName(), m.context().projectName());
+            case ClarificationCompletedMail m -> "MEGA: Anmerkung zu %s erledigt".formatted(m.context().projectName());
+            case ZepClarificationProcessingErrorMail m -> "MEGA: Kommentar an %s konnte nicht verarbeitet werden".formatted(m.originalRecipient());
         };
     }
 
-    private String subject(String kind, Object... arguments) {
-        ResourceBundle bundle = ResourceBundle.getBundle(
-                "messages",
-                Locale.GERMAN,
-                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)
-        );
-        String pattern = bundle.getString(MESSAGE_KEY_TEMPLATE.formatted(kind));
-        return arguments.length == 0 ? pattern : MessageFormat.format(pattern, arguments);
+    private static String reminderSubject(ReminderType type) {
+        return switch (type) {
+            case EMPLOYEE_CHECK_PROJECTTIME -> "Reminder: Buchungen bis heute Abend in MEGA bestätigen";
+            case OM_CONTROL_EMPLOYEES_CONTENT -> "Reminder: Kontrolle Mitarbeiter";
+            case PL_PROJECT_CONTROLLING -> "Reminder: Projekte kontrollieren und abrechnen";
+            case OM_RELEASE -> "Reminder: Freigaben durchführen";
+            case OM_ADMINISTRATIVE -> "Reminder: Administratives";
+            case OM_SALARY -> "Reminder: Gehälter";
+        };
     }
 
     private byte[] readLogo() {

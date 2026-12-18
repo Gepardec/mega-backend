@@ -15,6 +15,14 @@ MonthEndClarificationStatus:
   enum:
     - OPEN
     - DONE
+MonthEndClarificationKind:
+  type: string
+  description: >-
+    INFO is a note for the record that nobody has to act on; it has no status and cannot be
+    resolved. CLARIFICATION is a matter the other involved parties are expected to act on.
+  enum:
+    - INFO
+    - CLARIFICATION
 MonthEndStatusOverviewEntry:
   type: object
   additionalProperties: false
@@ -57,6 +65,7 @@ MonthEndOverviewClarificationEntry:
     - clarificationId
     - projectId
     - createdBy
+    - kind
     - status
     - text
     - canResolve
@@ -82,21 +91,30 @@ MonthEndOverviewClarificationEntry:
       description: The employee the clarification is about; null for a project-level clarification.
     createdBy:
       $ref: './shared.yaml#/UserRef'
+    kind:
+      $ref: '#/MonthEndClarificationKind'
     status:
-      $ref: '#/MonthEndClarificationStatus'
+      allOf:
+        - $ref: '#/MonthEndClarificationStatus'
+      nullable: true
+      description: Open or done; null for an info note.
     text:
       type: string
     canResolve:
       type: boolean
       description: >-
-        True only when the authenticated actor is an involved party other than the creator and
-        the clarification is open.
+        True only when the authenticated actor is an involved party (the creator included), the
+        clarification is of kind CLARIFICATION and it is open. Always false for an info note.
     canEditText:
       type: boolean
-      description: True only when the authenticated actor is the creator and the clarification is open.
+      description: >-
+        True only when the authenticated actor is the creator, the clarification does not come
+        from ZEP, and it is open or an info note.
     canDelete:
       type: boolean
-      description: True only when the authenticated actor is the creator and the clarification is open.
+      description: >-
+        True only when the authenticated actor is the creator, the clarification was not created
+        by the system, and it is open or an info note.
     resolutionNote:
       type: string
       nullable: true
@@ -175,6 +193,11 @@ CreateClarificationRequest:
         project-level clarification, which only an eligible project lead of the project may
         create; any other caller is rejected with 403. To create a clarification about
         oneself, send your own id. A non-lead may name only themselves.
+    kind:
+      $ref: '#/MonthEndClarificationKind'
+      description: >-
+        Optional. When omitted, a note the subject employee writes about themselves becomes an
+        INFO note and a note a project lead writes becomes a CLARIFICATION.
     text:
       type: string
       x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'

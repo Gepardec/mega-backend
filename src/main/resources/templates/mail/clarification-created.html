@@ -1,7 +1,10 @@
 {@com.gepardec.mega.notification.domain.mail.ClarificationCreatedMail mail}
 {@java.lang.String megaDashUrl}
 {#include mail/layout recipient=mail.recipient}
-<p>du hast eine Anmerkung von <b>{mail.creatorFirstName}</b> erhalten:</p>
-Anmerkung: {mail.text.lineBreaks}
+<p>du hast eine Anmerkung erhalten:</p>
+{#include mail/_clarification-context context=mail.context /}
+{#if mail.coRecipientNames}
+<p>Diese Anmerkung ging auch an {#for name in mail.coRecipientNames}{name}{#if name_hasNext}, {/if}{/for}. Jede:r von euch kann sie erledigen.</p>
+{/if}
 <p>Die Anmerkung ist nach Erledigung im <a href="{megaDashUrl}">MEGA-Dash</a> als erledigt zu markieren.</p>
 {/include}
