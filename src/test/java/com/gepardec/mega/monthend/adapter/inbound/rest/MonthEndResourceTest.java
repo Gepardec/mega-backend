@@ -12,15 +12,25 @@ import com.gepardec.mega.generated.model.MonthEndTaskStatusDto;
 import com.gepardec.mega.generated.model.MonthEndTaskTypeDto;
 import com.gepardec.mega.generated.model.ResolveClarificationRequestDto;
 import com.gepardec.mega.generated.model.UpdateClarificationTextRequestDto;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteEmployeeMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteEmployeeMonthEndTasksUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteProjectLeadMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteProjectLeadMonthEndTasksUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.DeleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.DeleteMonthEndClarificationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetPayrollMonthUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.UpdateMonthEndClarificationUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
@@ -31,6 +41,7 @@ import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskStatus;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskType;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
+import com.gepardec.mega.project.application.port.inbound.GetProjectReferencesQuery;
 import com.gepardec.mega.project.application.port.inbound.GetProjectReferencesUseCase;
 import com.gepardec.mega.shared.application.security.AuthenticatedActorContext;
 import com.gepardec.mega.shared.domain.SystemActor;
@@ -44,6 +55,7 @@ import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.UserRef;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
+import com.gepardec.mega.user.application.port.inbound.GetUserReferencesQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUserReferencesUseCase;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -133,14 +145,14 @@ class MonthEndResourceTest {
     void setUp() {
         when(authenticatedActorContext.userId()).thenReturn(EMPLOYEE_ID);
         when(authenticatedActorContext.hasRole(Role.PROJECT_LEAD)).thenReturn(false);
-        when(getUserReferencesUseCase.execute(any(), any())).thenReturn(List.of(employeeRef(), projectLeadRef()));
-        when(getProjectReferencesUseCase.execute(any(), any())).thenReturn(List.of(projectRef()));
+        when(getUserReferencesUseCase.execute(any(GetUserReferencesQuery.class))).thenReturn(List.of(employeeRef(), projectLeadRef()));
+        when(getProjectReferencesUseCase.execute(any(GetProjectReferencesQuery.class))).thenReturn(List.of(projectRef()));
     }
 
     @Test
     void getPayrollMonth_shouldReturnPreviousMonthInEmployeeCapacity() {
         allowRoles(Role.EMPLOYEE);
-        when(getPayrollMonthUseCase.execute(EMPLOYEE_ID, Capacity.EMPLOYEE)).thenReturn(PREVIOUS_PAYROLL_MONTH);
+        when(getPayrollMonthUseCase.execute(new GetPayrollMonthQuery(EMPLOYEE_ID, Capacity.EMPLOYEE))).thenReturn(PREVIOUS_PAYROLL_MONTH);
 
         YearMonth response = given()
                 .queryParam("capacity", "EMPLOYEE")
@@ -151,13 +163,13 @@ class MonthEndResourceTest {
                 .as(YearMonth.class);
 
         assertThat(response).isEqualTo(PREVIOUS_PAYROLL_MONTH);
-        verify(getPayrollMonthUseCase).execute(EMPLOYEE_ID, Capacity.EMPLOYEE);
+        verify(getPayrollMonthUseCase).execute(new GetPayrollMonthQuery(EMPLOYEE_ID, Capacity.EMPLOYEE));
     }
 
     @Test
     void getPayrollMonth_shouldReturnCurrentMonthInEmployeeCapacity() {
         allowRoles(Role.EMPLOYEE);
-        when(getPayrollMonthUseCase.execute(EMPLOYEE_ID, Capacity.EMPLOYEE)).thenReturn(CURRENT_PAYROLL_MONTH);
+        when(getPayrollMonthUseCase.execute(new GetPayrollMonthQuery(EMPLOYEE_ID, Capacity.EMPLOYEE))).thenReturn(CURRENT_PAYROLL_MONTH);
 
         YearMonth response = given()
                 .queryParam("capacity", "EMPLOYEE")
@@ -174,8 +186,8 @@ class MonthEndResourceTest {
     void getPayrollMonth_shouldServeProjectLeadInBothCapacities() {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        when(getPayrollMonthUseCase.execute(PROJECT_LEAD_ID, Capacity.CONTROLLING)).thenReturn(PREVIOUS_PAYROLL_MONTH);
-        when(getPayrollMonthUseCase.execute(PROJECT_LEAD_ID, Capacity.EMPLOYEE)).thenReturn(CURRENT_PAYROLL_MONTH);
+        when(getPayrollMonthUseCase.execute(new GetPayrollMonthQuery(PROJECT_LEAD_ID, Capacity.CONTROLLING))).thenReturn(PREVIOUS_PAYROLL_MONTH);
+        when(getPayrollMonthUseCase.execute(new GetPayrollMonthQuery(PROJECT_LEAD_ID, Capacity.EMPLOYEE))).thenReturn(CURRENT_PAYROLL_MONTH);
 
         YearMonth leadResponse = given()
                 .queryParam("capacity", "CONTROLLING")
@@ -272,7 +284,7 @@ class MonthEndResourceTest {
                 )),
                 List.of(clarification)
         );
-        when(getMonthEndStatusOverviewUseCase.execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE)).thenReturn(overview);
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))).thenReturn(overview);
 
         MonthEndStatusOverviewDto response = given()
                 .accept(ContentType.JSON)
@@ -297,7 +309,7 @@ class MonthEndResourceTest {
             assertThat(clarificationEntry.getCanEditText()).isFalse();
             assertThat(clarificationEntry.getCanDelete()).isFalse();
         });
-        verify(getMonthEndStatusOverviewUseCase).execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE);
+        verify(getMonthEndStatusOverviewUseCase).execute(new GetMonthEndStatusOverviewQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE));
     }
 
     @Test
@@ -316,7 +328,7 @@ class MonthEndResourceTest {
                 )),
                 List.of()
         );
-        when(getMonthEndStatusOverviewUseCase.execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE)).thenReturn(overview);
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))).thenReturn(overview);
 
         Map<String, Object> entry = given()
                 .accept(ContentType.JSON)
@@ -351,7 +363,7 @@ class MonthEndResourceTest {
                 )),
                 List.of(clarification)
         );
-        when(getMonthEndStatusOverviewUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE)).thenReturn(overview);
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE))).thenReturn(overview);
 
         MonthEndStatusOverviewDto response = given()
                 .accept(ContentType.JSON)
@@ -372,7 +384,7 @@ class MonthEndResourceTest {
             assertThat(clarificationEntry.getSubjectEmployee()).isNull();
             assertThat(clarificationEntry.getCreatedBy().getId()).isEqualTo(PROJECT_LEAD_ID.value());
         });
-        verify(getMonthEndStatusOverviewUseCase).execute(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE);
+        verify(getMonthEndStatusOverviewUseCase).execute(new GetMonthEndStatusOverviewQuery(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE));
     }
 
     @Test
@@ -394,7 +406,7 @@ class MonthEndResourceTest {
                 )),
                 List.of(resolvedClarification)
         );
-        when(getMonthEndStatusOverviewUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING)).thenReturn(overview);
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING))).thenReturn(overview);
 
         MonthEndStatusOverviewDto response = given()
                 .accept(ContentType.JSON)
@@ -419,7 +431,7 @@ class MonthEndResourceTest {
             assertThat(clarificationEntry.getCanEditText()).isFalse();
             assertThat(clarificationEntry.getCanDelete()).isFalse();
         });
-        verify(getMonthEndStatusOverviewUseCase).execute(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING);
+        verify(getMonthEndStatusOverviewUseCase).execute(new GetMonthEndStatusOverviewQuery(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING));
     }
 
     @Test
@@ -435,8 +447,8 @@ class MonthEndResourceTest {
                 Set.of(PROJECT_LEAD_ID)
         );
         MonthEndStatusOverview overview = new MonthEndStatusOverview(PROJECT_LEAD_ID, MONTH, List.of(ownReview), List.of());
-        when(getMonthEndStatusOverviewUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE)).thenReturn(overview);
-        when(getMonthEndStatusOverviewUseCase.execute(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING)).thenReturn(overview);
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(PROJECT_LEAD_ID, MONTH, Capacity.EMPLOYEE))).thenReturn(overview);
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(PROJECT_LEAD_ID, MONTH, Capacity.CONTROLLING))).thenReturn(overview);
 
         MonthEndStatusOverviewDto employeeView = given()
                 .accept(ContentType.JSON)
@@ -462,7 +474,7 @@ class MonthEndResourceTest {
     @Test
     void getMonthEndStatusOverview_shouldWriteMonthAsYearMonthString() {
         allowRoles(Role.EMPLOYEE);
-        when(getMonthEndStatusOverviewUseCase.execute(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE))
+        when(getMonthEndStatusOverviewUseCase.execute(new GetMonthEndStatusOverviewQuery(EMPLOYEE_ID, MONTH, Capacity.EMPLOYEE)))
                 .thenReturn(new MonthEndStatusOverview(EMPLOYEE_ID, MONTH, List.of(), List.of()));
 
         given()
@@ -579,7 +591,7 @@ class MonthEndResourceTest {
                 .then()
                 .statusCode(204);
 
-        verify(prematureMonthEndPreparationUseCase).execute(MONTH, EMPLOYEE_ID, "Leaving early.");
+        verify(prematureMonthEndPreparationUseCase).execute(new PrematureMonthEndPreparationCommand(MONTH, EMPLOYEE_ID, "Leaving early."));
     }
 
     @Test
@@ -623,12 +635,14 @@ class MonthEndResourceTest {
                 .text("Need support.");
         MonthEndClarification clarification = employeeClarification("Need support.");
         when(createMonthEndClarificationUseCase.execute(
-                MONTH,
-                PROJECT_ID,
-                EMPLOYEE_ID,
-                EMPLOYEE_ID,
-                "Need support.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        EMPLOYEE_ID,
+                        EMPLOYEE_ID,
+                        "Need support.",
+                        null
+                )
         )).thenReturn(clarification);
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -649,12 +663,14 @@ class MonthEndResourceTest {
         assertThat(response.getCanDelete()).isTrue();
         assertThat(response.getCanResolve()).isTrue();
         verify(createMonthEndClarificationUseCase).execute(
-                MONTH,
-                PROJECT_ID,
-                EMPLOYEE_ID,
-                EMPLOYEE_ID,
-                "Need support.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        EMPLOYEE_ID,
+                        EMPLOYEE_ID,
+                        "Need support.",
+                        null
+                )
         );
     }
 
@@ -666,12 +682,14 @@ class MonthEndResourceTest {
                 .projectId(PROJECT_ID.value())
                 .text("Project-level attempt.");
         when(createMonthEndClarificationUseCase.execute(
-                MONTH,
-                PROJECT_ID,
-                null,
-                EMPLOYEE_ID,
-                "Project-level attempt.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        null,
+                        EMPLOYEE_ID,
+                        "Project-level attempt.",
+                        null
+                )
         )).thenThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized"));
 
         given()
@@ -694,12 +712,14 @@ class MonthEndResourceTest {
                 .text("Please fix the evidence.");
         MonthEndClarification clarification = projectLeadClarification("Please fix the evidence.");
         when(createMonthEndClarificationUseCase.execute(
-                MONTH,
-                PROJECT_ID,
-                EMPLOYEE_ID,
-                PROJECT_LEAD_ID,
-                "Please fix the evidence.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        EMPLOYEE_ID,
+                        PROJECT_LEAD_ID,
+                        "Please fix the evidence.",
+                        null
+                )
         )).thenReturn(clarification);
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -717,12 +737,14 @@ class MonthEndResourceTest {
         assertThat(response.getSubjectEmployee().getId()).isEqualTo(EMPLOYEE_ID.value());
         assertThat(response.getText()).isEqualTo("Please fix the evidence.");
         verify(createMonthEndClarificationUseCase).execute(
-                MONTH,
-                PROJECT_ID,
-                EMPLOYEE_ID,
-                PROJECT_LEAD_ID,
-                "Please fix the evidence.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        EMPLOYEE_ID,
+                        PROJECT_LEAD_ID,
+                        "Please fix the evidence.",
+                        null
+                )
         );
     }
 
@@ -736,12 +758,14 @@ class MonthEndResourceTest {
                 .text("Project-level follow-up.");
         MonthEndClarification clarification = leadProjectLevelClarification("Project-level follow-up.");
         when(createMonthEndClarificationUseCase.execute(
-                MONTH,
-                PROJECT_ID,
-                null,
-                PROJECT_LEAD_ID,
-                "Project-level follow-up.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        null,
+                        PROJECT_LEAD_ID,
+                        "Project-level follow-up.",
+                        null
+                )
         )).thenReturn(clarification);
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -758,12 +782,14 @@ class MonthEndResourceTest {
         assertThat(response.getSubjectEmployee()).isNull();
         assertThat(response.getText()).isEqualTo("Project-level follow-up.");
         verify(createMonthEndClarificationUseCase).execute(
-                MONTH,
-                PROJECT_ID,
-                null,
-                PROJECT_LEAD_ID,
-                "Project-level follow-up.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        null,
+                        PROJECT_LEAD_ID,
+                        "Project-level follow-up.",
+                        null
+                )
         );
     }
 
@@ -776,12 +802,14 @@ class MonthEndResourceTest {
                 .subjectEmployeeId(PROJECT_LEAD_ID.value())
                 .text("Foreign subject.");
         when(createMonthEndClarificationUseCase.execute(
-                MONTH,
-                PROJECT_ID,
-                PROJECT_LEAD_ID,
-                EMPLOYEE_ID,
-                "Foreign subject.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        PROJECT_LEAD_ID,
+                        EMPLOYEE_ID,
+                        "Foreign subject.",
+                        null
+                )
         )).thenReturn(employeeClarification("Foreign subject."));
 
         given()
@@ -793,12 +821,14 @@ class MonthEndResourceTest {
                 .statusCode(201);
 
         verify(createMonthEndClarificationUseCase).execute(
-                MONTH,
-                PROJECT_ID,
-                PROJECT_LEAD_ID,
-                EMPLOYEE_ID,
-                "Foreign subject.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        PROJECT_LEAD_ID,
+                        EMPLOYEE_ID,
+                        "Foreign subject.",
+                        null
+                )
         );
     }
 
@@ -811,12 +841,14 @@ class MonthEndResourceTest {
                 .subjectEmployeeId(PROJECT_LEAD_ID.value())
                 .text("Not allowed.");
         when(createMonthEndClarificationUseCase.execute(
-                MONTH,
-                PROJECT_ID,
-                PROJECT_LEAD_ID,
-                EMPLOYEE_ID,
-                "Not allowed.",
-                null
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        PROJECT_LEAD_ID,
+                        EMPLOYEE_ID,
+                        "Not allowed.",
+                        null
+                )
         )).thenThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized"));
 
         given()
@@ -831,7 +863,7 @@ class MonthEndResourceTest {
     @Test
     void completeMonthEndTask_shouldReturnNotFoundErrorBodyWhenUseCaseSignalsMissingTask() {
         allowRoles(Role.EMPLOYEE);
-        when(completeMonthEndTaskUseCase.execute(TASK_ID, EMPLOYEE_ID))
+        when(completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(TASK_ID, EMPLOYEE_ID)))
                 .thenThrow(new DomainException(ErrorCode.TASK_NOT_FOUND, "month-end task not found"));
 
         given()
@@ -848,7 +880,7 @@ class MonthEndResourceTest {
     void completeMonthEndTask_shouldReturnServerErrorWithoutCodeOrDetail_whenStoredTaskBreaksStructuralRule() {
         allowRoles(Role.EMPLOYEE);
         // Loading a stored DONE task without a completing actor fails in the record's compact constructor.
-        when(completeMonthEndTaskUseCase.execute(TASK_ID, EMPLOYEE_ID)).thenAnswer(invocation -> new MonthEndTask(
+        when(completeMonthEndTaskUseCase.execute(new CompleteMonthEndTaskCommand(TASK_ID, EMPLOYEE_ID))).thenAnswer(invocation -> new MonthEndTask(
                 TASK_ID,
                 MONTH,
                 MonthEndTaskType.ABRECHNUNG,
@@ -887,7 +919,7 @@ class MonthEndResourceTest {
         }
 
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        when(completeProjectLeadMonthEndTasksUseCase.execute(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID))
+        when(completeProjectLeadMonthEndTasksUseCase.execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID)))
                 .thenReturn(tasks);
 
         MonthEndTaskCompletionDto response = given()
@@ -908,14 +940,14 @@ class MonthEndResourceTest {
             assertThat(task.getStatus()).isEqualTo(MonthEndTaskStatusDto.DONE);
         });
 
-        verify(completeProjectLeadMonthEndTasksUseCase).execute(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID);
+        verify(completeProjectLeadMonthEndTasksUseCase).execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID));
     }
 
     @Test
     void completeProjectLeadMonthEndTasks_shouldReturnEmptyCompletedList_whenEligibleActorHasNoOpenTasksOfType() {
         allowRoles(Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        when(completeProjectLeadMonthEndTasksUseCase.execute(MONTH, PROJECT_ID, MonthEndTaskType.LEISTUNGSNACHWEIS, PROJECT_LEAD_ID))
+        when(completeProjectLeadMonthEndTasksUseCase.execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.LEISTUNGSNACHWEIS, PROJECT_LEAD_ID)))
                 .thenReturn(List.of());
 
         MonthEndTaskCompletionDto response = given()
@@ -939,7 +971,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized: " + PROJECT_LEAD_ID.value()))
                 .when(completeProjectLeadMonthEndTasksUseCase)
-                .execute(MONTH, PROJECT_ID, MonthEndTaskType.LEISTUNGSNACHWEIS, PROJECT_LEAD_ID);
+                .execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.LEISTUNGSNACHWEIS, PROJECT_LEAD_ID));
 
         given()
                 .contentType(ContentType.JSON)
@@ -957,7 +989,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         doThrow(new DomainException(ErrorCode.TASK_TYPE_NOT_BULK_COMPLETABLE, "task type EMPLOYEE_TIME_CHECK cannot be bulk completed by a project lead"))
                 .when(completeProjectLeadMonthEndTasksUseCase)
-                .execute(MONTH, PROJECT_ID, MonthEndTaskType.EMPLOYEE_TIME_CHECK, PROJECT_LEAD_ID);
+                .execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.EMPLOYEE_TIME_CHECK, PROJECT_LEAD_ID));
 
         given()
                 .contentType(ContentType.JSON)
@@ -976,7 +1008,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         doThrow(new DomainException(ErrorCode.TASK_TYPE_NOT_BULK_COMPLETABLE, "task type ABRECHNUNG cannot be bulk completed by a project lead"))
                 .when(completeProjectLeadMonthEndTasksUseCase)
-                .execute(MONTH, PROJECT_ID, MonthEndTaskType.ABRECHNUNG, PROJECT_LEAD_ID);
+                .execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.ABRECHNUNG, PROJECT_LEAD_ID));
 
         given()
                 .contentType(ContentType.JSON)
@@ -997,7 +1029,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized: " + PROJECT_LEAD_ID.value()))
                 .when(completeProjectLeadMonthEndTasksUseCase)
-                .execute(MONTH, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID);
+                .execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, unknownProjectId, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID));
 
         given()
                 .contentType(ContentType.JSON)
@@ -1016,7 +1048,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor not authorized: " + PROJECT_LEAD_ID.value()))
                 .when(completeProjectLeadMonthEndTasksUseCase)
-                .execute(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID);
+                .execute(new CompleteProjectLeadMonthEndTasksCommand(MONTH, PROJECT_ID, MonthEndTaskType.PROJECT_LEAD_REVIEW, PROJECT_LEAD_ID));
 
         given()
                 .contentType(ContentType.JSON)
@@ -1055,7 +1087,7 @@ class MonthEndResourceTest {
                         Set.of(EMPLOYEE_ID)
                 ).complete(EMPLOYEE_ID)
         );
-        when(completeEmployeeMonthEndTasksUseCase.execute(MONTH, EMPLOYEE_ID))
+        when(completeEmployeeMonthEndTasksUseCase.execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, EMPLOYEE_ID)))
                 .thenReturn(tasks);
 
         MonthEndTaskCompletionDto response = given()
@@ -1072,13 +1104,13 @@ class MonthEndResourceTest {
             assertThat(task.getProjectId()).isEqualTo(PROJECT_ID.value());
             assertThat(task.getStatus()).isEqualTo(MonthEndTaskStatusDto.DONE);
         });
-        verify(completeEmployeeMonthEndTasksUseCase).execute(MONTH, EMPLOYEE_ID);
+        verify(completeEmployeeMonthEndTasksUseCase).execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, EMPLOYEE_ID));
     }
 
     @Test
     void completeEmployeeMonthEndTasks_shouldIgnoreLegacyProjectIdBody() {
         allowRoles(Role.EMPLOYEE);
-        when(completeEmployeeMonthEndTasksUseCase.execute(MONTH, EMPLOYEE_ID))
+        when(completeEmployeeMonthEndTasksUseCase.execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, EMPLOYEE_ID)))
                 .thenReturn(List.of());
 
         given()
@@ -1089,7 +1121,7 @@ class MonthEndResourceTest {
                 .then()
                 .statusCode(200);
 
-        verify(completeEmployeeMonthEndTasksUseCase).execute(MONTH, EMPLOYEE_ID);
+        verify(completeEmployeeMonthEndTasksUseCase).execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, EMPLOYEE_ID));
     }
 
     @Test
@@ -1108,7 +1140,7 @@ class MonthEndResourceTest {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         MonthEndClarification clarification = projectLeadClarification("Updated by lead.");
-        when(updateMonthEndClarificationUseCase.execute(CLARIFICATION_ID, PROJECT_LEAD_ID, "Updated by lead."))
+        when(updateMonthEndClarificationUseCase.execute(new UpdateMonthEndClarificationCommand(CLARIFICATION_ID, PROJECT_LEAD_ID, "Updated by lead.")))
                 .thenReturn(clarification);
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -1127,7 +1159,7 @@ class MonthEndResourceTest {
         assertThat(response.getCanEditText()).isTrue();
         assertThat(response.getCanDelete()).isTrue();
         assertThat(response.getCanResolve()).isTrue();
-        verify(updateMonthEndClarificationUseCase).execute(CLARIFICATION_ID, PROJECT_LEAD_ID, "Updated by lead.");
+        verify(updateMonthEndClarificationUseCase).execute(new UpdateMonthEndClarificationCommand(CLARIFICATION_ID, PROJECT_LEAD_ID, "Updated by lead."));
     }
 
     @Test
@@ -1136,7 +1168,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
         MonthEndClarification clarification = employeeClarification("Need help.")
                 .resolve(PROJECT_LEAD_ID, "Handled.", Instant.parse("2026-03-21T10:30:00Z"));
-        when(completeMonthEndClarificationUseCase.execute(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled."))
+        when(completeMonthEndClarificationUseCase.execute(new CompleteMonthEndClarificationCommand(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled.")))
                 .thenReturn(clarification);
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -1155,14 +1187,22 @@ class MonthEndResourceTest {
         assertThat(response.getCanResolve()).isFalse();
         assertThat(response.getCanEditText()).isFalse();
         assertThat(response.getCanDelete()).isFalse();
-        verify(completeMonthEndClarificationUseCase).execute(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled.");
+        verify(completeMonthEndClarificationUseCase).execute(new CompleteMonthEndClarificationCommand(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled."));
     }
 
     @Test
     void createMonthEndClarification_shouldPassStatedKindToUseCaseAndReturnIt() {
         allowRoles(Role.EMPLOYEE);
         when(createMonthEndClarificationUseCase.execute(
-                MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support.", MonthEndClarificationKind.CLARIFICATION))
+                new CreateMonthEndClarificationCommand(
+                        MONTH,
+                        PROJECT_ID,
+                        EMPLOYEE_ID,
+                        EMPLOYEE_ID,
+                        "Need support.",
+                        MonthEndClarificationKind.CLARIFICATION
+                )
+        ))
                 .thenReturn(employeeClarification("Need support."));
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -1188,7 +1228,7 @@ class MonthEndResourceTest {
     @Test
     void createMonthEndClarification_shouldReturnInfoNoteWithoutStatus_whenKindOmitted() {
         allowRoles(Role.EMPLOYEE);
-        when(createMonthEndClarificationUseCase.execute(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Waiting.", null))
+        when(createMonthEndClarificationUseCase.execute(new CreateMonthEndClarificationCommand(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Waiting.", null)))
                 .thenReturn(employeeInfoNote("Waiting."));
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -1237,7 +1277,7 @@ class MonthEndResourceTest {
     void resolveMonthEndClarification_shouldReturn409_whenClarificationIsInfoNote() {
         allowRoles(Role.EMPLOYEE, Role.PROJECT_LEAD);
         when(authenticatedActorContext.userId()).thenReturn(PROJECT_LEAD_ID);
-        when(completeMonthEndClarificationUseCase.execute(CLARIFICATION_ID, PROJECT_LEAD_ID, null))
+        when(completeMonthEndClarificationUseCase.execute(new CompleteMonthEndClarificationCommand(CLARIFICATION_ID, PROJECT_LEAD_ID, null)))
                 .thenThrow(new DomainException(ErrorCode.CLARIFICATION_NOT_RESOLVABLE, "info notes cannot be resolved"));
 
         given()
@@ -1256,7 +1296,7 @@ class MonthEndResourceTest {
         when(authenticatedActorContext.userId()).thenReturn(EMPLOYEE_ID);
         MonthEndClarification resolved = employeeClarification("Need help.")
                 .resolve(EMPLOYEE_ID, null, Instant.parse("2026-03-21T10:30:00Z"));
-        when(completeMonthEndClarificationUseCase.execute(CLARIFICATION_ID, EMPLOYEE_ID, null)).thenReturn(resolved);
+        when(completeMonthEndClarificationUseCase.execute(new CompleteMonthEndClarificationCommand(CLARIFICATION_ID, EMPLOYEE_ID, null))).thenReturn(resolved);
 
         MonthEndOverviewClarificationEntryDto response = given()
                 .contentType(ContentType.JSON)
@@ -1279,9 +1319,9 @@ class MonthEndResourceTest {
         MonthEndClarification clarification = MonthEndClarification.createBySystem(
                         CLARIFICATION_ID, MONTH, PROJECT_ID, EMPLOYEE_ID, Set.of(PROJECT_LEAD_ID), "Absent.", CREATED_AT)
                 .resolve(PROJECT_LEAD_ID, "Handled.", Instant.parse("2026-03-21T10:30:00Z"));
-        when(completeMonthEndClarificationUseCase.execute(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled."))
+        when(completeMonthEndClarificationUseCase.execute(new CompleteMonthEndClarificationCommand(CLARIFICATION_ID, PROJECT_LEAD_ID, "Handled.")))
                 .thenReturn(clarification);
-        when(getUserReferencesUseCase.execute(any(), any())).thenReturn(List.of(
+        when(getUserReferencesUseCase.execute(any(GetUserReferencesQuery.class))).thenReturn(List.of(
                 employeeRef(), projectLeadRef(), new UserRef(SystemActor.USER_ID, FullName.of("MEGA", "System"), null)));
 
         MonthEndOverviewClarificationEntryDto response = given()
@@ -1347,14 +1387,14 @@ class MonthEndResourceTest {
                 .then()
                 .statusCode(204);
 
-        verify(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
+        verify(deleteMonthEndClarificationUseCase).execute(new DeleteMonthEndClarificationCommand(CLARIFICATION_ID, EMPLOYEE_ID));
     }
 
     @Test
     void deleteMonthEndClarification_shouldReturn403WhenNonCreatorAttemptsDelete() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.FORBIDDEN, "actor is not allowed to delete this clarification"))
-                .when(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
+                .when(deleteMonthEndClarificationUseCase).execute(new DeleteMonthEndClarificationCommand(CLARIFICATION_ID, EMPLOYEE_ID));
 
         given()
                 .delete("/monthend/clarifications/{clarificationId}", CLARIFICATION_ID.value())
@@ -1367,7 +1407,7 @@ class MonthEndResourceTest {
     void deleteMonthEndClarification_shouldReturn404WhenClarificationNotFound() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.CLARIFICATION_NOT_FOUND, "clarification not found: " + CLARIFICATION_ID.value()))
-                .when(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
+                .when(deleteMonthEndClarificationUseCase).execute(new DeleteMonthEndClarificationCommand(CLARIFICATION_ID, EMPLOYEE_ID));
 
         given()
                 .delete("/monthend/clarifications/{clarificationId}", CLARIFICATION_ID.value())
@@ -1380,7 +1420,7 @@ class MonthEndResourceTest {
     void deleteMonthEndClarification_shouldReturn409WhenClarificationIsClosed() {
         allowRoles(Role.EMPLOYEE);
         doThrow(new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be deleted"))
-                .when(deleteMonthEndClarificationUseCase).execute(CLARIFICATION_ID, EMPLOYEE_ID);
+                .when(deleteMonthEndClarificationUseCase).execute(new DeleteMonthEndClarificationCommand(CLARIFICATION_ID, EMPLOYEE_ID));
 
         given()
                 .delete("/monthend/clarifications/{clarificationId}", CLARIFICATION_ID.value())
@@ -1392,7 +1432,7 @@ class MonthEndResourceTest {
     @Test
     void updateMonthEndClarificationText_shouldReturn409WhenClarificationIsClosed() {
         allowRoles(Role.EMPLOYEE);
-        when(updateMonthEndClarificationUseCase.execute(CLARIFICATION_ID, EMPLOYEE_ID, "Late edit."))
+        when(updateMonthEndClarificationUseCase.execute(new UpdateMonthEndClarificationCommand(CLARIFICATION_ID, EMPLOYEE_ID, "Late edit.")))
                 .thenThrow(new DomainException(ErrorCode.CLARIFICATION_CLOSED, "done clarifications cannot be edited"));
 
         given()
@@ -1408,7 +1448,7 @@ class MonthEndResourceTest {
     @Test
     void createMonthEndClarification_shouldReturn422WhenSubjectEmployeeIsNotAssignedToProject() {
         allowRoles(Role.EMPLOYEE);
-        when(createMonthEndClarificationUseCase.execute(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support.", null))
+        when(createMonthEndClarificationUseCase.execute(new CreateMonthEndClarificationCommand(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support.", null)))
                 .thenThrow(new DomainException(ErrorCode.EMPLOYEE_NOT_ASSIGNED_TO_PROJECT, "employee is not assigned"));
 
         given()
@@ -1428,7 +1468,7 @@ class MonthEndResourceTest {
     @Test
     void createMonthEndClarification_shouldReturn422WhenProjectHasNoEligibleLead() {
         allowRoles(Role.EMPLOYEE);
-        when(createMonthEndClarificationUseCase.execute(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support.", null))
+        when(createMonthEndClarificationUseCase.execute(new CreateMonthEndClarificationCommand(MONTH, PROJECT_ID, EMPLOYEE_ID, EMPLOYEE_ID, "Need support.", null)))
                 .thenThrow(new DomainException(ErrorCode.NO_ELIGIBLE_PROJECT_LEAD, "project has no active project lead"));
 
         given()

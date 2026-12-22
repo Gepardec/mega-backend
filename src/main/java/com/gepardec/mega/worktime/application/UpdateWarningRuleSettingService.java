@@ -1,5 +1,6 @@
 package com.gepardec.mega.worktime.application;
 
+import com.gepardec.mega.worktime.application.port.inbound.UpdateWarningRuleSettingCommand;
 import com.gepardec.mega.worktime.application.port.inbound.UpdateWarningRuleSettingUseCase;
 import com.gepardec.mega.worktime.application.port.outbound.WarningRuleSettingsPort;
 import com.gepardec.mega.worktime.domain.model.WarningRuleSetting;
@@ -7,8 +8,6 @@ import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-
-import java.util.Objects;
 
 @ApplicationScoped
 @Transactional
@@ -21,9 +20,8 @@ public class UpdateWarningRuleSettingService implements UpdateWarningRuleSetting
     }
 
     @Override
-    public WarningRuleSetting execute(WarningRuleSetting setting) {
-        Objects.requireNonNull(setting, "setting must not be null");
-        WarningRuleSetting saved = settingsPort.save(setting);
+    public WarningRuleSetting execute(UpdateWarningRuleSettingCommand command) {
+        WarningRuleSetting saved = settingsPort.save(command.setting());
         Log.infof("Warning rule setting updated: rule=%s, enabled=%s, activeFrom=%s",
                 saved.rule(), saved.enabled(), saved.activeFrom());
         return saved;

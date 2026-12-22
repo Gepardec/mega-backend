@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewQuery;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.monthend.domain.model.MonthEndScope;
@@ -59,7 +60,7 @@ class GetMonthEndStatusOverviewServiceTest {
         when(monthEndTaskRepository.findTasks(month, scope)).thenReturn(List.of(task));
         when(monthEndClarificationRepository.findClarifications(month, scope)).thenReturn(List.of(clarification));
 
-        MonthEndStatusOverview overview = service.execute(actorId, month, Capacity.EMPLOYEE);
+        MonthEndStatusOverview overview = service.execute(new GetMonthEndStatusOverviewQuery(actorId, month, Capacity.EMPLOYEE));
 
         assertThat(overview.actorId()).isEqualTo(actorId);
         assertThat(overview.month()).isEqualTo(month);
@@ -77,7 +78,7 @@ class GetMonthEndStatusOverviewServiceTest {
         when(monthEndTaskRepository.findTasks(month, scope)).thenReturn(List.of(task));
         when(monthEndClarificationRepository.findClarifications(month, scope)).thenReturn(List.of(clarification));
 
-        MonthEndStatusOverview overview = service.execute(actorId, month, Capacity.CONTROLLING);
+        MonthEndStatusOverview overview = service.execute(new GetMonthEndStatusOverviewQuery(actorId, month, Capacity.CONTROLLING));
 
         assertThat(overview.tasks()).containsExactly(task);
         assertThat(overview.clarifications()).containsExactly(clarification);
@@ -91,7 +92,7 @@ class GetMonthEndStatusOverviewServiceTest {
         when(monthEndTaskRepository.findTasks(month, scope)).thenReturn(List.of());
         when(monthEndClarificationRepository.findClarifications(month, scope)).thenReturn(List.of());
 
-        MonthEndStatusOverview overview = service.execute(actorId, month, Capacity.EMPLOYEE);
+        MonthEndStatusOverview overview = service.execute(new GetMonthEndStatusOverviewQuery(actorId, month, Capacity.EMPLOYEE));
 
         assertThat(overview.tasks()).isEmpty();
         assertThat(overview.clarifications()).isEmpty();

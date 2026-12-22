@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.adapter.inbound;
 
+import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskGenerationResult;
 import com.gepardec.mega.shared.domain.util.OfficeCalendarUtil;
@@ -37,7 +38,7 @@ public class MonthEndTaskGenerationScheduler {
         YearMonth month = YearMonth.from(today);
         Log.infof("Starting scheduled month-end task generation for %s", month);
 
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(month);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(month));
         Log.infof("Scheduled month-end task generation finished for %s: created=%d skipped=%d",
                 result.month(), result.created(), result.skipped());
     }

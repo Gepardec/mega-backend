@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.PrematureMonthEndPreparationCommand;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
@@ -101,7 +102,7 @@ class PrematureMonthEndPreparationServiceTest {
         when(monthEndTaskRepository.existsForSubjectEmployee(month, nonBillableProject.id(), employeeId)).thenReturn(false);
         when(monthEndTaskRepository.existsForSubjectEmployee(month, alreadyPreparedProject.id(), employeeId)).thenReturn(true);
 
-        service.execute(month, employeeId, "Vacation.");
+        service.execute(new PrematureMonthEndPreparationCommand(month, employeeId, "Vacation."));
 
         ArgumentCaptor<MonthEndTask> taskCaptor = ArgumentCaptor.forClass(MonthEndTask.class);
         verify(monthEndTaskRepository, times(2)).save(taskCaptor.capture());
@@ -149,7 +150,7 @@ class PrematureMonthEndPreparationServiceTest {
         when(zepProjectPort.fetchMemberUsernames(101, month)).thenReturn(Set.of(ZepUsername.of("employee")));
         when(zepProjectPort.fetchMemberUsernames(102, month)).thenReturn(Set.of(ZepUsername.of("employee")));
 
-        service.execute(month, employeeId, "Vacation.");
+        service.execute(new PrematureMonthEndPreparationCommand(month, employeeId, "Vacation."));
 
         ArgumentCaptor<MonthEndTask> taskCaptor = ArgumentCaptor.forClass(MonthEndTask.class);
         verify(monthEndTaskRepository, times(2)).save(taskCaptor.capture());
@@ -166,7 +167,7 @@ class PrematureMonthEndPreparationServiceTest {
     void prepare_shouldThrow_whenActorIsNotActiveInMonth() {
         when(userRepository.findActiveIn(month)).thenReturn(List.of(activeUser(leadAId, "lead-a")));
 
-        assertThatThrownBy(() -> service.execute(month, employeeId, "Vacation."))
+        assertThatThrownBy(() -> service.execute(new PrematureMonthEndPreparationCommand(month, employeeId, "Vacation.")))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE))
                 .hasMessageContaining(employeeId.value().toString());
 

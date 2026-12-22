@@ -1,12 +1,11 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
-import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndTaskRepository;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
-import com.gepardec.mega.shared.domain.model.UserId;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -24,17 +23,17 @@ public class CompleteMonthEndTaskService implements CompleteMonthEndTaskUseCase 
     }
 
     @Override
-    public MonthEndTask execute(MonthEndTaskId taskId, UserId actorId) {
-        MonthEndTask task = monthEndTaskRepository.findById(taskId)
+    public MonthEndTask execute(CompleteMonthEndTaskCommand command) {
+        MonthEndTask task = monthEndTaskRepository.findById(command.taskId())
                 .orElseThrow(() -> new DomainException(
                         ErrorCode.TASK_NOT_FOUND,
-                        "month-end task not found: " + taskId.value()
+                        "month-end task not found: " + command.taskId().value()
                 ));
 
-        MonthEndTask completedTask = task.complete(actorId);
+        MonthEndTask completedTask = task.complete(command.actorId());
         if (!completedTask.equals(task)) {
             monthEndTaskRepository.save(completedTask);
-            Log.infof("Task %s completed by actor %s", taskId.value(), actorId.value());
+            Log.infof("Task %s completed by actor %s", command.taskId().value(), command.actorId().value());
         }
 
         return completedTask;

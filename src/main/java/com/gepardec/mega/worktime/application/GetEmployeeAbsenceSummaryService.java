@@ -1,10 +1,10 @@
 package com.gepardec.mega.worktime.application;
 
-import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.user.application.port.outbound.PersonioEmployeePort;
 import com.gepardec.mega.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryUseCase;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
@@ -16,7 +16,6 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
-import java.time.YearMonth;
 import java.util.Optional;
 
 @ApplicationScoped
@@ -48,13 +47,13 @@ public class GetEmployeeAbsenceSummaryService implements GetEmployeeAbsenceSumma
     }
 
     @Override
-    public AbsenceSummary execute(UserId employeeId, YearMonth month) {
-        User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
+    public AbsenceSummary execute(GetEmployeeAbsenceSummaryQuery query) {
+        User employee = ActiveEmployeeResolver.resolve(userRepository, query.employeeId(), query.month());
 
         return AbsenceSummaryCalculator.calculate(
-                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
-                expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month),
-                bookingPort.fetchBookings(employee.zepUsername(), month).values(),
+                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), query.month()),
+                expectedWorkingTime.expectedWorkingDays(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), query.month()),
+                bookingPort.fetchBookings(employee.zepUsername(), query.month()).values(),
                 availableVacationDays(employee).orElse(null)
         );
     }

@@ -1,9 +1,9 @@
 package com.gepardec.mega.worktime.application;
 
-import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.user.application.port.outbound.ZepRegularWorkingTimesPort;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryUseCase;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
@@ -15,7 +15,6 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.time.Clock;
-import java.time.YearMonth;
 
 @ApplicationScoped
 @Transactional
@@ -46,14 +45,14 @@ public class GetEmployeeHoursSummaryService implements GetEmployeeHoursSummaryUs
     }
 
     @Override
-    public HoursSummary execute(UserId employeeId, YearMonth month) {
-        User employee = ActiveEmployeeResolver.resolve(userRepository, employeeId, month);
+    public HoursSummary execute(GetEmployeeHoursSummaryQuery query) {
+        User employee = ActiveEmployeeResolver.resolve(userRepository, query.employeeId(), query.month());
 
         return HoursSummaryCalculator.calculate(
-                bookingPort.fetchBookings(employee.zepUsername(), month).values(),
-                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), month),
-                expectedWorkingTime.expectedWorkingHours(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), month).orElse(null),
-                PayrollMonthEvaluationDay.of(month, clock).orElse(null)
+                bookingPort.fetchBookings(employee.zepUsername(), query.month()).values(),
+                absencePort.fetchAbsencesForEmployee(employee.zepUsername(), query.month()),
+                expectedWorkingTime.expectedWorkingHours(employee, regularWorkingTimesPort.fetch(employee.zepUsername()), query.month()).orElse(null),
+                PayrollMonthEvaluationDay.of(query.month(), clock).orElse(null)
         );
     }
 }

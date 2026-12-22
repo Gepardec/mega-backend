@@ -12,10 +12,13 @@ import com.gepardec.mega.shared.domain.error.ErrorCode;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
 import com.gepardec.mega.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.user.application.port.inbound.GetOwnLeadersQuery;
 import com.gepardec.mega.user.application.port.inbound.GetOwnLeadersUseCase;
-import com.gepardec.mega.user.application.port.inbound.InternalRateUpdateCommand;
+import com.gepardec.mega.user.application.port.inbound.InternalRateUpdate;
+import com.gepardec.mega.user.application.port.inbound.ReleaseDateUpdate;
+import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesUseCase;
-import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDateCommand;
+import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesUseCase;
 import com.gepardec.mega.user.domain.error.UnknownUsersException;
 import com.gepardec.mega.user.domain.model.HourlyRate;
@@ -96,7 +99,7 @@ public class UserResource implements UserApi {
     @Override
     @MegaRolesAllowed(Role.EMPLOYEE)
     public Response getOwnLeaders() {
-        Leaders leaders = getOwnLeadersUseCase.execute(authenticatedActorContext.user().email());
+        Leaders leaders = getOwnLeadersUseCase.execute(new GetOwnLeadersQuery(authenticatedActorContext.user().email()));
         return Response.ok(userRestMapper.toDto(leaders)).build();
     }
 
@@ -121,14 +124,14 @@ public class UserResource implements UserApi {
     @Override
     @MegaRolesAllowed(Role.OFFICE_MANAGEMENT)
     public Response updateReleaseDates(UpdateReleaseDatesRequestDto updateReleaseDatesRequestDto) {
-        List<UpdateReleaseDateCommand> commands = requestEntries(updateReleaseDatesRequestDto).stream()
+        List<ReleaseDateUpdate> updates = requestEntries(updateReleaseDatesRequestDto).stream()
                 .filter(Objects::nonNull)
-                .map(userRestMapper::toCommand)
+                .map(userRestMapper::toReleaseDateUpdate)
                 .filter(Objects::nonNull)
                 .toList();
 
         return Response.ok(
-                userRestMapper.toDto(updateReleaseDatesUseCase.execute(commands))
+                userRestMapper.toDto(updateReleaseDatesUseCase.execute(new UpdateReleaseDatesCommand(updates)))
         ).build();
     }
 
@@ -157,14 +160,16 @@ public class UserResource implements UserApi {
 
         try {
             updateInternalRatesUseCase.execute(
-                    validationResult.parsedRows().stream()
-                            .map(ParsedRateRow::command)
-                            .toList()
+                    new UpdateInternalRatesCommand(
+                            validationResult.parsedRows().stream()
+                                    .map(ParsedRateRow::update)
+                                    .toList()
+                    )
             );
         } catch (UnknownUsersException exception) {
             Set<ZepUsername> unknownUsers = exception.unknownUsers();
             List<Integer> lines = validationResult.parsedRows().stream()
-                    .filter(parsedLine -> unknownUsers.contains(parsedLine.command().zepUsername()))
+                    .filter(parsedLine -> unknownUsers.contains(parsedLine.update().zepUsername()))
                     .map(parsedLine -> parsedLine.csvLine().originalLineNumber())
                     .toList();
             throw uploadProblem(exception.errorCode(), lines);
@@ -223,12 +228,12 @@ public class UserResource implements UserApi {
         try {
             double hourlyRateValue = Double.parseDouble(rawHourlyRate);
             LocalDate effectiveFrom = LocalDate.parse(rawEffectiveFrom);
-            InternalRateUpdateCommand command = new InternalRateUpdateCommand(
+            InternalRateUpdate update = new InternalRateUpdate(
                     ZepUsername.of(rawUsername),
                     HourlyRate.of(hourlyRateValue),
                     effectiveFrom
             );
-            return Optional.of(new ParsedRateRow(csvLine, command));
+            return Optional.of(new ParsedRateRow(csvLine, update));
         } catch (RuntimeException exception) {
             return Optional.empty();
         }
@@ -243,7 +248,7 @@ public class UserResource implements UserApi {
     private record CsvLine(int originalLineNumber, String content) {
     }
 
-    private record ParsedRateRow(CsvLine csvLine, InternalRateUpdateCommand command) {
+    private record ParsedRateRow(CsvLine csvLine, InternalRateUpdate update) {
     }
 
     private record CsvValidationResult(List<Integer> errorLines, List<ParsedRateRow> parsedRows) {

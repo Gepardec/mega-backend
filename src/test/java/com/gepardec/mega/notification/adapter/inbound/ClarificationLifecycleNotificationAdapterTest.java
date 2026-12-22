@@ -18,6 +18,7 @@ import com.gepardec.mega.notification.domain.mail.MailRecipient;
 import com.gepardec.mega.notification.domain.mail.NotificationMail;
 import com.gepardec.mega.notification.domain.mail.ZepClarificationProcessingErrorMail;
 import com.gepardec.mega.notification.domain.service.ClarificationMailRecipientPolicy;
+import com.gepardec.mega.project.application.port.inbound.GetProjectQuery;
 import com.gepardec.mega.project.application.port.inbound.GetProjectUseCase;
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.shared.domain.SystemActor;
@@ -27,6 +28,7 @@ import com.gepardec.mega.shared.domain.model.ProjectId;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
+import com.gepardec.mega.user.application.port.inbound.GetUserQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUserUseCase;
 import com.gepardec.mega.user.domain.model.EmploymentPeriod;
 import com.gepardec.mega.user.domain.model.EmploymentPeriods;
@@ -78,11 +80,11 @@ class ClarificationLifecycleNotificationAdapterTest {
         adapter = new ClarificationLifecycleNotificationAdapter(
                 notificationMailPort, getUserUseCase, getProjectUseCase, new ClarificationMailRecipientPolicy());
 
-        when(getUserUseCase.execute(creatorId)).thenReturn(Optional.of(user(creatorId, "Clara", "Creator")));
-        when(getUserUseCase.execute(subjectEmployeeId)).thenReturn(Optional.of(user(subjectEmployeeId, "Elli", "Employee")));
-        when(getUserUseCase.execute(leadAId)).thenReturn(Optional.of(user(leadAId, "Lara", "Lead")));
-        when(getUserUseCase.execute(leadBId)).thenReturn(Optional.of(user(leadBId, "Luca", "Lead")));
-        when(getProjectUseCase.execute(projectId)).thenReturn(Optional.of(Instancio.of(Project.class)
+        when(getUserUseCase.execute(new GetUserQuery(creatorId))).thenReturn(Optional.of(user(creatorId, "Clara", "Creator")));
+        when(getUserUseCase.execute(new GetUserQuery(subjectEmployeeId))).thenReturn(Optional.of(user(subjectEmployeeId, "Elli", "Employee")));
+        when(getUserUseCase.execute(new GetUserQuery(leadAId))).thenReturn(Optional.of(user(leadAId, "Lara", "Lead")));
+        when(getUserUseCase.execute(new GetUserQuery(leadBId))).thenReturn(Optional.of(user(leadBId, "Luca", "Lead")));
+        when(getProjectUseCase.execute(new GetProjectQuery(projectId))).thenReturn(Optional.of(Instancio.of(Project.class)
                 .set(field(Project::id), projectId)
                 .set(field(Project::name), "Alpha")
                 .set(field(Project::leistungsnachweisEnabled), false)

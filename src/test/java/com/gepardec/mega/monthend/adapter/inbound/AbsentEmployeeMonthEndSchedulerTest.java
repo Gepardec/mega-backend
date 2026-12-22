@@ -1,8 +1,10 @@
 package com.gepardec.mega.monthend.adapter.inbound;
 
 import com.gepardec.mega.monthend.application.port.inbound.AbsentEmployeeAutoCompletion;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeUseCase;
 import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.user.application.port.inbound.GetUsersActiveInMonthQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUsersActiveInMonthUseCase;
 import com.gepardec.mega.user.domain.model.User;
 import io.quarkus.scheduler.Scheduled;
@@ -53,14 +55,14 @@ class AbsentEmployeeMonthEndSchedulerTest {
     void completeTasksForAbsentEmployees_shouldFanOutOverActiveUsers() {
         UserId employeeId = UserId.of(Instancio.create(UUID.class));
         User activeUser = Instancio.of(User.class).set(field(User::id), employeeId).create();
-        when(getUsersActiveInMonthUseCase.execute(MONTH)).thenReturn(List.of(activeUser));
-        when(completeTasksForAbsentEmployeeUseCase.execute(any(), any()))
+        when(getUsersActiveInMonthUseCase.execute(new GetUsersActiveInMonthQuery(MONTH))).thenReturn(List.of(activeUser));
+        when(completeTasksForAbsentEmployeeUseCase.execute(any(CompleteTasksForAbsentEmployeeCommand.class)))
                 .thenReturn(Optional.of(new AbsentEmployeeAutoCompletion(employeeId, MONTH)));
 
         scheduler.completeTasksForAbsentEmployees();
 
-        verify(getUsersActiveInMonthUseCase).execute(MONTH);
-        verify(completeTasksForAbsentEmployeeUseCase).execute(employeeId, MONTH);
+        verify(getUsersActiveInMonthUseCase).execute(new GetUsersActiveInMonthQuery(MONTH));
+        verify(completeTasksForAbsentEmployeeUseCase).execute(new CompleteTasksForAbsentEmployeeCommand(employeeId, MONTH));
     }
 
     @Test

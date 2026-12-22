@@ -12,6 +12,7 @@ import com.gepardec.mega.user.domain.model.PersonioId;
 import com.gepardec.mega.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeAbsenceSummaryQuery;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.worktime.domain.model.Absence;
@@ -88,7 +89,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         when(bookingPort.fetchBookings(ZEP_USERNAME, MONTH)).thenReturn(new WorkTimeBookings(List.of(doctorVisit())));
         when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.of(new BigDecimal("12.5")));
 
-        AbsenceSummary summary = service.execute(EMPLOYEE_ID, MONTH);
+        AbsenceSummary summary = service.execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH));
 
         assertThat(summary.vacationDays()).isOne();
         assertThat(summary.doctorsVisitTime()).isEqualTo(Duration.ofMinutes(90));
@@ -101,7 +102,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         givenNoAbsencesOrBookings();
         when(personioEmployeePort.findAvailableVacationDays(PERSONIO_ID)).thenReturn(Optional.empty());
 
-        AbsenceSummary summary = service.execute(EMPLOYEE_ID, MONTH);
+        AbsenceSummary summary = service.execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH));
 
         assertThat(summary.availableVacationDays()).isNull();
         assertThat(summary.doctorsVisitTime()).isZero();
@@ -112,7 +113,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
         givenActiveEmployee(null);
         givenNoAbsencesOrBookings();
 
-        AbsenceSummary summary = service.execute(EMPLOYEE_ID, MONTH);
+        AbsenceSummary summary = service.execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH));
 
         assertThat(summary.availableVacationDays()).isNull();
         verifyNoInteractions(personioEmployeePort);
@@ -126,7 +127,7 @@ class GetEmployeeAbsenceSummaryServiceTest {
                 .create();
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(leftBeforeMonth));
 
-        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
+        assertThatThrownBy(() -> service.execute(new GetEmployeeAbsenceSummaryQuery(EMPLOYEE_ID, MONTH)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
         verifyNoInteractions(absencePort, regularWorkingTimesPort, expectedWorkingTime, bookingPort, personioEmployeePort);
     }

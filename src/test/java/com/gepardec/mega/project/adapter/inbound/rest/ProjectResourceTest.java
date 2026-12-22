@@ -2,6 +2,7 @@ package com.gepardec.mega.project.adapter.inbound.rest;
 
 import com.gepardec.mega.generated.model.LeistungsnachweisToggleRequestDto;
 import com.gepardec.mega.project.application.port.inbound.GetProjectSettingsUseCase;
+import com.gepardec.mega.project.application.port.inbound.SetLeistungsnachweisEnabledCommand;
 import com.gepardec.mega.project.application.port.inbound.SetLeistungsnachweisEnabledUseCase;
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.shared.application.security.AuthenticatedActorContext;
@@ -136,7 +137,7 @@ class ProjectResourceTest {
     void setLeistungsnachweisEnabled_shouldToggleProject() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
-        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, LEAD_ID, false))
+        when(setLeistungsnachweisEnabledUseCase.execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, LEAD_ID, false)))
                 .thenReturn(project(true, false));
 
         given()
@@ -151,14 +152,14 @@ class ProjectResourceTest {
                 .body("project.zepUrl", notNullValue())
                 .body("leistungsnachweisEnabled", is(false));
 
-        verify(setLeistungsnachweisEnabledUseCase).execute(PROJECT_ID, LEAD_ID, false);
+        verify(setLeistungsnachweisEnabledUseCase).execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, LEAD_ID, false));
     }
 
     @Test
     void setLeistungsnachweisEnabled_shouldReturnUpdatedSettings_whenEnabling() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(true);
-        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, LEAD_ID, true))
+        when(setLeistungsnachweisEnabledUseCase.execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, LEAD_ID, true)))
                 .thenReturn(project(true, true));
 
         given()
@@ -176,7 +177,7 @@ class ProjectResourceTest {
     void setLeistungsnachweisEnabled_shouldReturnDisabledSettings_whenProjectIsNonBillable() {
         allowRoles(Role.PROJECT_COORDINATOR);
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
-        when(setLeistungsnachweisEnabledUseCase.execute(PROJECT_ID, LEAD_ID, false))
+        when(setLeistungsnachweisEnabledUseCase.execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, LEAD_ID, false)))
                 .thenReturn(project(false, false));
 
         given()
@@ -195,7 +196,7 @@ class ProjectResourceTest {
         var request = new LeistungsnachweisToggleRequestDto().enabled(false);
         doThrow(new DomainException(ErrorCode.PROJECT_NOT_FOUND, "Project not found"))
                 .when(setLeistungsnachweisEnabledUseCase)
-                .execute(PROJECT_ID, LEAD_ID, false);
+                .execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, LEAD_ID, false));
 
         given()
                 .accept(ContentType.JSON)
@@ -261,7 +262,7 @@ class ProjectResourceTest {
         var request = new LeistungsnachweisToggleRequestDto().enabled(true);
         doThrow(new DomainException(ErrorCode.LEISTUNGSNACHWEIS_NOT_APPLICABLE, "not applicable"))
                 .when(setLeistungsnachweisEnabledUseCase)
-                .execute(PROJECT_ID, LEAD_ID, true);
+                .execute(new SetLeistungsnachweisEnabledCommand(PROJECT_ID, LEAD_ID, true));
 
         given()
                 .accept(ContentType.JSON)

@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.CompleteEmployeeMonthEndTasksCommand;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskStatus;
@@ -41,7 +42,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH))
                 .thenReturn(List.of(taskInProjectA, taskInProjectB));
 
-        List<MonthEndTask> completedTasks = service.execute(MONTH, employeeId);
+        List<MonthEndTask> completedTasks = service.execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, employeeId));
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -63,7 +64,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH))
                 .thenReturn(List.of(openTask, alreadyDoneTask));
 
-        List<MonthEndTask> completedTasks = service.execute(MONTH, employeeId);
+        List<MonthEndTask> completedTasks = service.execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, employeeId));
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)
@@ -77,7 +78,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(employeeId, MONTH))
                 .thenReturn(List.of());
 
-        List<MonthEndTask> completedTasks = service.execute(MONTH, employeeId);
+        List<MonthEndTask> completedTasks = service.execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, employeeId));
 
         assertThat(completedTasks).isEmpty();
         verify(monthEndTaskRepository).saveAll(List.of());
@@ -94,7 +95,7 @@ class CompleteEmployeeMonthEndTasksServiceTest {
         when(monthEndTaskRepository.findOpenSubjectTasks(leadId, MONTH))
                 .thenReturn(List.of(timeCheck, leadReview, leistungsnachweis));
 
-        List<MonthEndTask> completedTasks = service.execute(MONTH, leadId);
+        List<MonthEndTask> completedTasks = service.execute(new CompleteEmployeeMonthEndTasksCommand(MONTH, leadId));
 
         assertThat(completedTasks)
                 .extracting(MonthEndTask::id)

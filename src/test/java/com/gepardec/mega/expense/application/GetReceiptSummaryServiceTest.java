@@ -1,5 +1,6 @@
 package com.gepardec.mega.expense.application;
 
+import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryQuery;
 import com.gepardec.mega.expense.application.port.outbound.ZepReceiptPort;
 import com.gepardec.mega.expense.domain.model.CreditCardStatus;
 import com.gepardec.mega.expense.domain.model.PaymentMethod;
@@ -65,7 +66,7 @@ class GetReceiptSummaryServiceTest {
         when(personioEmployeePort.findProfileByEmail(EMAIL))
                 .thenReturn(Optional.of(new PersonioProfile(null, null, true)));
 
-        ReceiptSummary summary = service.execute(EMPLOYEE_ID, MONTH);
+        ReceiptSummary summary = service.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH));
 
         assertThat(summary).isEqualTo(new ReceiptSummary(2, 1, 1, true, CreditCardStatus.HAS_CARD));
     }
@@ -76,7 +77,7 @@ class GetReceiptSummaryServiceTest {
         when(receiptPort.fetchReceipts(ZEP_USERNAME, MONTH)).thenReturn(List.of(new Receipt(PaymentMethod.PRIVATE, true)));
         when(personioEmployeePort.findProfileByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        ReceiptSummary summary = service.execute(EMPLOYEE_ID, MONTH);
+        ReceiptSummary summary = service.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH));
 
         assertThat(summary).isEqualTo(new ReceiptSummary(1, 1, 0, false, CreditCardStatus.UNKNOWN));
     }
@@ -85,7 +86,7 @@ class GetReceiptSummaryServiceTest {
     void getReceiptSummary_whenEmployeeNotActiveInMonth_thenEmployeeNotFound() {
         givenEmployee(new EmploymentPeriod(LocalDate.of(2020, 1, 1), LocalDate.of(2026, 9, 30)));
 
-        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
+        assertThatThrownBy(() -> service.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
         verifyNoInteractions(receiptPort, personioEmployeePort);
     }
@@ -94,7 +95,7 @@ class GetReceiptSummaryServiceTest {
     void getReceiptSummary_whenEmployeeUnknown_thenEmployeeNotFound() {
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
+        assertThatThrownBy(() -> service.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
         verifyNoInteractions(receiptPort, personioEmployeePort);
     }
@@ -103,7 +104,7 @@ class GetReceiptSummaryServiceTest {
     void getReceiptSummary_whenActiveEmployeeHasNoZepUsername_thenIllegalState() {
         givenEmployee(new EmploymentPeriod(LocalDate.of(2020, 1, 1), null), null, Set.of(Role.SYSTEM));
 
-        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, MONTH))
+        assertThatThrownBy(() -> service.execute(new GetReceiptSummaryQuery(EMPLOYEE_ID, MONTH)))
                 .isExactlyInstanceOf(IllegalStateException.class)
                 .hasMessage("zep username missing for user: " + EMPLOYEE_ID.value());
         verifyNoInteractions(receiptPort, personioEmployeePort);

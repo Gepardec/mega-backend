@@ -4,6 +4,7 @@ import com.gepardec.mega.project.application.port.inbound.ProjectLeadSyncResult;
 import com.gepardec.mega.project.application.port.inbound.ProjectSyncResult;
 import com.gepardec.mega.project.application.port.inbound.SyncProjectLeadsUseCase;
 import com.gepardec.mega.project.application.port.inbound.SyncProjectsUseCase;
+import com.gepardec.mega.user.application.port.inbound.SyncProjectLeadRolesCommand;
 import com.gepardec.mega.user.application.port.inbound.SyncProjectLeadRolesResult;
 import com.gepardec.mega.user.application.port.inbound.SyncProjectLeadRolesUseCase;
 import com.gepardec.mega.user.application.port.inbound.SyncUsersUseCase;
@@ -67,7 +68,7 @@ public class SyncScheduler {
                 projectLeadSyncMs);
 
         Instant t3 = Instant.now();
-        SyncProjectLeadRolesResult syncProjectLeadRolesResult = syncProjectLeadRolesUseCase.execute(projectLeadSyncResult.leadUserIds());
+        SyncProjectLeadRolesResult syncProjectLeadRolesResult = syncProjectLeadRolesUseCase.execute(new SyncProjectLeadRolesCommand(projectLeadSyncResult.leadUserIds()));
         long projectLeadRoleAssignmentMs = Duration.between(t3, Instant.now()).toMillis();
         Log.infof("project-lead-role-sync: rolesAdded=%d rolesRevoked=%d (duration=%dms)",
                 syncProjectLeadRolesResult.rolesAdded(),

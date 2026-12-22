@@ -1,6 +1,6 @@
 package com.gepardec.mega.user.application;
 
-import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.user.application.port.inbound.SyncProjectLeadRolesCommand;
 import com.gepardec.mega.user.application.port.inbound.SyncProjectLeadRolesResult;
 import com.gepardec.mega.user.application.port.inbound.SyncProjectLeadRolesUseCase;
 import com.gepardec.mega.user.domain.model.User;
@@ -12,7 +12,6 @@ import jakarta.transaction.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @ApplicationScoped
 @Transactional
@@ -31,14 +30,14 @@ public class SyncProjectLeadRolesService implements SyncProjectLeadRolesUseCase 
     }
 
     @Override
-    public SyncProjectLeadRolesResult execute(Set<UserId> leadUserIds) {
+    public SyncProjectLeadRolesResult execute(SyncProjectLeadRolesCommand command) {
         List<User> usersToUpdate = userRepository.findAll().stream()
-                .map(user -> userRolePolicyService.updateProjectLeadRoleIfNeeded(user, leadUserIds.contains(user.id())))
+                .map(user -> userRolePolicyService.updateProjectLeadRoleIfNeeded(user, command.leadUserIds().contains(user.id())))
                 .flatMap(Optional::stream)
                 .toList();
 
         int rolesAdded = (int) usersToUpdate.stream()
-                .filter(user -> leadUserIds.contains(user.id()))
+                .filter(user -> command.leadUserIds().contains(user.id()))
                 .count();
         int rolesRevoked = usersToUpdate.size() - rolesAdded;
 

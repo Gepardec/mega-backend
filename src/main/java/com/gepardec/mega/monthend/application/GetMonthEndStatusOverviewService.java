@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewQuery;
 import com.gepardec.mega.monthend.application.port.inbound.GetMonthEndStatusOverviewUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndScope;
@@ -7,13 +8,10 @@ import com.gepardec.mega.monthend.domain.model.MonthEndStatusOverview;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndTaskRepository;
-import com.gepardec.mega.shared.domain.model.Capacity;
-import com.gepardec.mega.shared.domain.model.UserId;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.time.YearMonth;
 import java.util.List;
 
 @ApplicationScoped
@@ -33,10 +31,10 @@ public class GetMonthEndStatusOverviewService implements GetMonthEndStatusOvervi
     }
 
     @Override
-    public MonthEndStatusOverview execute(UserId actorId, YearMonth month, Capacity capacity) {
-        MonthEndScope scope = MonthEndScope.of(capacity, actorId);
-        List<MonthEndTask> tasks = monthEndTaskRepository.findTasks(month, scope);
-        List<MonthEndClarification> clarifications = monthEndClarificationRepository.findClarifications(month, scope);
-        return new MonthEndStatusOverview(actorId, month, tasks, clarifications);
+    public MonthEndStatusOverview execute(GetMonthEndStatusOverviewQuery query) {
+        MonthEndScope scope = MonthEndScope.of(query.capacity(), query.actorId());
+        List<MonthEndTask> tasks = monthEndTaskRepository.findTasks(query.month(), scope);
+        List<MonthEndClarification> clarifications = monthEndClarificationRepository.findClarifications(query.month(), scope);
+        return new MonthEndStatusOverview(query.actorId(), query.month(), tasks, clarifications);
     }
 }

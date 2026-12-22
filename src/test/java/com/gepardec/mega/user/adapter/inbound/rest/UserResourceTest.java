@@ -14,10 +14,13 @@ import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
 import com.gepardec.mega.user.application.port.inbound.GetActiveUsersUseCase;
+import com.gepardec.mega.user.application.port.inbound.GetOwnLeadersQuery;
 import com.gepardec.mega.user.application.port.inbound.GetOwnLeadersUseCase;
-import com.gepardec.mega.user.application.port.inbound.InternalRateUpdateCommand;
+import com.gepardec.mega.user.application.port.inbound.InternalRateUpdate;
+import com.gepardec.mega.user.application.port.inbound.ReleaseDateUpdate;
+import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesUseCase;
-import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDateCommand;
+import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesResult;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesUseCase;
 import com.gepardec.mega.user.domain.error.UnknownUsersException;
@@ -43,8 +46,6 @@ import java.util.Set;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -173,7 +174,7 @@ class UserResourceTest {
         allowRoles(Role.EMPLOYEE);
         User user = currentUser("worker", null, 4242);
         when(authenticatedActorContext.user()).thenReturn(user);
-        when(getOwnLeadersUseCase.execute(user.email())).thenReturn(new Leaders("Project Lead", "Guild Lead"));
+        when(getOwnLeadersUseCase.execute(new GetOwnLeadersQuery(user.email()))).thenReturn(new Leaders("Project Lead", "Guild Lead"));
 
         LeadersDto response = given()
                 .accept(ContentType.JSON)
@@ -192,7 +193,7 @@ class UserResourceTest {
         allowRoles(Role.EMPLOYEE);
         User user = currentUser("worker", null, 4242);
         when(authenticatedActorContext.user()).thenReturn(user);
-        when(getOwnLeadersUseCase.execute(user.email())).thenReturn(new Leaders("Project Lead", null));
+        when(getOwnLeadersUseCase.execute(new GetOwnLeadersQuery(user.email()))).thenReturn(new Leaders("Project Lead", null));
 
         given()
                 .accept(ContentType.JSON)
@@ -209,7 +210,7 @@ class UserResourceTest {
         allowRoles(Role.EMPLOYEE);
         User user = currentUser("worker", null, null);
         when(authenticatedActorContext.user()).thenReturn(user);
-        when(getOwnLeadersUseCase.execute(user.email())).thenReturn(Leaders.none());
+        when(getOwnLeadersUseCase.execute(new GetOwnLeadersQuery(user.email()))).thenReturn(Leaders.none());
 
         given()
                 .accept(ContentType.JSON)
@@ -292,7 +293,7 @@ class UserResourceTest {
                         new UpdateReleaseDateEntryDto().userId(secondUserId.value()).releaseDate(releaseDate)
                 ));
 
-        when(updateReleaseDatesUseCase.execute(any()))
+        when(updateReleaseDatesUseCase.execute(any(UpdateReleaseDatesCommand.class)))
                 .thenReturn(new UpdateReleaseDatesResult(List.of(secondUserId)));
 
         UpdateReleaseDatesResponseDto response = given()
@@ -306,18 +307,16 @@ class UserResourceTest {
                 .as(UpdateReleaseDatesResponseDto.class);
 
         assertThat(response.getFailedUserIds()).containsExactly(secondUserId.value());
-        verify(updateReleaseDatesUseCase).execute(argThat(commands ->
-                commands.equals(List.of(
-                        new UpdateReleaseDateCommand(firstUserId, releaseDate),
-                        new UpdateReleaseDateCommand(secondUserId, releaseDate)
-                ))
-        ));
+        verify(updateReleaseDatesUseCase).execute(new UpdateReleaseDatesCommand(List.of(
+                new ReleaseDateUpdate(firstUserId, releaseDate),
+                new ReleaseDateUpdate(secondUserId, releaseDate)
+        )));
     }
 
     @Test
     void updateReleaseDates_shouldIgnoreUndeclaredFieldsInRequestBody() {
         allowRoles(Role.OFFICE_MANAGEMENT);
-        when(updateReleaseDatesUseCase.execute(any()))
+        when(updateReleaseDatesUseCase.execute(any(UpdateReleaseDatesCommand.class)))
                 .thenReturn(new UpdateReleaseDatesResult(List.of()));
 
         given()
@@ -360,20 +359,18 @@ class UserResourceTest {
                 .then()
                 .statusCode(200);
 
-        verify(updateInternalRatesUseCase).execute(argThat(commands ->
-                commands.equals(List.of(
-                        new InternalRateUpdateCommand(
-                                ZepUsername.of("beta"),
-                                HourlyRate.of(72.5),
-                                LocalDate.of(2026, 5, 1)
-                        ),
-                        new InternalRateUpdateCommand(
-                                ZepUsername.of("alpha"),
-                                HourlyRate.of(80),
-                                LocalDate.of(2026, 5, 2)
-                        )
-                ))
-        ));
+        verify(updateInternalRatesUseCase).execute(new UpdateInternalRatesCommand(List.of(
+                new InternalRateUpdate(
+                        ZepUsername.of("beta"),
+                        HourlyRate.of(72.5),
+                        LocalDate.of(2026, 5, 1)
+                ),
+                new InternalRateUpdate(
+                        ZepUsername.of("alpha"),
+                        HourlyRate.of(80),
+                        LocalDate.of(2026, 5, 2)
+                )
+        )));
     }
 
     @Test
@@ -431,7 +428,7 @@ class UserResourceTest {
                 """;
 
         doThrow(new UnknownUsersException(Set.of(ZepUsername.of("missing"))))
-                .when(updateInternalRatesUseCase).execute(anyList());
+                .when(updateInternalRatesUseCase).execute(any(UpdateInternalRatesCommand.class));
 
         given()
                 .multiPart(buildCsvPart(csv))

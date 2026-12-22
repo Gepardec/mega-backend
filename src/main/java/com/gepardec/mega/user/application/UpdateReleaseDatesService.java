@@ -2,7 +2,8 @@ package com.gepardec.mega.user.application;
 
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
-import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDateCommand;
+import com.gepardec.mega.user.application.port.inbound.ReleaseDateUpdate;
+import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesCommand;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesResult;
 import com.gepardec.mega.user.application.port.inbound.UpdateReleaseDatesUseCase;
 import com.gepardec.mega.user.application.port.outbound.ZepEmployeePort;
@@ -20,7 +21,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -46,36 +46,36 @@ public class UpdateReleaseDatesService implements UpdateReleaseDatesUseCase {
     }
 
     @Override
-    public UpdateReleaseDatesResult execute(List<UpdateReleaseDateCommand> commands) {
-        if (commands == null || commands.isEmpty()) {
+    public UpdateReleaseDatesResult execute(UpdateReleaseDatesCommand command) {
+        if (command.updates().isEmpty()) {
             return new UpdateReleaseDatesResult(List.of());
         }
 
         LinkedHashSet<UserId> failedUserIds = new LinkedHashSet<>();
 
         // Resolve users on the calling thread: the fan-out below may run its mapper on I/O threads.
-        Set<UserId> commandUserIds = commands.stream()
-                .map(command -> Objects.requireNonNull(command, "command must not be null").userId())
+        Set<UserId> requestedUserIds = command.updates().stream()
+                .map(ReleaseDateUpdate::userId)
                 .collect(Collectors.toSet());
-        Map<UserId, User> usersById = userRepository.findByIds(commandUserIds).stream()
+        Map<UserId, User> usersById = userRepository.findByIds(requestedUserIds).stream()
                 .collect(Collectors.toMap(User::id, Function.identity(), (first, second) -> first));
 
-        List<UpdateReleaseDateCommand> commandsToSend = new ArrayList<>();
-        for (UpdateReleaseDateCommand command : commands) {
-            User user = usersById.get(command.userId());
+        List<ReleaseDateUpdate> updatesToSend = new ArrayList<>();
+        for (ReleaseDateUpdate update : command.updates()) {
+            User user = usersById.get(update.userId());
             if (user == null) {
-                Log.warnf("Skipping release-date update for unknown userId=%s", command.userId().value());
-                failedUserIds.add(command.userId());
+                Log.warnf("Skipping release-date update for unknown userId=%s", update.userId().value());
+                failedUserIds.add(update.userId());
             } else if (user.zepUsername() == null || user.zepUsername().value().isBlank()) {
                 Log.errorf("Skipping release-date update because zepUsername is missing for userId=%s", user.id().value());
-                failedUserIds.add(command.userId());
+                failedUserIds.add(update.userId());
             } else {
-                commandsToSend.add(command);
+                updatesToSend.add(update);
             }
         }
 
-        List<ZepUpdateOutcome> outcomes = Multi.createFrom().iterable(commandsToSend)
-                .onItem().transformToUniAndMerge(command -> updateInZep(command, usersById.get(command.userId())))
+        List<ZepUpdateOutcome> outcomes = Multi.createFrom().iterable(updatesToSend)
+                .onItem().transformToUniAndMerge(update -> updateInZep(update, usersById.get(update.userId())))
                 .collect().asList()
                 .await().indefinitely();
 
@@ -83,11 +83,11 @@ public class UpdateReleaseDatesService implements UpdateReleaseDatesUseCase {
 
         for (ZepUpdateOutcome outcome : outcomes) {
             if (!outcome.success()) {
-                failedUserIds.add(outcome.command().userId());
+                failedUserIds.add(outcome.update().userId());
                 continue;
             }
 
-            usersToPersist.add(outcome.user().withReleaseDate(outcome.command().releaseDate()));
+            usersToPersist.add(outcome.user().withReleaseDate(outcome.update().releaseDate()));
         }
 
         for (User user : usersToPersist) {
@@ -97,12 +97,12 @@ public class UpdateReleaseDatesService implements UpdateReleaseDatesUseCase {
         return new UpdateReleaseDatesResult(List.copyOf(failedUserIds));
     }
 
-    private Uni<ZepUpdateOutcome> updateInZep(UpdateReleaseDateCommand command, User user) {
+    private Uni<ZepUpdateOutcome> updateInZep(ReleaseDateUpdate update, User user) {
         ZepUsername zepUsername = user.zepUsername();
 
-        LocalDate releaseDate = command.releaseDate();
+        LocalDate releaseDate = update.releaseDate();
         return zepEmployeePort.updateReleaseDate(zepUsername, releaseDate)
-                .replaceWith(ZepUpdateOutcome.success(command, user))
+                .replaceWith(ZepUpdateOutcome.success(update, user))
                 .onFailure().recoverWithItem(throwable -> {
                     Log.errorf(
                             throwable,
@@ -111,7 +111,7 @@ public class UpdateReleaseDatesService implements UpdateReleaseDatesUseCase {
                             zepUsername.value(),
                             releaseDate
                     );
-                    return ZepUpdateOutcome.failed(command);
+                    return ZepUpdateOutcome.failed(update);
                 });
     }
 
@@ -130,17 +130,17 @@ public class UpdateReleaseDatesService implements UpdateReleaseDatesUseCase {
     }
 
     private record ZepUpdateOutcome(
-            UpdateReleaseDateCommand command,
+            ReleaseDateUpdate update,
             User user,
             boolean success
     ) {
 
-        static ZepUpdateOutcome success(UpdateReleaseDateCommand command, User user) {
-            return new ZepUpdateOutcome(command, user, true);
+        static ZepUpdateOutcome success(ReleaseDateUpdate update, User user) {
+            return new ZepUpdateOutcome(update, user, true);
         }
 
-        static ZepUpdateOutcome failed(UpdateReleaseDateCommand command) {
-            return new ZepUpdateOutcome(command, null, false);
+        static ZepUpdateOutcome failed(ReleaseDateUpdate update) {
+            return new ZepUpdateOutcome(update, null, false);
         }
     }
 }

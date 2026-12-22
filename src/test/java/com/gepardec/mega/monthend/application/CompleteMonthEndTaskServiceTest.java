@@ -1,5 +1,6 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndTaskCommand;
 import com.gepardec.mega.monthend.domain.model.MonthEndTask;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskId;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskStatus;
@@ -47,7 +48,7 @@ class CompleteMonthEndTaskServiceTest {
         MonthEndTask task = openLeadReviewTask();
         when(monthEndTaskRepository.findById(task.id())).thenReturn(Optional.of(task));
 
-        MonthEndTask result = service.execute(task.id(), leadA);
+        MonthEndTask result = service.execute(new CompleteMonthEndTaskCommand(task.id(), leadA));
 
         assertThat(result.status()).isEqualTo(MonthEndTaskStatus.DONE);
         assertThat(result.completedBy()).isEqualTo(leadA);
@@ -59,7 +60,7 @@ class CompleteMonthEndTaskServiceTest {
         MonthEndTask completedTask = openLeadReviewTask().complete(leadA);
         when(monthEndTaskRepository.findById(completedTask.id())).thenReturn(Optional.of(completedTask));
 
-        MonthEndTask result = service.execute(completedTask.id(), leadB);
+        MonthEndTask result = service.execute(new CompleteMonthEndTaskCommand(completedTask.id(), leadB));
 
         assertThat(result.completedBy()).isEqualTo(leadA);
         verify(monthEndTaskRepository, never()).save(completedTask);
@@ -70,7 +71,7 @@ class CompleteMonthEndTaskServiceTest {
         MonthEndTaskId taskId = MonthEndTaskId.generate();
         when(monthEndTaskRepository.findById(taskId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(taskId, leadA))
+        assertThatThrownBy(() -> service.execute(new CompleteMonthEndTaskCommand(taskId, leadA)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.TASK_NOT_FOUND))
                 .hasMessageContaining("not found");
     }

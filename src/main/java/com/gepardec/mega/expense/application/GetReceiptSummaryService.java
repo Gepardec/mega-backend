@@ -1,5 +1,6 @@
 package com.gepardec.mega.expense.application;
 
+import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryQuery;
 import com.gepardec.mega.expense.application.port.inbound.GetReceiptSummaryUseCase;
 import com.gepardec.mega.expense.application.port.outbound.ZepReceiptPort;
 import com.gepardec.mega.expense.domain.model.CreditCardStatus;
@@ -7,16 +8,12 @@ import com.gepardec.mega.expense.domain.model.ReceiptSummary;
 import com.gepardec.mega.expense.domain.services.ReceiptSummaryCalculator;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
-import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.user.application.port.outbound.PersonioEmployeePort;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-
-import java.time.YearMonth;
-import java.util.Objects;
 
 @ApplicationScoped
 @Transactional
@@ -38,19 +35,17 @@ public class GetReceiptSummaryService implements GetReceiptSummaryUseCase {
     }
 
     @Override
-    public ReceiptSummary execute(UserId employeeId, YearMonth month) {
-        Objects.requireNonNull(employeeId, "employeeId must not be null");
-        Objects.requireNonNull(month, "month must not be null");
+    public ReceiptSummary execute(GetReceiptSummaryQuery query) {
 
-        User employee = userRepository.findById(employeeId)
-                .filter(found -> found.isActiveIn(month))
-                .orElseThrow(() -> new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee %s is not active in %s".formatted(employeeId.value(), month)));
+        User employee = userRepository.findById(query.employeeId())
+                .filter(found -> found.isActiveIn(query.month()))
+                .orElseThrow(() -> new DomainException(ErrorCode.EMPLOYEE_NOT_ACTIVE, "employee %s is not active in %s".formatted(query.employeeId().value(), query.month())));
         if (employee.zepUsername() == null) {
-            throw new IllegalStateException("zep username missing for user: " + employeeId.value());
+            throw new IllegalStateException("zep username missing for user: " + query.employeeId().value());
         }
 
         return ReceiptSummaryCalculator.calculate(
-                receiptPort.fetchReceipts(employee.zepUsername(), month),
+                receiptPort.fetchReceipts(employee.zepUsername(), query.month()),
                 CreditCardStatus.of(personioEmployeePort.findProfileByEmail(employee.email()))
         );
     }

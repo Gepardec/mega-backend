@@ -1,5 +1,6 @@
 package com.gepardec.mega.worktime.application;
 
+import com.gepardec.mega.worktime.application.port.inbound.UpdateWarningRuleSettingCommand;
 import com.gepardec.mega.worktime.application.port.outbound.WarningRuleSettingsPort;
 import com.gepardec.mega.worktime.domain.model.WarningRule;
 import com.gepardec.mega.worktime.domain.model.WarningRuleSetting;
@@ -35,7 +36,7 @@ class WarningRuleSettingsServicesTest {
         var setting = new WarningRuleSetting(WarningRule.MEAL_ENTRY, true, LocalDate.of(2026, 11, 1));
         when(port.save(setting)).thenReturn(setting);
 
-        assertThat(new UpdateWarningRuleSettingService(port).execute(setting)).isEqualTo(setting);
+        assertThat(new UpdateWarningRuleSettingService(port).execute(new UpdateWarningRuleSettingCommand(setting))).isEqualTo(setting);
         verify(port).save(setting);
     }
 }

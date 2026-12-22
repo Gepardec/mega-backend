@@ -1,13 +1,12 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteMonthEndClarificationUseCase;
 import com.gepardec.mega.monthend.domain.event.ClarificationCompletedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
-import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
-import com.gepardec.mega.shared.domain.model.UserId;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -36,18 +35,18 @@ public class CompleteMonthEndClarificationService implements CompleteMonthEndCla
     }
 
     @Override
-    public MonthEndClarification execute(MonthEndClarificationId clarificationId, UserId actorId, String resolutionNote) {
-        MonthEndClarification clarification = monthEndClarificationRepository.findById(clarificationId)
+    public MonthEndClarification execute(CompleteMonthEndClarificationCommand command) {
+        MonthEndClarification clarification = monthEndClarificationRepository.findById(command.clarificationId())
                 .orElseThrow(() -> new DomainException(
                         ErrorCode.CLARIFICATION_NOT_FOUND,
-                        "month-end clarification not found: " + clarificationId.value()
+                        "month-end clarification not found: " + command.clarificationId().value()
                 ));
 
-        MonthEndClarification completedClarification = clarification.resolve(actorId, resolutionNote, clock.instant());
+        MonthEndClarification completedClarification = clarification.resolve(command.actorId(), command.resolutionNote(), clock.instant());
         if (!completedClarification.equals(clarification)) {
             monthEndClarificationRepository.save(completedClarification);
             clarificationCompletedEvent.fire(new ClarificationCompletedEvent(completedClarification));
-            Log.infof("Completed month-end clarification %s by actor %s", clarificationId.value(), actorId.value());
+            Log.infof("Completed month-end clarification %s by actor %s", command.clarificationId().value(), command.actorId().value());
         }
 
         return completedClarification;

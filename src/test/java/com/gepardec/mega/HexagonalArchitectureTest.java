@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.Mapper;
 
+import java.util.List;
 import java.util.Set;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
@@ -98,6 +99,44 @@ class HexagonalArchitectureTest {
                         events.add(SimpleConditionEvent.violated(port, String.format(
                                 "<%s> declares %s instead of a single execute method",
                                 port.getName(), methods.stream().map(JavaMethod::getName).sorted().toList())));
+                    }
+                }
+            };
+
+    private static final ArchCondition<JavaClass> TAKE_NOTHING_OR_OWN_COMMAND_OR_QUERY =
+            new ArchCondition<>("take no parameter or exactly their own <Name>Command or <Name>Query") {
+                @Override
+                public void check(JavaClass useCase, ConditionEvents events) {
+                    String prefix = useCase.getName().replaceAll("UseCase$", "");
+                    Set<String> allowed = Set.of(prefix + "Command", prefix + "Query");
+                    useCase.getMethods().forEach(method -> {
+                        List<JavaClass> parameters = method.getRawParameterTypes();
+                        if (parameters.isEmpty()) {
+                            return;
+                        }
+                        if (parameters.size() > 1 || !allowed.contains(parameters.getFirst().getName())) {
+                            events.add(SimpleConditionEvent.violated(method, String.format(
+                                    "<%s> takes %s instead of nothing or one of %s",
+                                    method.getFullName(),
+                                    parameters.stream().map(JavaClass::getSimpleName).toList(),
+                                    allowed.stream().map(name -> name.substring(name.lastIndexOf('.') + 1)).sorted().toList())));
+                        }
+                    });
+                }
+            };
+
+    private static final ArchCondition<JavaClass> BE_EXECUTE_PARAMETER_OF_MATCHING_USE_CASE =
+            new ArchCondition<>("be the execute parameter of the matching <Name>UseCase") {
+                @Override
+                public void check(JavaClass input, ConditionEvents events) {
+                    String useCaseName = input.getName().replaceAll("(Command|Query)$", "UseCase");
+                    boolean isParameterOfUseCase = allClasses.contain(useCaseName)
+                            && allClasses.get(useCaseName).getMethods().stream()
+                            .anyMatch(method -> "execute".equals(method.getName())
+                                    && method.getRawParameterTypes().equals(List.of(input)));
+                    if (!isParameterOfUseCase) {
+                        events.add(SimpleConditionEvent.violated(input, String.format(
+                                "<%s> is not the execute parameter of <%s>", input.getName(), useCaseName)));
                     }
                 }
             };
@@ -215,6 +254,26 @@ class HexagonalArchitectureTest {
                 .and().areInterfaces()
                 .should(DECLARE_ONLY_EXECUTE_METHOD)
                 .because("a use case represents one intent; a second intent becomes its own use case")
+                .check(allClasses);
+    }
+
+    @Test
+    void useCasesMustTakeNothingOrTheirOwnCommandOrQuery() {
+        classes()
+                .that().resideInAPackage("com.gepardec.mega..application..port..inbound..")
+                .and().areInterfaces()
+                .should(TAKE_NOTHING_OR_OWN_COMMAND_OR_QUERY)
+                .because("a use case receives its input as one named record next to it: XUseCase takes an XQuery when it only reads, an XCommand when it changes state")
+                .check(allClasses);
+    }
+
+    @Test
+    void commandsAndQueriesMustBelongToTheirUseCase() {
+        classes()
+                .that().resideInAPackage("com.gepardec.mega..application..port..inbound..")
+                .and(simpleNameEndingWith("Command").or(simpleNameEndingWith("Query")))
+                .should(BE_EXECUTE_PARAMETER_OF_MATCHING_USE_CASE)
+                .because("the Command and Query suffixes mark the input of exactly one use case; other inbound port records go without them")
                 .check(allClasses);
     }
 

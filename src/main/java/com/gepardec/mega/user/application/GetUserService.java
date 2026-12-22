@@ -1,6 +1,6 @@
 package com.gepardec.mega.user.application;
 
-import com.gepardec.mega.shared.domain.model.UserId;
+import com.gepardec.mega.user.application.port.inbound.GetUserQuery;
 import com.gepardec.mega.user.application.port.inbound.GetUserUseCase;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
@@ -22,7 +22,7 @@ public class GetUserService implements GetUserUseCase {
     }
 
     @Override
-    public Optional<User> execute(UserId userId) {
-        return userRepository.findById(userId);
+    public Optional<User> execute(GetUserQuery query) {
+        return userRepository.findById(query.userId());
     }
 }

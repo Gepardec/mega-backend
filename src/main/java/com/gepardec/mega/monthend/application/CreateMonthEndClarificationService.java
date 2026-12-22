@@ -1,15 +1,13 @@
 package com.gepardec.mega.monthend.application;
 
+import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CreateMonthEndClarificationUseCase;
 import com.gepardec.mega.monthend.domain.event.ClarificationCreatedEvent;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
-import com.gepardec.mega.monthend.domain.model.MonthEndClarificationKind;
 import com.gepardec.mega.monthend.domain.model.MonthEndProjectContext;
 import com.gepardec.mega.monthend.domain.model.SourceSystem;
 import com.gepardec.mega.monthend.domain.port.outbound.MonthEndClarificationRepository;
-import com.gepardec.mega.shared.domain.model.ProjectId;
-import com.gepardec.mega.shared.domain.model.UserId;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -17,8 +15,6 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.time.Clock;
-import java.time.YearMonth;
-import java.util.Objects;
 
 @ApplicationScoped
 @Transactional
@@ -46,36 +42,26 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
     }
 
     @Override
-    public MonthEndClarification execute(
-            YearMonth month,
-            ProjectId projectId,
-            UserId subjectEmployeeId,
-            UserId actorId,
-            String text,
-            MonthEndClarificationKind kind
-    ) {
-        Objects.requireNonNull(month, "month must not be null");
-        Objects.requireNonNull(projectId, "projectId must not be null");
-        Objects.requireNonNull(actorId, "actorId must not be null");
+    public MonthEndClarification execute(CreateMonthEndClarificationCommand command) {
 
-        MonthEndProjectContext projectContext = projectContextService.resolve(month, projectId);
+        MonthEndProjectContext projectContext = projectContextService.resolve(command.month(), command.projectId());
 
         // The factory enforces who may create; it runs before the subject checks so a caller who
         // is not allowed gets 403 even when the named employee is not assigned.
         MonthEndClarification clarification = MonthEndClarification.create(
                 MonthEndClarificationId.generate(),
-                month,
-                projectId,
-                subjectEmployeeId,
-                actorId,
+                command.month(),
+                command.projectId(),
+                command.subjectEmployeeId(),
+                command.actorId(),
                 SourceSystem.MEGA,
-                kind,
+                command.kind(),
                 projectContext.eligibleProjectLeadIds(),
-                text,
+                command.text(),
                 clock.instant()
         );
-        if (subjectEmployeeId != null) {
-            employeeContextService.resolve(projectContext, subjectEmployeeId);
+        if (command.subjectEmployeeId() != null) {
+            employeeContextService.resolve(projectContext, command.subjectEmployeeId());
         }
         monthEndClarificationRepository.save(clarification);
         clarificationCreatedEvent.fire(new ClarificationCreatedEvent(clarification));
@@ -83,9 +69,9 @@ public class CreateMonthEndClarificationService implements CreateMonthEndClarifi
         Log.infof(
                 "Created month-end clarification %s for project %s, employee %s, month %s",
                 clarification.id().value(),
-                projectId.value(),
-                subjectEmployeeId != null ? subjectEmployeeId.value() : "project-level",
-                month
+                command.projectId().value(),
+                command.subjectEmployeeId() != null ? command.subjectEmployeeId().value() : "project-level",
+                command.month()
         );
         return clarification;
     }

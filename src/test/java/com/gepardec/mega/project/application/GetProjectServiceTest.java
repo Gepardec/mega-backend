@@ -1,5 +1,6 @@
 package com.gepardec.mega.project.application;
 
+import com.gepardec.mega.project.application.port.inbound.GetProjectQuery;
 import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.shared.domain.model.ProjectId;
@@ -34,7 +35,7 @@ class GetProjectServiceTest {
                 .create();
         when(projectRepository.findById(ended.id())).thenReturn(Optional.of(ended));
 
-        assertThat(service.execute(ended.id())).hasValue(ended);
+        assertThat(service.execute(new GetProjectQuery(ended.id()))).hasValue(ended);
     }
 
     @Test
@@ -42,6 +43,6 @@ class GetProjectServiceTest {
         ProjectId id = Instancio.create(ProjectId.class);
         when(projectRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThat(service.execute(id)).isEmpty();
+        assertThat(service.execute(new GetProjectQuery(id))).isEmpty();
     }
 }

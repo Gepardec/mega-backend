@@ -1,6 +1,7 @@
 package com.gepardec.mega.monthend.application;
 
 import com.gepardec.mega.monthend.application.port.inbound.AbsentEmployeeAutoCompletion;
+import com.gepardec.mega.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeCommand;
 import com.gepardec.mega.monthend.application.port.inbound.CompleteTasksForAbsentEmployeeUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarification;
 import com.gepardec.mega.monthend.domain.model.MonthEndClarificationId;
@@ -22,7 +23,6 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 @ApplicationScoped
@@ -54,23 +54,21 @@ public class CompleteTasksForAbsentEmployeeService implements CompleteTasksForAb
     }
 
     @Override
-    public Optional<AbsentEmployeeAutoCompletion> execute(UserId employeeId, YearMonth month) {
-        Objects.requireNonNull(employeeId, "employeeId must not be null");
-        Objects.requireNonNull(month, "month must not be null");
+    public Optional<AbsentEmployeeAutoCompletion> execute(CompleteTasksForAbsentEmployeeCommand command) {
 
-        Optional<ZepUsername> zepUsername = userRepository.findById(employeeId)
+        Optional<ZepUsername> zepUsername = userRepository.findById(command.employeeId())
                 .map(User::zepUsername)
                 .filter(username -> !username.value().isBlank());
         if (zepUsername.isEmpty()) {
             return Optional.empty();
         }
 
-        Absences absences = zepAbsencePort.fetchAbsencesForEmployee(zepUsername.get(), month);
-        if (!FullMonthAbsencePolicy.isAbsentEveryWorkingDay(absences, month)) {
+        Absences absences = zepAbsencePort.fetchAbsencesForEmployee(zepUsername.get(), command.month());
+        if (!FullMonthAbsencePolicy.isAbsentEveryWorkingDay(absences, command.month())) {
             return Optional.empty();
         }
 
-        List<MonthEndTask> openTasks = monthEndTaskRepository.findOpenSubjectTasks(employeeId, month);
+        List<MonthEndTask> openTasks = monthEndTaskRepository.findOpenSubjectTasks(command.employeeId(), command.month());
         if (openTasks.isEmpty()) {
             return Optional.empty();
         }
@@ -79,9 +77,9 @@ public class CompleteTasksForAbsentEmployeeService implements CompleteTasksForAb
                 .map(MonthEndTask::completeBySystem)
                 .toList();
         monthEndTaskRepository.saveAll(completedTasks);
-        createClarifications(month, employeeId, openTasks);
+        createClarifications(command.month(), command.employeeId(), openTasks);
 
-        return Optional.of(new AbsentEmployeeAutoCompletion(employeeId, month));
+        return Optional.of(new AbsentEmployeeAutoCompletion(command.employeeId(), command.month()));
     }
 
     private void createClarifications(YearMonth month, UserId employeeId, List<MonthEndTask> openTasks) {

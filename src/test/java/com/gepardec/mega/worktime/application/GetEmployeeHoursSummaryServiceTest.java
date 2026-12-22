@@ -10,6 +10,7 @@ import com.gepardec.mega.user.domain.model.EmploymentPeriods;
 import com.gepardec.mega.user.domain.model.RegularWorkingTimes;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetEmployeeHoursSummaryQuery;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAbsencePort;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.worktime.domain.model.Absences;
@@ -83,7 +84,7 @@ class GetEmployeeHoursSummaryServiceTest {
                 List.of(booking(LocalDate.of(2026, 10, 30), 8)),
                 Map.of(LocalDate.of(2026, 10, 30), Duration.ofHours(8)));
 
-        HoursSummary summary = service.execute(EMPLOYEE_ID, october);
+        HoursSummary summary = service.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, october));
 
         assertThat(summary.overtime()).isZero();
     }
@@ -95,7 +96,7 @@ class GetEmployeeHoursSummaryServiceTest {
                 List.of(booking(LocalDate.of(2026, 11, 4), 9), booking(LocalDate.of(2026, 11, 5), 8)),
                 Map.of(LocalDate.of(2026, 11, 4), Duration.ofHours(8), LocalDate.of(2026, 11, 5), Duration.ofHours(8)));
 
-        HoursSummary summary = service.execute(EMPLOYEE_ID, november);
+        HoursSummary summary = service.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, november));
 
         assertThat(summary.overtime()).isEqualTo(Duration.ofHours(1));
         assertThat(summary.totalTime()).isEqualTo(Duration.ofHours(17));
@@ -108,7 +109,7 @@ class GetEmployeeHoursSummaryServiceTest {
                 List.of(booking(LocalDate.of(2026, 12, 1), 8)),
                 Map.of(LocalDate.of(2026, 12, 1), Duration.ofHours(8), LocalDate.of(2026, 12, 2), Duration.ofHours(8)));
 
-        HoursSummary summary = service.execute(EMPLOYEE_ID, december);
+        HoursSummary summary = service.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, december));
 
         assertThat(summary.overtime()).isZero();
     }
@@ -122,7 +123,7 @@ class GetEmployeeHoursSummaryServiceTest {
         when(regularWorkingTimesPort.fetch(ZEP_USERNAME)).thenReturn(REGULAR_WORKING_TIMES);
         when(expectedWorkingTime.expectedWorkingHours(any(User.class), eq(REGULAR_WORKING_TIMES), eq(october))).thenReturn(Optional.empty());
 
-        HoursSummary summary = service.execute(EMPLOYEE_ID, october);
+        HoursSummary summary = service.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, october));
 
         assertThat(summary.overtime()).isNull();
     }
@@ -132,7 +133,7 @@ class GetEmployeeHoursSummaryServiceTest {
         YearMonth october = YearMonth.of(2026, 10);
         when(userRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee(LocalDate.of(2026, 9, 30))));
 
-        assertThatThrownBy(() -> service.execute(EMPLOYEE_ID, october))
+        assertThatThrownBy(() -> service.execute(new GetEmployeeHoursSummaryQuery(EMPLOYEE_ID, october)))
                 .isInstanceOfSatisfying(DomainException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.EMPLOYEE_NOT_ACTIVE));
         verifyNoInteractions(bookingPort, absencePort, regularWorkingTimesPort, expectedWorkingTime);
     }

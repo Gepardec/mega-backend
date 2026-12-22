@@ -5,13 +5,13 @@ import com.gepardec.mega.project.domain.model.Project;
 import com.gepardec.mega.project.domain.port.outbound.ProjectRepository;
 import com.gepardec.mega.shared.domain.error.DomainException;
 import com.gepardec.mega.shared.domain.error.ErrorCode;
-import com.gepardec.mega.shared.domain.model.Capacity;
 import com.gepardec.mega.shared.domain.model.ProjectRef;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.UserRef;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
+import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportQuery;
 import com.gepardec.mega.worktime.application.port.inbound.GetWorkTimeReportUseCase;
 import com.gepardec.mega.worktime.application.port.outbound.ZepAttendancePort;
 import com.gepardec.mega.worktime.domain.model.WorkTimeBooking;
@@ -60,13 +60,13 @@ public class GetWorkTimeReportService implements GetWorkTimeReportUseCase {
     }
 
     @Override
-    public WorkTimeReport execute(UserId actorId, YearMonth month, Capacity capacity) {
-        Optional<WorkTimeScope> scope = switch (capacity) {
-            case EMPLOYEE -> Optional.of(employeeScope(actorId, month));
-            case CONTROLLING -> controllingScope(actorId, month);
+    public WorkTimeReport execute(GetWorkTimeReportQuery query) {
+        Optional<WorkTimeScope> scope = switch (query.capacity()) {
+            case EMPLOYEE -> Optional.of(employeeScope(query.actorId(), query.month()));
+            case CONTROLLING -> controllingScope(query.actorId(), query.month());
         };
-        return scope.map(workTimeScope -> buildReport(workTimeScope, month))
-                .orElseGet(() -> WorkTimeReport.empty(month));
+        return scope.map(workTimeScope -> buildReport(workTimeScope, query.month()))
+                .orElseGet(() -> WorkTimeReport.empty(query.month()));
     }
 
     private WorkTimeScope employeeScope(UserId actorId, YearMonth month) {

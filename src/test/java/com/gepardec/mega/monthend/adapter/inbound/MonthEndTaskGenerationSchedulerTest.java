@@ -1,12 +1,12 @@
 package com.gepardec.mega.monthend.adapter.inbound;
 
+import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskGenerationResult;
 import com.gepardec.mega.shared.domain.util.OfficeCalendarUtil;
 import io.quarkus.scheduler.Scheduled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -36,14 +36,12 @@ class MonthEndTaskGenerationSchedulerTest {
         try (MockedStatic<OfficeCalendarUtil> officeCalendarUtilMock = Mockito.mockStatic(OfficeCalendarUtil.class)) {
             officeCalendarUtilMock.when(() -> OfficeCalendarUtil.isLastWorkingDayOfMonth(any(LocalDate.class)))
                     .thenReturn(true);
-            when(generateMonthEndTasksUseCase.execute(any()))
+            when(generateMonthEndTasksUseCase.execute(any(GenerateMonthEndTasksCommand.class)))
                     .thenReturn(new MonthEndTaskGenerationResult(YearMonth.now(), 0, 0));
 
             scheduler.generateMonthEndTasks();
 
-            ArgumentCaptor<YearMonth> monthCaptor = ArgumentCaptor.forClass(YearMonth.class);
-            verify(generateMonthEndTasksUseCase).execute(monthCaptor.capture());
-            assertThat(monthCaptor.getValue()).isEqualTo(YearMonth.now());
+            verify(generateMonthEndTasksUseCase).execute(new GenerateMonthEndTasksCommand(YearMonth.now()));
         }
     }
 

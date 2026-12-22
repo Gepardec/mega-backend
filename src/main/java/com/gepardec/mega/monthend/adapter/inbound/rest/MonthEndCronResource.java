@@ -2,6 +2,7 @@ package com.gepardec.mega.monthend.adapter.inbound.rest;
 
 import com.gepardec.mega.generated.api.CronApi;
 import com.gepardec.mega.monthend.application.port.inbound.CreateClarificationFromZepMailUseCase;
+import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksCommand;
 import com.gepardec.mega.monthend.application.port.inbound.GenerateMonthEndTasksUseCase;
 import com.gepardec.mega.monthend.domain.model.MonthEndTaskGenerationResult;
 import io.quarkus.oidc.Tenant;
@@ -40,7 +41,7 @@ public class MonthEndCronResource implements CronApi {
 
     @Override
     public Response generateMonthEndTasks(YearMonth month) {
-        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(month);
+        MonthEndTaskGenerationResult result = generateMonthEndTasksUseCase.execute(new GenerateMonthEndTasksCommand(month));
 
         return Response.ok(monthEndRestMapper.toDto(result)).build();
     }

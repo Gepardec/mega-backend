@@ -1,5 +1,6 @@
 package com.gepardec.mega.notification.application;
 
+import com.gepardec.mega.notification.application.port.inbound.SendScheduledRemindersCommand;
 import com.gepardec.mega.notification.application.port.outbound.NotificationMailPort;
 import com.gepardec.mega.notification.domain.ReminderType;
 import com.gepardec.mega.notification.domain.mail.MailRecipient;
@@ -56,7 +57,7 @@ class SendScheduledRemindersServiceTest {
         when(userRepository.findByRole(Role.EMPLOYEE)).thenReturn(List.of(activeEmployee, inactiveEmployee));
         when(userRepository.findByRole(Role.PROJECT_LEAD)).thenReturn(List.of(projectLead));
 
-        service.execute(today);
+        service.execute(new SendScheduledRemindersCommand(today));
 
         verify(notificationMailPort).send(new ReminderMail(
                 new MailRecipient(activeEmployee.email(), activeEmployee.name().firstname()),
@@ -77,7 +78,7 @@ class SendScheduledRemindersServiceTest {
         LocalDate today = LocalDate.of(2026, 3, 7);
         when(reminderSchedulePolicy.getRemindersForDate(today)).thenReturn(Set.of());
 
-        service.execute(today);
+        service.execute(new SendScheduledRemindersCommand(today));
 
         verifyNoInteractions(userRepository, notificationMailPort);
     }
@@ -88,7 +89,7 @@ class SendScheduledRemindersServiceTest {
         when(reminderSchedulePolicy.getRemindersForDate(today)).thenReturn(Set.of(ReminderType.OM_RELEASE));
         when(userRepository.findByRole(Role.OFFICE_MANAGEMENT)).thenReturn(List.of());
 
-        service.execute(today);
+        service.execute(new SendScheduledRemindersCommand(today));
 
         verify(userRepository).findByRole(Role.OFFICE_MANAGEMENT);
         verifyNoInteractions(notificationMailPort);

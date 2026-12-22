@@ -1,6 +1,7 @@
 package com.gepardec.mega.user.application;
 
 import com.gepardec.mega.shared.domain.model.FullName;
+import com.gepardec.mega.user.application.port.inbound.GetUsersActiveInMonthQuery;
 import com.gepardec.mega.user.domain.model.User;
 import com.gepardec.mega.user.domain.port.outbound.UserRepository;
 import org.instancio.Instancio;
@@ -36,7 +37,7 @@ class GetUsersActiveInMonthServiceTest {
         User anna = user("Anna", "Berger");
         when(userRepository.findActiveIn(YearMonth.of(2025, 11))).thenReturn(List.of(zoe, anna));
 
-        List<User> result = service.execute(YearMonth.of(2025, 11));
+        List<User> result = service.execute(new GetUsersActiveInMonthQuery(YearMonth.of(2025, 11)));
 
         assertThat(result).containsExactly(anna, zoe);
     }

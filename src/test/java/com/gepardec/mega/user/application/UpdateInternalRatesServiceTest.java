@@ -5,7 +5,8 @@ import com.gepardec.mega.shared.domain.model.FullName;
 import com.gepardec.mega.shared.domain.model.Role;
 import com.gepardec.mega.shared.domain.model.UserId;
 import com.gepardec.mega.shared.domain.model.ZepUsername;
-import com.gepardec.mega.user.application.port.inbound.InternalRateUpdateCommand;
+import com.gepardec.mega.user.application.port.inbound.InternalRateUpdate;
+import com.gepardec.mega.user.application.port.inbound.UpdateInternalRatesCommand;
 import com.gepardec.mega.user.application.port.outbound.ZepEmployeePort;
 import com.gepardec.mega.user.domain.error.UnknownUsersException;
 import com.gepardec.mega.user.domain.model.EmploymentPeriod;
@@ -49,8 +50,8 @@ class UpdateInternalRatesServiceTest {
 
     @Test
     void update_shouldCallZepForEachCommand_whenAllUsersExist() {
-        InternalRateUpdateCommand first = command("first", 72.0d, LocalDate.of(2026, 1, 1));
-        InternalRateUpdateCommand second = command("second", 84.5d, LocalDate.of(2026, 2, 1));
+        InternalRateUpdate first = command("first", 72.0d, LocalDate.of(2026, 1, 1));
+        InternalRateUpdate second = command("second", 84.5d, LocalDate.of(2026, 2, 1));
 
         when(userRepository.findByZepUsernames(Set.of(first.zepUsername(), second.zepUsername())))
                 .thenReturn(List.of(user("first"), user("second")));
@@ -59,7 +60,7 @@ class UpdateInternalRatesServiceTest {
         when(zepEmployeePort.updateHourlyRate(second.zepUsername(), second.hourlyRate(), second.effectiveFrom()))
                 .thenReturn(Uni.createFrom().voidItem());
 
-        service.execute(List.of(first, second));
+        service.execute(new UpdateInternalRatesCommand(List.of(first, second)));
 
         verify(zepEmployeePort).updateHourlyRate(first.zepUsername(), first.hourlyRate(), first.effectiveFrom());
         verify(zepEmployeePort).updateHourlyRate(second.zepUsername(), second.hourlyRate(), second.effectiveFrom());
@@ -67,9 +68,9 @@ class UpdateInternalRatesServiceTest {
 
     @Test
     void update_shouldThrowUnknownUsersExceptionAndSkipZep_whenUnknownUsersArePresent() {
-        InternalRateUpdateCommand known = command("known", 72.0d, LocalDate.of(2026, 1, 1));
-        InternalRateUpdateCommand unknownFirst = command("missing-a", 80.0d, LocalDate.of(2026, 1, 1));
-        InternalRateUpdateCommand unknownSecond = command("missing-b", 81.0d, LocalDate.of(2026, 1, 2));
+        InternalRateUpdate known = command("known", 72.0d, LocalDate.of(2026, 1, 1));
+        InternalRateUpdate unknownFirst = command("missing-a", 80.0d, LocalDate.of(2026, 1, 1));
+        InternalRateUpdate unknownSecond = command("missing-b", 81.0d, LocalDate.of(2026, 1, 2));
 
         when(userRepository.findByZepUsernames(Set.of(
                 known.zepUsername(),
@@ -77,7 +78,7 @@ class UpdateInternalRatesServiceTest {
                 unknownSecond.zepUsername()
         ))).thenReturn(List.of(user("known")));
 
-        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(List.of(known, unknownFirst, unknownSecond));
+        ThrowableAssert.ThrowingCallable throwingCallable = () -> service.execute(new UpdateInternalRatesCommand(List.of(known, unknownFirst, unknownSecond)));
 
         assertThatThrownBy(throwingCallable)
                 .isInstanceOf(UnknownUsersException.class)
@@ -87,8 +88,8 @@ class UpdateInternalRatesServiceTest {
         verifyNoInteractions(zepEmployeePort);
     }
 
-    private InternalRateUpdateCommand command(String username, double rate, LocalDate effectiveFrom) {
-        return new InternalRateUpdateCommand(
+    private InternalRateUpdate command(String username, double rate, LocalDate effectiveFrom) {
+        return new InternalRateUpdate(
                 ZepUsername.of(username),
                 HourlyRate.of(rate),
                 effectiveFrom
